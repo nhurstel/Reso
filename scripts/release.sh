@@ -27,9 +27,9 @@ command -v create-dmg &>/dev/null || fail "create-dmg introuvable. Lancez : brew
 # ── Version ──────────────────────────────────────────────────────────────────
 
 VERSION=$(grep 'CFBundleShortVersionString' "$ROOT/project.yml" \
-    | head -1 | awk '{print $2}' | tr -d '"')
+    | head -1 | sed 's/.*: *"\(.*\)"/\1/')
 BUILD_NUMBER=$(grep 'CFBundleVersion' "$ROOT/project.yml" \
-    | head -1 | awk '{print $2}' | tr -d '"')
+    | head -1 | sed 's/.*: *"\(.*\)"/\1/')
 DMG="Reso-${VERSION}.dmg"
 
 echo ""
