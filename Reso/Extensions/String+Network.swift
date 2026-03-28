@@ -1,0 +1,41 @@
+import Foundation
+
+extension String {
+    var isValidIPv4: Bool { IPValidator.isValidIPv4(self) }
+    var isValidIPv6: Bool { IPValidator.isValidIPv6(self) }
+    var isValidIP: Bool   { isValidIPv4 || isValidIPv6 }
+
+    var ipv4PrefixLength: Int? {
+        isValidIPv4 ? IPValidator.prefixLength(from: self) : nil
+    }
+
+    /// Transforme "255.255.255.0" → "/24"
+    var cidrNotation: String? {
+        guard isValidIPv4 else { return nil }
+        return "/\(IPValidator.prefixLength(from: self))"
+    }
+
+    /// Vérifie si c'est une adresse privée RFC1918
+    var isPrivateIPv4: Bool {
+        guard isValidIPv4 else { return false }
+        let parts = split(separator: ".").compactMap { UInt8($0) }
+        guard parts.count == 4 else { return false }
+        if parts[0] == 10 { return true }
+        if parts[0] == 172, (16...31).contains(parts[1]) { return true }
+        if parts[0] == 192, parts[1] == 168 { return true }
+        return false
+    }
+
+    /// Vérifie si c'est une adresse de loopback
+    var isLoopback: Bool {
+        self == "127.0.0.1" || hasPrefix("127.") || self == "::1"
+    }
+}
+
+extension NetworkProfile {
+    var subnetDisplay: String {
+        guard !subnetMask.isEmpty else { return "—" }
+        let prefix = IPValidator.prefixLength(from: subnetMask)
+        return "\(subnetMask) (/\(prefix))"
+    }
+}

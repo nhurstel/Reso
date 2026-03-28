@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reso — Gestionnaire réseau macOS</title>
+  <meta name="description" content="Reso centralise vos configurations réseau macOS : profils IP/DNS/Proxy, monitoring en temps réel, scanner LAN, Wake-on-LAN et widgets." />
+  <style>
+    :root {
+      --corail: #FF9A76;
+      --peach:  #FFDBC1;
+      --red:    #F76E6E;
+      --bg:     #1A1010;
+      --card:   rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 154, 118, 0.18);
+      --text:   #F5EDE8;
+      --muted:  #B8A49A;
+      --dim:    #7A6860;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Fond animé ── */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 20%, rgba(255, 154, 118, 0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 60% at 80% 70%, rgba(247, 110, 110, 0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 96px 0 72px;
+      text-align: center;
+    }
+
+    .logo {
+      display: inline-flex;
+      position: relative;
+      width: 72px;
+      height: 72px;
+      margin-bottom: 28px;
+    }
+
+    .circle {
+      position: absolute;
+      border-radius: 50%;
+    }
+    .c1 { width: 38px; height: 38px; background: rgba(255,154,118,0.85); top:  4px; left:  4px; box-shadow: 0 0 24px rgba(255,154,118,0.5); }
+    .c2 { width: 38px; height: 38px; background: rgba(255,219,193,0.90); top:  4px; right: 4px; }
+    .c3 { width: 38px; height: 38px; background: rgba(247,110,110,0.70); bottom: 0; left: 50%; transform: translateX(-50%); }
+
+    h1 {
+      font-size: clamp(2.4rem, 6vw, 3.6rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      background: linear-gradient(135deg, var(--corail), var(--peach));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .tagline {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 36px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--corail), var(--red));
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .req {
+      font-size: 0.78rem;
+      color: var(--dim);
+      margin-top: 14px;
+    }
+
+    /* ── Features ── */
+    .section { padding: 72px 0; }
+
+    .section-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 40px;
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 20px;
+      backdrop-filter: blur(16px);
+    }
+
+    .card-icon {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+
+    .card h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── Gatekeeper ── */
+    .gatekeeper {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      backdrop-filter: blur(16px);
+    }
+
+    .gatekeeper h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--corail);
+      margin-bottom: 8px;
+    }
+
+    .gatekeeper p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+
+    .steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--corail), var(--red));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    code {
+      background: rgba(255,154,118,0.12);
+      border: 1px solid rgba(255,154,118,0.2);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 0.84em;
+      color: var(--peach);
+    }
+
+    .terminal {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,154,118,0.15);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 0.83rem;
+      color: var(--peach);
+      margin-top: 16px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      padding: 48px 0 64px;
+      text-align: center;
+      color: var(--dim);
+      font-size: 0.82rem;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    footer a {
+      color: var(--corail);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <div class="container">
+      <div class="logo" aria-hidden="true">
+        <div class="circle c1"></div>
+        <div class="circle c2"></div>
+        <div class="circle c3"></div>
+      </div>
+
+      <h1>reso</h1>
+      <p class="tagline">
+        Gérez vos configurations réseau macOS en un clic —
+        profils IP/DNS/Proxy, monitoring temps réel, scanner LAN et bien plus.
+      </p>
+
+      <div class="btn-group">
+        <a href="https://github.com/nhurstel/Reso/releases/latest" class="btn btn-primary">
+          ⬇ Télécharger
+        </a>
+        <a href="https://github.com/nhurstel/Reso" class="btn btn-secondary">
+          ★ Code source
+        </a>
+      </div>
+
+      <p class="req">macOS 13 Ventura ou supérieur · Gratuit · Open source</p>
+    </div>
+  </section>
+
+  <!-- ── Features ── -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Tout ce dont vous avez besoin</h2>
+      <p class="section-sub">Une app native, sans abonnement, sans collecte de données.</p>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">🗂</div>
+          <h3>Profils réseau</h3>
+          <p>Enregistrez et basculez entre plusieurs configurations IPv4, IPv6, DNS et Proxy en un clic.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>AutoSwitch</h3>
+          <p>Reso détecte votre réseau Wi-Fi et applique automatiquement le bon profil par SSID.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>Monitoring temps réel</h3>
+          <p>Débit, latence, gigue et fiabilité — courbes en direct, exportables.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔍</div>
+          <h3>Diagnostic intégré</h3>
+          <p>Ping, DNS lookup, IP externe, traceroute — sans quitter l'app.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🚀</div>
+          <h3>Speed Test</h3>
+          <p>Mesure la latence et les débits descendant/montant via Cloudflare.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📡</div>
+          <h3>Scanner LAN</h3>
+          <p>Découvrez les appareils connectés via Ping, ARP, DNS inverse et Bonjour.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔓</div>
+          <h3>Port Scanner</h3>
+          <p>Vérifiez les ports ouverts sur n'importe quel hôte du réseau local.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">💤</div>
+          <h3>Wake-on-LAN</h3>
+          <p>Réveillez vos appareils réseau à distance par magic packet UDP.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧩</div>
+          <h3>Widget macOS 14+</h3>
+          <p>Interface active, IP et débits dans le Centre de notifications en 3 tailles.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Gatekeeper ── -->
+  <section class="section" style="padding-top: 0;">
+    <div class="container">
+      <div class="gatekeeper">
+        <h2>⚠️ Premier lancement — Gatekeeper</h2>
+        <p>
+          Reso est distribué sans Developer ID Apple (signature ad-hoc).
+          macOS bloquera le premier lancement avec le message <em>"Reso ne peut pas être ouvert"</em>.
+          C'est normal — suivez ces étapes :
+        </p>
+
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <span>Ne double-cliquez <strong>pas</strong> sur l'app au premier lancement.</span>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <span>Faites un <strong>clic droit</strong> (ou <code>Control+clic</code>) sur <code>Reso.app</code>.</span>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <span>Sélectionnez <strong>« Ouvrir »</strong> dans le menu contextuel.</span>
+          </li>
+          <li>
+            <span class="step-num">4</span>
+            <span>Cliquez <strong>« Ouvrir »</strong> dans la boîte de dialogue de confirmation.</span>
+          </li>
+        </ol>
+
+        <p style="margin-top: 16px; margin-bottom: 0;">
+          Cette procédure n'est nécessaire qu'<strong>une seule fois</strong>.<br/>
+          Vous pouvez aussi supprimer l'attribut de quarantaine via le Terminal :
+        </p>
+        <div class="terminal">xattr -dr com.apple.quarantine /Applications/Reso.app</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer>
+    <div class="container">
+      <p>
+        Reso · © Nathan HURSTEL ·
+        <a href="https://github.com/nhurstel/Reso">GitHub</a> ·
+        <a href="https://github.com/nhurstel/Reso/issues/new">Signaler un bug</a>
+      </p>
+    </div>
+  </footer>
+
+</body>
+</html>

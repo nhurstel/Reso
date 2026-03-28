@@ -1,0 +1,7 @@
+<svg width="720" height="280" viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+  <rect width="720" height="280" rx="56" fill="#2B2024"/>
+  <circle cx="112" cy="112" r="68" fill="#FF9A76" opacity="0.85"/>
+  <circle cx="180" cy="112" r="68" fill="#FFDBC1" opacity="0.9"/>
+  <circle cx="146" cy="172" r="68" fill="#F76E6E" opacity="0.7"/>
+  <text x="280" y="155" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="104" font-weight="500" fill="#F7F5F2" letter-spacing="2">reso</text>
+</svg>

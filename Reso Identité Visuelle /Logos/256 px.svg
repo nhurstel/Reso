@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #f76e6e;
+        opacity: .7;
+      }
+
+      .cls-1, .cls-2, .cls-3 {
+        isolation: isolate;
+      }
+
+      .cls-4 {
+        fill: #2b2024;
+      }
+
+      .cls-2 {
+        fill: #ffdbc1;
+        opacity: .9;
+      }
+
+      .cls-3 {
+        fill: #ff9a76;
+        opacity: .85;
+      }
+    </style>
+  </defs>
+  <rect class="cls-4" x="0" y="0" width="256" height="256" rx="68.03" ry="68.03"/>
+  <circle class="cls-3" cx="101" cy="101" r="59"/>
+  <circle class="cls-2" cx="160" cy="101" r="59"/>
+  <circle class="cls-1" cx="130.5" cy="155" r="59"/>
+</svg>

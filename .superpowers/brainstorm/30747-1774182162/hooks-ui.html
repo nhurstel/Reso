@@ -1,0 +1,132 @@
+<h2>Intégration UI des hooks</h2>
+<p class="subtitle">Deux endroits : la section Hooks dans le formulaire de profil, et un onglet global dans les Settings. Lequel préfères-tu pour chaque partie ?</p>
+
+<div class="section">
+  <h3>1 — Section Hooks dans ProfileFormView</h3>
+  <p class="subtitle">Apparaît après la section AutoSwitch, avant Notes</p>
+
+  <div class="cards">
+
+    <div class="card" data-choice="hooks-inline" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div style="background:#1a1a2e;border-radius:8px;padding:16px;font-family:monospace;font-size:11px;color:#aaa">
+          <div style="color:#FF9A76;font-size:9px;letter-spacing:1px;margin-bottom:12px">HOOKS</div>
+
+          <div style="margin-bottom:10px">
+            <div style="color:#666;font-size:9px;margin-bottom:4px">À L'ACTIVATION</div>
+            <div style="background:#0d0d1a;border:1px solid #333;border-radius:6px;padding:6px 8px;color:#e0e0e0;font-size:10px">open -a Viscosity</div>
+          </div>
+
+          <div style="margin-bottom:10px">
+            <div style="color:#666;font-size:9px;margin-bottom:4px">AU DÉPART</div>
+            <div style="background:#0d0d1a;border:1px solid #333;border-radius:6px;padding:6px 8px;color:#555;font-size:10px">commande…</div>
+          </div>
+
+          <div style="margin-bottom:10px">
+            <div style="color:#666;font-size:9px;margin-bottom:4px">EN CAS D'ÉCHEC</div>
+            <div style="background:#0d0d1a;border:1px solid #333;border-radius:6px;padding:6px 8px;color:#555;font-size:10px">commande…</div>
+          </div>
+
+          <div style="color:#444;font-size:9px;margin-top:8px">$RESO_PROFILE_NAME · $RESO_INTERFACE · $RESO_TRIGGER</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>A — 3 champs directs</h3>
+        <p>Un champ texte par événement dans la section. Simple, compact, tout visible d'un coup.</p>
+      </div>
+    </div>
+
+    <div class="card" data-choice="hooks-toggle" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div style="background:#1a1a2e;border-radius:8px;padding:16px;font-family:monospace;font-size:11px;color:#aaa">
+          <div style="color:#FF9A76;font-size:9px;letter-spacing:1px;margin-bottom:12px">HOOKS</div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span style="color:#e0e0e0;font-size:10px">Activer les hooks</span>
+            <div style="background:#FF9A76;border-radius:10px;width:28px;height:16px;position:relative">
+              <div style="background:white;border-radius:8px;width:12px;height:12px;position:absolute;right:2px;top:2px"></div>
+            </div>
+          </div>
+
+          <div style="background:#0d0d1a;border:1px solid #333;border-radius:8px;padding:10px">
+            <div style="margin-bottom:8px">
+              <div style="color:#666;font-size:9px;margin-bottom:3px">ON APPLY · open -a Viscosity</div>
+              <div style="color:#666;font-size:9px;margin-bottom:3px">ON REVERT · <span style="color:#444">—</span></div>
+              <div style="color:#666;font-size:9px">ON FAILURE · osascript -e 'display notification…'</div>
+            </div>
+            <div style="color:#FF9A76;font-size:9px;cursor:pointer">Modifier les hooks →</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>B — Toggle + résumé</h3>
+        <p>Un toggle active/désactive les hooks. Un résumé compact affiche les commandes configurées. Un bouton "Modifier" ouvre un sheet d'édition dédié.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section" style="margin-top:32px">
+  <h3>2 — Hooks globaux dans Settings</h3>
+  <p class="subtitle">Les hooks globaux reçoivent en plus <code>$RESO_OLD_PROFILE</code> pour réagir aux transitions</p>
+
+  <div class="cards">
+
+    <div class="card" data-choice="global-tab" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div style="background:#1a1a2e;border-radius:8px;padding:12px;font-size:11px;color:#aaa">
+          <div style="display:flex;gap:8px;margin-bottom:12px;border-bottom:1px solid #222;padding-bottom:8px">
+            <span style="color:#555;font-size:10px">Général</span>
+            <span style="color:#555;font-size:10px">AutoSwitch</span>
+            <span style="color:#FF9A76;font-size:10px;border-bottom:2px solid #FF9A76;padding-bottom:6px">Hooks</span>
+            <span style="color:#555;font-size:10px">Privilèges</span>
+          </div>
+          <div style="color:#FF9A76;font-size:9px;letter-spacing:1px;margin-bottom:8px">HOOKS GLOBAUX</div>
+          <div style="margin-bottom:6px">
+            <div style="color:#666;font-size:9px;margin-bottom:3px">À CHAQUE ACTIVATION</div>
+            <div style="background:#0d0d1a;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#e0e0e0;font-size:9px">~/.reso/on_apply.sh</div>
+          </div>
+          <div style="margin-bottom:6px">
+            <div style="color:#666;font-size:9px;margin-bottom:3px">À CHAQUE DÉPART</div>
+            <div style="background:#0d0d1a;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#555;font-size:9px">commande…</div>
+          </div>
+          <div>
+            <div style="color:#666;font-size:9px;margin-bottom:3px">À CHAQUE ÉCHEC</div>
+            <div style="background:#0d0d1a;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#e0e0e0;font-size:9px">osascript -e 'display notification…'</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>A — Onglet dédié dans Settings</h3>
+        <p>4ème onglet "Hooks" entre AutoSwitch et Privilèges. Clair, rangé, visible.</p>
+      </div>
+    </div>
+
+    <div class="card" data-choice="global-autoswitch" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div style="background:#1a1a2e;border-radius:8px;padding:12px;font-size:11px;color:#aaa">
+          <div style="display:flex;gap:8px;margin-bottom:12px;border-bottom:1px solid #222;padding-bottom:8px">
+            <span style="color:#555;font-size:10px">Général</span>
+            <span style="color:#FF9A76;font-size:10px;border-bottom:2px solid #FF9A76;padding-bottom:6px">AutoSwitch</span>
+            <span style="color:#555;font-size:10px">Privilèges</span>
+          </div>
+          <div style="color:#555;font-size:9px">… config AutoSwitch …</div>
+          <div style="margin-top:10px;border-top:1px solid #222;padding-top:10px">
+            <div style="color:#FF9A76;font-size:9px;letter-spacing:1px;margin-bottom:8px">HOOKS GLOBAUX</div>
+            <div style="color:#666;font-size:9px">ON APPLY · ~/.reso/on_apply.sh</div>
+            <div style="color:#666;font-size:9px">ON REVERT · —</div>
+            <div style="color:#666;font-size:9px">ON FAILURE · osascript -e '…'</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>B — Section dans l'onglet AutoSwitch</h3>
+        <p>Les hooks globaux rejoignent AutoSwitch car ils réagissent aux mêmes événements. Moins de navigation.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:24px">Clique tes préférences (1 par section) puis réponds dans le terminal.</p>

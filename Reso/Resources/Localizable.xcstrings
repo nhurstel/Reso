@@ -1,0 +1,1380 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "" : {
+
+    },
+    "—" : {
+
+    },
+    "— %@" : {
+
+    },
+    "·" : {
+
+    },
+    "· %@" : {
+
+    },
+    "· Inactif" : {
+
+    },
+    "%@" : {
+
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ hôte(s) trouvé(s)" : {
+
+    },
+    "%@/%@ interfaces actives" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@/%2$@ interfaces actives"
+          }
+        }
+      }
+    },
+    "Actif" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        }
+      }
+    },
+    "Actualiser" : {
+
+    },
+    "Actualiser les interfaces" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Interfaces"
+          }
+        }
+      }
+    },
+    "Adresse IP" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IP Address"
+          }
+        }
+      }
+    },
+    "Adresse IP publique" : {
+
+    },
+    "Adresse IPv6" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv6 Address"
+          }
+        }
+      }
+    },
+    "Affiche un panneau de logs en bas de la fenêtre principale pour suivre les commandes exécutées." : {
+
+    },
+    "Affiche un panneau de logs en bas de la fenêtre principale." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows a log panel at the bottom of the main window."
+          }
+        }
+      }
+    },
+    "Affiche une notification macOS lors d'un changement automatique." : {
+
+    },
+    "Afficher la console de debug" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show debug console"
+          }
+        }
+      }
+    },
+    "Ajoute Reso à sudoers pour exécuter networksetup sans invite de mot de passe à chaque profil." : {
+
+    },
+    "Ajoute un raccourci Reso dans la barre de menus macOS pour accéder rapidement aux profils, interfaces et actions courantes." : {
+
+    },
+    "Analyse %@/%@ ports…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Analyse %1$@/%2$@ ports…"
+          }
+        }
+      }
+    },
+    "Annuler" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Appareils sauvegardés" : {
+
+    },
+    "Apparence" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        }
+      }
+    },
+    "Application…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applying…"
+          }
+        }
+      }
+    },
+    "Appliquer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        }
+      }
+    },
+    "Aucun historique" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No history"
+          }
+        }
+      }
+    },
+    "Aucun profil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No profiles"
+          }
+        }
+      }
+    },
+    "Aucun profil avec AutoSwitch activé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No profile with AutoSwitch enabled."
+          }
+        }
+      }
+    },
+    "Aucune interface active" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active interface"
+          }
+        }
+      }
+    },
+    "Automatique (DHCP)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic (DHCP)"
+          }
+        }
+      }
+    },
+    "Autorise networksetup, dscacheutil et killall sans mot de passe." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allows networksetup, dscacheutil and killall without password."
+          }
+        }
+      }
+    },
+    "AutoSwitch" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AutoSwitch"
+          }
+        }
+      }
+    },
+    "AutoSwitch activé" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AutoSwitch enabled"
+          }
+        }
+      }
+    },
+    "Bienvenue dans Reso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Reso"
+          }
+        }
+      }
+    },
+    "Brut" : {
+
+    },
+    "Cette action est irréversible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This action cannot be undone."
+          }
+        }
+      }
+    },
+    "Cette action est irréversible. Tous les profils sélectionnés seront supprimés." : {
+
+    },
+    "Changement automatique de profil" : {
+
+    },
+    "Choisir un profil…" : {
+
+    },
+    "Choisissez entre le mode clair, sombre ou automatique (suit les préférences système)." : {
+
+    },
+    "Choisissez une interface dans la liste pour voir ses détails." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an interface from the list to view its details."
+          }
+        }
+      }
+    },
+    "Collecte des données en cours…" : {
+
+    },
+    "Comparer les profils" : {
+
+    },
+    "Configuration" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuration"
+          }
+        }
+      }
+    },
+    "Configuration IPv4" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv4 Configuration"
+          }
+        }
+      }
+    },
+    "Configuration recommandée" : {
+
+    },
+    "Configuré" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configured"
+          }
+        }
+      }
+    },
+    "Configurer sudoers" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure sudoers"
+          }
+        }
+      }
+    },
+    "Configurer…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure…"
+          }
+        }
+      }
+    },
+    "CONSOLE" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CONSOLE"
+          }
+        }
+      }
+    },
+    "Contournement" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bypass"
+          }
+        }
+      }
+    },
+    "Créé le" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created"
+          }
+        }
+      }
+    },
+    "Créer un profil" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a profile"
+          }
+        }
+      }
+    },
+    "Créez votre premier profil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create your first profile"
+          }
+        }
+      }
+    },
+    "Créez votre premier profil réseau pour commencer." : {
+
+    },
+    "Date" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
+    },
+    "Découvre les appareils connectés à votre réseau local via Ping, ARP, résolution DNS inverse et Bonjour." : {
+
+    },
+    "Découvrez votre adresse IP publique" : {
+
+    },
+    "Délai minimum entre deux applications automatiques de profil pour éviter les bascules rapides." : {
+
+    },
+    "Délai minimum entre deux applications automatiques de profil." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimum delay between automatic profile applications."
+          }
+        }
+      }
+    },
+    "Démarrage" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startup"
+          }
+        }
+      }
+    },
+    "Dernier switch automatique" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last automatic switch"
+          }
+        }
+      }
+    },
+    "Développeur" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developer"
+          }
+        }
+      }
+    },
+    "Diagnostic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics"
+          }
+        }
+      }
+    },
+    "DNS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS"
+          }
+        }
+      }
+    },
+    "DNS : %@" : {
+
+    },
+    "Domaines" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domains"
+          }
+        }
+      }
+    },
+    "Dupliquer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
+          }
+        }
+      }
+    },
+    "Effacer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "Effacer tout l'historique ?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear all history?"
+          }
+        }
+      }
+    },
+    "Entrez un nom de domaine et choisissez le type d'enregistrement" : {
+
+    },
+    "Envoie des paquets ICMP vers un hôte pour mesurer la latence et détecter les pertes réseau." : {
+
+    },
+    "Exporte un rapport contenant les informations système et les derniers logs." : {
+
+    },
+    "Exporter" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        }
+      }
+    },
+    "FTP, SSH, HTTP, HTTPS, SMB, RDP, VNC et plus encore." : {
+
+    },
+    "Général" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        }
+      }
+    },
+    "Gérez vos configurations réseau en un clic.\nProfils, DNS, proxy, IPv6 — tout est sous contrôle." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage your network configurations in one click.\nProfiles, DNS, proxy, IPv6 — everything under control."
+          }
+        }
+      }
+    },
+    "Groupe" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group"
+          }
+        }
+      }
+    },
+    "Helper XPC (com.reso.helper)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XPC Helper (com.reso.helper)"
+          }
+        }
+      }
+    },
+    "Historique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "IN" : {
+
+    },
+    "Inactif" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inactive"
+          }
+        }
+      }
+    },
+    "Informations" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Information"
+          }
+        }
+      }
+    },
+    "Installé" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        }
+      }
+    },
+    "Installer…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install…"
+          }
+        }
+      }
+    },
+    "Interface" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface"
+          }
+        }
+      }
+    },
+    "Interfaces" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interfaces"
+          }
+        }
+      }
+    },
+    "INTERFACES" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "INTERFACES"
+          }
+        }
+      }
+    },
+    "Interfaces réseau" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network Interfaces"
+          }
+        }
+      }
+    },
+    "Interroge les serveurs DNS pour résoudre un nom de domaine en adresses IP (A, AAAA, MX, etc.)." : {
+
+    },
+    "Interroge un service externe pour déterminer votre adresse IP publique, telle que vue par Internet." : {
+
+    },
+    "Lancer Reso au démarrage" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch Reso at login"
+          }
+        }
+      }
+    },
+    "Le helper privilégié permet d'exécuter networksetup sans aucun prompt admin." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The privileged helper allows running networksetup without any admin prompt."
+          }
+        }
+      }
+    },
+    "Les configurations appliquées apparaîtront ici au fur et à mesure." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applied configurations will appear here over time."
+          }
+        }
+      }
+    },
+    "Les profils seront exportés en clair (JSON). Vos données de configuration réseau (DNS, proxy, SSID) seront visibles dans le fichier." : {
+
+    },
+    "MAC" : {
+
+    },
+    "Masque" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subnet Mask"
+          }
+        }
+      }
+    },
+    "Matériel" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardware"
+          }
+        }
+      }
+    },
+    "Mbps" : {
+
+    },
+    "Mesure la latence, le débit descendant (25 Mo) et montant (10 Mo) via Cloudflare Speed Test." : {
+
+    },
+    "Mesure le débit, la latence, le jitter, la résolution DNS et les pertes de paquets en temps réel." : {
+
+    },
+    "Mode" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
+          }
+        }
+      }
+    },
+    "Mode actuel" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current mode"
+          }
+        }
+      }
+    },
+    "Mode d'exécution" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Execution Mode"
+          }
+        }
+      }
+    },
+    "Mode Dashboard" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashboard Mode"
+          }
+        }
+      }
+    },
+    "Modifié le" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modified"
+          }
+        }
+      }
+    },
+    "Modifier" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Monitoring" : {
+
+    },
+    "Nom d'hôte" : {
+
+    },
+    "Nom et interface requis" : {
+
+    },
+    "Nombre maximum d'entrées conservées dans l'historique d'application des profils." : {
+
+    },
+    "Non configuré" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not configured"
+          }
+        }
+      }
+    },
+    "Non connecté" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
+          }
+        }
+      }
+    },
+    "Non installé" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
+    "Nouveau profil" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Profile"
+          }
+        }
+      }
+    },
+    "OUT" : {
+
+    },
+    "Ouvrir Reso" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Reso"
+          }
+        }
+      }
+    },
+    "Par défaut" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        }
+      }
+    },
+    "Passerelle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gateway"
+          }
+        }
+      }
+    },
+    "Perte de paquets" : {
+
+    },
+    "pic" : {
+
+    },
+    "Pour activer l'AutoSwitch sur un profil, modifiez-le et activez « AutoSwitch » dans la section correspondante." : {
+
+    },
+    "Précédent" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous"
+          }
+        }
+      }
+    },
+    "Préfixe" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefix"
+          }
+        }
+      }
+    },
+    "Primaire" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primary"
+          }
+        }
+      }
+    },
+    "Privilèges" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privileges"
+          }
+        }
+      }
+    },
+    "Privilèges administrateur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrator Privileges"
+          }
+        }
+      }
+    },
+    "Profil" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile"
+          }
+        }
+      }
+    },
+    "Profils" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profiles"
+          }
+        }
+      }
+    },
+    "PROFILS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PROFILES"
+          }
+        }
+      }
+    },
+    "Profils associés" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Related Profiles"
+          }
+        }
+      }
+    },
+    "Proxy" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy"
+          }
+        }
+      }
+    },
+    "Qualité réseau" : {
+
+    },
+    "Quand vous vous connecterez à un de ces SSIDs, ce profil sera automatiquement appliqué." : {
+
+    },
+    "Quand vous vous connectez à un réseau Wi-Fi, Reso peut automatiquement appliquer le profil associé à ce SSID. Configurez les SSIDs dans chaque profil." : {
+
+    },
+    "Quitter Reso" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit Reso"
+          }
+        }
+      }
+    },
+    "Rechercher un profil…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search profiles…"
+          }
+        }
+      }
+    },
+    "reso" : {
+
+    },
+    "Reso a besoin de privilèges pour modifier les réglages réseau. Configurez sudoers pour éviter les prompts répétitifs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reso needs privileges to modify network settings. Configure sudoers to avoid repetitive prompts."
+          }
+        }
+      }
+    },
+    "Reso démarre automatiquement à l'ouverture de session." : {
+
+    },
+    "RÉSULTAT — %@" : {
+
+    },
+    "RTT" : {
+
+    },
+    "Scan en cours…" : {
+
+    },
+    "Scanner de ports" : {
+
+    },
+    "Scanner LAN" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LAN Scanner"
+          }
+        }
+      }
+    },
+    "Sélectionner un profil" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a profile"
+          }
+        }
+      }
+    },
+    "Sélectionner une interface" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select an interface"
+          }
+        }
+      }
+    },
+    "Sélectionner…" : {
+
+    },
+    "Serveurs" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servers"
+          }
+        }
+      }
+    },
+    "Services" : {
+
+    },
+    "Signaler un bug" : {
+
+    },
+    "Snapshot" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapshot"
+          }
+        }
+      }
+    },
+    "Sombre" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        }
+      }
+    },
+    "Sous-réseau %@ trop large pour le scan (limite /22 = 1 024 hôtes max)." : {
+
+    },
+    "Statut" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "Sudoers NOPASSWD" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sudoers NOPASSWD"
+          }
+        }
+      }
+    },
+    "Suivant" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        }
+      }
+    },
+    "Supprimer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "Supprimer la configuration sudoers ?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove sudoers configuration?"
+          }
+        }
+      }
+    },
+    "Supprimer…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove…"
+          }
+        }
+      }
+    },
+    "Terminer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Teste %@ ports courants" : {
+
+    },
+    "Thème" : {
+
+    },
+    "Toutes les entrées d'historique seront supprimées. Cette action est irréversible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All history entries will be deleted. This action cannot be undone."
+          }
+        }
+      }
+    },
+    "Trace le chemin réseau vers un hôte en identifiant chaque routeur intermédiaire et sa latence." : {
+
+    },
+    "Tracez le chemin réseau vers un hôte" : {
+
+    },
+    "TYPES D'ENREGISTREMENT" : {
+
+    },
+    "Un profil réseau enregistre vos réglages IP, DNS et proxy. Basculez d'un environnement à l'autre instantanément." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A network profile saves your IP, DNS and proxy settings. Switch between environments instantly."
+          }
+        }
+      }
+    },
+    "version : %@" : {
+
+    },
+    "Vider le cache DNS" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flush DNS Cache"
+          }
+        }
+      }
+    },
+    "Visuel" : {
+
+    },
+    "Votre mot de passe administrateur sera demandé une seule fois pour configurer l'accès. Ensuite, Reso pourra appliquer les profils réseau instantanément." : {
+
+    },
+    "Vous devrez saisir votre mot de passe administrateur à chaque application de profil réseau." : {
+
+    },
+    "Vous pourrez aussi le faire plus tard dans Préférences → Privilèges." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also do this later in Preferences → Privileges."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré automatiquement par scripts/release.sh — ne pas éditer manuellement -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+    <channel>
+        <title>Reso</title>
+        <link>https://nhurstel.github.io/Reso/appcast.xml</link>
+        <!-- Les <item> sont ajoutés par release.sh à chaque nouvelle version -->
+    </channel>
+</rss>

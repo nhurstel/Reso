@@ -1,0 +1,56 @@
+<h2>Où investir en priorité ?</h2>
+<p class="subtitle">Sélectionne les domaines qui t'intéressent le plus — je rentrerai dans le détail ensuite.</p>
+
+<div class="options" data-multiselect>
+
+  <div class="option" data-choice="features" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Nouvelles features</h3>
+      <p>Ce que l'app ne fait pas encore : scheduling de profils, templates pré-définis (Bureau / Maison / Hotspot), speed test intégré, historique des diagnostics, hooks shell sur AutoSwitch, export/import de profils</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="menubar" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Menu bar enrichi</h3>
+      <p>Le menu bar est le point d'accès quotidien mais reste limité : pas de débit temps réel, pas de toggle DNS rapide, pas de recherche de profil, pas de détail d'interface au survol. C'est là que se joue l'ergonomie au quotidien.</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="profiles" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Gestion des profils améliorée</h3>
+      <p>Drag-and-drop pour réordonner, édition en masse (changer les DNS de 5 profils d'un coup), tri personnalisé, étiquettes orthogonales aux groupes, aperçu avant import, versioning / undo</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="diagnostics" onclick="toggleSelect(this)">
+    <div class="letter">D</div>
+    <div class="content">
+      <h3>Diagnostics enrichis</h3>
+      <p>Aujourd'hui les résultats disparaissent à chaque run. Pistes : historique persistant des 20 derniers tests, graphes de latence ping, sélection du serveur DNS pour le lookup, préréglages rapides (ping 1.1.1.1, traceroute 8.8.8.8), tests en parallèle</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="autoswitch" onclick="toggleSelect(this)">
+    <div class="letter">E</div>
+    <div class="content">
+      <h3>AutoSwitch avancé</h3>
+      <p>Aujourd'hui : SSID uniquement. Demain : déclenchement par plage IP, par passerelle, par heure, profil de repli si apply échoue, verrou manuel ("garder ce profil 30 min même si le SSID change"), export de l'historique des events</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="archi" onclick="toggleSelect(this)">
+    <div class="letter">F</div>
+    <div class="content">
+      <h3>Refonte / Architecture</h3>
+      <p>ServiceContainer commence à grossir. Séparation possible en sous-containers (NetworkContainer, StorageContainer, DiagnosticContainer). Réduction de la surface des ViewModels. Meilleure testabilité sans mock fragile.</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:24px">Tu peux en sélectionner plusieurs. Réponds ensuite dans le terminal.</p>
