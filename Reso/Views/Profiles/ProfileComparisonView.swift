@@ -167,7 +167,7 @@ struct ProfileComparisonView: View {
             // Left value
             Text(row.leftValue)
                 .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(isDifferent ? DashboardTheme.accent : DashboardTheme.textSecondary)
+                .foregroundStyle(isDifferent ? DashboardTheme.accentText : DashboardTheme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(2)
 
@@ -187,7 +187,7 @@ struct ProfileComparisonView: View {
             // Right value
             Text(row.rightValue)
                 .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(isDifferent ? DashboardTheme.accent : DashboardTheme.textSecondary)
+                .foregroundStyle(isDifferent ? DashboardTheme.accentText : DashboardTheme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(2)
         }
@@ -215,6 +215,6 @@ private struct CompRow {
 
 #Preview {
     ProfileComparisonView()
-        .environmentObject(ProfileStore())
+        .environmentObject(ProfileStore(storage: .ephemeral()))
         .frame(width: 800, height: 600)
 }

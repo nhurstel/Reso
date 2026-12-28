@@ -15,11 +15,21 @@ enum AppSettings {
     static let hasSeenOnboardingKey  = "com.reso.hasSeenOnboarding"
     static let debugConsoleEnabledKey = "com.reso.debug.console"
     static let menuBarEnabledKey     = "com.reso.menubar.enabled"
+    static let quickAccessVersionKey = "com.reso.quickAccess.version"
+    static let quickAccessProxyKey   = "com.reso.quickAccess.includesProxy"
+    static let quickAccessBannerDismissedKey = "com.reso.quickAccess.bannerDismissed"
 
     // MARK: - Defaults
 
     static let defaultCooldown: Int   = 5       // secondes
     static let defaultMaxEntries: Int = 20
+
+    // MARK: - Lecture
+
+    /// Affichée par défaut. `bool(forKey:)` renverrait `false` tant que la clé n'existe pas.
+    static func isMenuBarEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: menuBarEnabledKey) as? Bool ?? true
+    }
 }
 
 // MARK: - AppearanceMode

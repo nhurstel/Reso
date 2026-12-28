@@ -37,18 +37,23 @@ struct HistoryTimelineView: View {
 
                         // Timeline entries for this day
                         ForEach(Array(day.snapshots.enumerated()), id: \.element.id) { index, snapshot in
-                            TimelineRow(
-                                snapshot: snapshot,
-                                isFirst: dayIndex == 0 && index == 0,
-                                isLast: dayIndex == groupedByDay.count - 1 && index == day.snapshots.count - 1,
-                                isSelected: selectedSnapshot?.id == snapshot.id,
-                                isHovered: isHoveredId == snapshot.id
-                            )
-                            .onTapGesture {
+                            let isSelected = selectedSnapshot?.id == snapshot.id
+                            Button {
                                 withAnimation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
-                                    selectedSnapshot = selectedSnapshot?.id == snapshot.id ? nil : snapshot
+                                    selectedSnapshot = isSelected ? nil : snapshot
                                 }
+                            } label: {
+                                TimelineRow(
+                                    snapshot: snapshot,
+                                    isFirst: dayIndex == 0 && index == 0,
+                                    isLast: dayIndex == groupedByDay.count - 1 && index == day.snapshots.count - 1,
+                                    isSelected: isSelected,
+                                    isHovered: isHoveredId == snapshot.id
+                                )
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
                             .onHover { hovering in
                                 isHoveredId = hovering ? snapshot.id : nil
                             }
@@ -234,6 +239,6 @@ private struct TimelineRow: View {
 
 #Preview {
     HistoryTimelineView()
-        .environmentObject(HistoryStore())
+        .environmentObject(HistoryStore(storage: .ephemeral()))
         .frame(width: 600, height: 500)
 }

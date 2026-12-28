@@ -105,18 +105,17 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertEqual(profile.dnsServers, ["8.8.8.8", "8.8.4.4"])
     }
 
-    func test_buildProfile_invalidDNSIsExcluded() {
+    /// Un serveur mal saisi était retiré sans prévenir : il doit bloquer l'enregistrement.
+    func test_invalidDNSIsReported() {
         let vm = ProfileFormViewModel()
         vm.name = "DNS Test"
         vm.selectedInterfaceName = "en0"
-        vm.selectedInterfaceDisplayName = "Wi-Fi"
         vm.dns1 = "not-an-ip"
         vm.dns2 = "8.8.4.4"
 
-        let profile = vm.buildProfile()
-
-        // Seul le DNS valide doit être conservé
-        XCTAssertEqual(profile.dnsServers, ["8.8.4.4"])
+        XCTAssertFalse(vm.isValid)
+        XCTAssertNotNil(vm.dnsError(at: 0))
+        XCTAssertNil(vm.dnsError(at: 1))
     }
 
     // MARK: - buildProfile() — searchDomains
@@ -202,7 +201,7 @@ final class ProfileFormViewModelTests: XCTestCase {
 
     func test_populate_fromInterface_singleDNS_onlyFillsDNS1() {
         let vm = ProfileFormViewModel()
-        var iface = NetworkInterface.mockWifi
+        let iface = NetworkInterface.mockWifi
         // Recréer avec un seul DNS
         let singleDNSIface = NetworkInterface(
             bsdName: iface.bsdName,
@@ -248,5 +247,86 @@ final class ProfileFormViewModelTests: XCTestCase {
 
         XCTAssertEqual(profile.proxy.httpHost, "proxy.local")
         XCTAssertEqual(profile.proxy.httpPort, "8080")
+    }
+
+    // MARK: - Modification sans perte
+
+    private func fullProfile() -> NetworkProfile {
+        var profile = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        profile.isFavorite = true
+        profile.isDefault = true
+        profile.autoSwitchPriority = 7
+        profile.createdAt = Date(timeIntervalSince1970: 1_000)
+        profile.dnsServers = ["1.1.1.1", "2606:4700:4700::1111", "9.9.9.9"]
+        return profile
+    }
+
+    func test_editingKeepsEverythingTheFormDoesNotShow() {
+        let original = fullProfile()
+        let vm = ProfileFormViewModel(editing: original)
+        vm.name = "Bureau 2"
+
+        var expected = original
+        expected.name = "Bureau 2"
+        var built = vm.buildProfile()
+        built.updatedAt = expected.updatedAt
+        XCTAssertEqual(built, expected)
+        XCTAssertTrue(vm.isValid)
+    }
+
+    func test_dnsListCanGrowAndShrink() {
+        let vm = ProfileFormViewModel(editing: fullProfile())
+        XCTAssertEqual(vm.dnsServers.count, 3)
+        vm.addDNSServer()
+        vm.dnsServers[3] = " 8.8.8.8 "
+        vm.removeDNSServer(at: 0)
+        XCTAssertEqual(vm.buildProfile().dnsServers, ["2606:4700:4700::1111", "9.9.9.9", "8.8.8.8"])
+    }
+
+    // MARK: - Validation immédiate
+
+    private func staticForm(ip: String) -> ProfileFormViewModel {
+        let vm = ProfileFormViewModel()
+        vm.name = "Fixe"
+        vm.selectedInterfaceName = "en0"
+        vm.ipMode = .staticIP
+        vm.ipAddress = ip
+        return vm
+    }
+
+    func test_staticModeRequiresAnAddress() {
+        let vm = staticForm(ip: "")
+        XCTAssertFalse(vm.isValid)
+        XCTAssertNil(vm.ipError, "champ vide : pas d'erreur rouge avant la saisie")
+        XCTAssertFalse(vm.problems.isEmpty)
+        vm.ipAddress = "10.0.0.5"
+        XCTAssertTrue(vm.isValid)
+    }
+
+    /// L'erreur n'apparaissait qu'après 300 ms : un clic rapide enregistrait une adresse fausse.
+    func test_invalidAddressIsRefusedImmediately() {
+        let vm = staticForm(ip: "10.0.0.999")
+        XCTAssertNotNil(vm.ipError)
+        XCTAssertFalse(vm.isValid)
+    }
+
+    func test_invalidMaskIsRefused() {
+        let vm = staticForm(ip: "10.0.0.5")
+        vm.subnetMask = "255.0.255.0"
+        XCTAssertNotNil(vm.maskError)
+        XCTAssertFalse(vm.isValid)
+    }
+
+    // MARK: - Interface en DHCP
+
+    /// Reprendre une interface en DHCP figeait l'adresse du bail en IP fixe.
+    func test_populateFromDHCPInterfaceStaysDHCP() {
+        var iface = NetworkInterface.mockWifi
+        iface.ipv4Method = .dhcp
+        iface.configuredDNS = ["9.9.9.9"]
+        let vm = ProfileFormViewModel()
+        vm.populate(from: iface)
+        XCTAssertEqual(vm.ipMode, .dhcp)
+        XCTAssertEqual(vm.buildProfile().dnsServers, ["9.9.9.9"])
     }
 }

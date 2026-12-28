@@ -70,7 +70,7 @@ struct DiagnosticTabButton: View {
                 Text(tab.rawValue)
                     .font(.callout.weight(isSelected ? .semibold : .regular))
             }
-            .foregroundStyle(isSelected ? DashboardTheme.accent : DashboardTheme.textSecondary)
+            .foregroundStyle(isSelected ? DashboardTheme.accentText : DashboardTheme.textSecondary)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(
@@ -98,7 +98,7 @@ struct PingView: View {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle")
                     .font(.caption)
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                 Text("Envoie des paquets ICMP vers un hôte pour mesurer la latence et détecter les pertes réseau.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)
@@ -184,7 +184,7 @@ struct DNSLookupView: View {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle")
                     .font(.caption)
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                 Text("Interroge les serveurs DNS pour résoudre un nom de domaine en adresses IP (A, AAAA, MX, etc.).")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)
@@ -302,7 +302,7 @@ struct DNSLookupView: View {
         HStack(spacing: 6) {
             Text(type)
                 .font(.system(.caption, design: .monospaced).bold())
-                .foregroundStyle(DashboardTheme.accent)
+                .foregroundStyle(DashboardTheme.accentText)
                 .frame(width: 48, alignment: .leading)
             Text(desc)
                 .font(.caption)
@@ -323,7 +323,7 @@ struct ExternalIPView: View {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle")
                     .font(.caption)
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                 Text("Interroge un service externe pour déterminer votre adresse IP publique, telle que vue par Internet.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)

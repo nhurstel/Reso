@@ -56,7 +56,7 @@ struct DebugConsoleView: View {
             HStack(spacing: 6) {
                 Image(systemName: "terminal")
                     .font(.caption2)
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                 Text("CONSOLE")
                     .font(.caption.weight(.bold))
                     .tracking(1.2)
@@ -66,7 +66,7 @@ struct DebugConsoleView: View {
             // Badge nombre d'entrées
             Text("\(console.filteredEntries.count)")
                 .font(.caption2.bold())
-                .foregroundStyle(DashboardTheme.accent)
+                .foregroundStyle(DashboardTheme.accentText)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(DashboardTheme.accentDim, in: Capsule())
@@ -92,7 +92,7 @@ struct DebugConsoleView: View {
                         Text(console.filterCategory ?? "Catégorie")
                             .font(.caption2)
                     }
-                    .foregroundStyle(console.filterCategory != nil ? DashboardTheme.accent : DashboardTheme.textSecondary)
+                    .foregroundStyle(console.filterCategory != nil ? DashboardTheme.accentText : DashboardTheme.textSecondary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(DashboardTheme.subtleBorder, in: RoundedRectangle(cornerRadius: 4))
@@ -120,7 +120,7 @@ struct DebugConsoleView: View {
                         Text(console.filterLevel?.label ?? "Niveau")
                             .font(.caption2)
                     }
-                    .foregroundStyle(console.filterLevel != nil ? DashboardTheme.accent : DashboardTheme.textSecondary)
+                    .foregroundStyle(console.filterLevel != nil ? DashboardTheme.accentText : DashboardTheme.textSecondary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(DashboardTheme.subtleBorder, in: RoundedRectangle(cornerRadius: 4))
@@ -186,7 +186,7 @@ struct ConsoleLogRow: View {
             // Category badge
             Text(entry.category.uppercased())
                 .font(.system(size: 8, weight: .bold, design: .monospaced))
-                .foregroundStyle(DashboardTheme.accent)
+                .foregroundStyle(DashboardTheme.accentText)
                 .padding(.horizontal, 4)
                 .padding(.vertical, 1)
                 .background(DashboardTheme.accentDim, in: RoundedRectangle(cornerRadius: 3))

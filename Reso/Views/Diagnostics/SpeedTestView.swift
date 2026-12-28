@@ -61,7 +61,7 @@ struct SpeedTestView: View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle")
                 .font(.caption)
-                .foregroundStyle(DashboardTheme.accent)
+                .foregroundStyle(DashboardTheme.accentText)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Mesure la latence, le débit descendant (25 Mo) et montant (10 Mo) via les serveurs publics Cloudflare.")
@@ -226,10 +226,10 @@ struct SpeedMetricCard: View {
             HStack(spacing: 5) {
                 Image(systemName: icon)
                     .font(.caption2)
-                    .foregroundStyle(isActive ? DashboardTheme.accent : DashboardTheme.textTertiary)
+                    .foregroundStyle(isActive ? DashboardTheme.accentText : DashboardTheme.textTertiary)
                 Text(title)
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(isActive ? DashboardTheme.accent : DashboardTheme.textTertiary)
+                    .foregroundStyle(isActive ? DashboardTheme.accentText : DashboardTheme.textTertiary)
             }
             HStack(alignment: .lastTextBaseline, spacing: 3) {
                 Text(value)

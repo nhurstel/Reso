@@ -381,7 +381,7 @@ Validation : `xcodebuild test` après chaque phase, 173 tests minimum.
   - Détecter le reset du compteur (`current < previous`) et mettre `totalBytesIn = 0` pour ce cycle
 - [ ] **Portage Windows via Flutter** (mémoire archivée — à considérer après stabilisation macOS)
 - [ ] **Tests de performance** : `measure {}` pour `EncryptionService.encrypt`, `LANScannerService.calculateIPRange`
-- [ ] **SEC-I4 — `ResoHelperProtocol`** : si le helper XPC est implémenté, ajouter whitelist + validation du token client
+- [x] **SEC-I4 — `ResoHelperProtocol`** : sans objet, helper supprimé le 2026-12-28
 
 ---
 

@@ -63,7 +63,7 @@ struct InterfaceListView: View {
                         .font(.system(size: 14))
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(showInactiveInterfaces ? DashboardTheme.textSecondary : DashboardTheme.accent)
+                .foregroundStyle(showInactiveInterfaces ? DashboardTheme.textSecondary : DashboardTheme.accentText)
                 .help(showInactiveInterfaces ? "Masquer les interfaces inactives" : "Afficher toutes les interfaces")
 
                 Button {
@@ -110,13 +110,17 @@ struct InterfaceListView: View {
     }
 
     private func interfaceRow(_ iface: NetworkInterface) -> some View {
-        InterfaceRowView(interface: iface, isSelected: vm.selectedInterface == iface)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
-                    vm.selectedInterface = iface
-                }
+        let isSelected = vm.selectedInterface?.id == iface.id
+        return Button {
+            withAnimation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+                vm.selectedInterface = iface
             }
+        } label: {
+            InterfaceRowView(interface: iface, isSelected: isSelected)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -187,7 +191,7 @@ struct InterfaceRowView: View {
 #Preview {
     InterfaceListView()
         .environmentObject(MainViewModel())
-        .environmentObject(ProfileViewModel(profileStore: ProfileStore(), historyStore: HistoryStore(), applier: NetworkApplier(), networkService: NetworkService()))
+        .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
         .environmentObject(NetworkService())
         .frame(width: 800, height: 500)
 }

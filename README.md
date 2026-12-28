@@ -46,6 +46,8 @@ Reso est distribué sans Developer ID Apple (signature ad-hoc). macOS bloquera l
 4. Cliquez « Ouvrir » dans la boîte de dialogue
 ```
 
+Depuis macOS 15 Sequoia, le clic droit ne suffit plus : après le premier refus, ouvrez **Réglages Système → Confidentialité et sécurité** et cliquez **Ouvrir quand même**.
+
 Cette procédure n'est nécessaire qu'**une seule fois**. Les lancements suivants fonctionneront normalement.
 
 Alternativement, via le Terminal :
@@ -65,7 +67,15 @@ Reso utilise `networksetup` (outil système macOS) pour modifier les configurati
 - **Mode standard** : macOS demande le mot de passe à chaque application de profil
 - **Accès rapide** (recommandé) : Reso configure `sudo` une seule fois — plus de popup
 
-L'accès rapide crée le fichier `/etc/sudoers.d/reso` qui autorise uniquement 15 sous-commandes `networksetup` spécifiques pour votre utilisateur. Vous pouvez le désactiver à tout moment dans **Préférences → Privilèges**.
+L'accès rapide crée le fichier `/etc/sudoers.d/reso`, qui autorise votre utilisateur à changer les adresses et les DNS sans mot de passe. L'activation d'un proxy n'est incluse que si vous le demandez : elle permet de détourner le trafic web. **Tout programme lancé avec votre compte profite de cette autorisation** ; restez en mode standard si cela vous gêne.
+
+Vous pouvez désinstaller l'accès rapide à tout moment dans **Préférences → Privilèges**.
+
+---
+
+## Autorisation de localisation (AutoSwitch)
+
+Depuis macOS 14, une app ne peut lire le nom du réseau Wi-Fi qu'avec l'autorisation de localisation. Reso ne la demande que pour AutoSwitch et n'utilise pas votre position.
 
 ---
 
@@ -82,7 +92,7 @@ Reso/
 
 ResoWidget/                 # Extension WidgetKit (macOS 14+)
 Shared/                     # Code partagé app ↔ widget
-ResoTests/                  # 260+ tests unitaires
+ResoTests/                  # Tests unitaires
 ```
 
 **Stack :**
@@ -111,7 +121,7 @@ xcodebuild build \
     CODE_SIGN_IDENTITY=- \
     CODE_SIGNING_REQUIRED=NO
 
-# Tests (260+ tests)
+# Tests
 xcodebuild test \
     -project Reso.xcodeproj \
     -scheme Reso \
@@ -132,6 +142,8 @@ brew install create-dmg
 
 ./scripts/release.sh
 ```
+
+Avant chaque release, augmentez `CURRENT_PROJECT_VERSION` dans `project.yml` puis lancez `xcodegen generate` : Sparkle ne propose une mise à jour que si ce numéro augmente.
 
 Le script : build Release → crée le DMG → signe avec EdDSA → génère `docs/appcast.xml`.
 

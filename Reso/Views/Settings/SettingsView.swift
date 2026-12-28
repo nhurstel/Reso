@@ -109,7 +109,7 @@ struct GeneralSettingsTab: View {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "rectangle.on.rectangle")
                             .font(.callout)
-                            .foregroundStyle(DashboardTheme.accent)
+                            .foregroundStyle(DashboardTheme.accentText)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Widget Reso pour le Centre de notifications")
                                 .font(.callout.weight(.medium))
@@ -206,7 +206,7 @@ struct AutoSwitchSettingsTab: View {
                 HStack(spacing: 10) {
                     Image(systemName: "info.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Changement automatique de profil")
                             .font(.callout.bold())
@@ -217,6 +217,8 @@ struct AutoSwitchSettingsTab: View {
                     }
                 }
                 .glassCard()
+
+                LocationPermissionNotice()
 
                 SettingsCard("Configuration") {
                     Toggle("AutoSwitch activé", isOn: $autoSwitchService.isEnabled)
@@ -246,7 +248,7 @@ struct AutoSwitchSettingsTab: View {
                     SettingsCard("Dernier switch") {
                         HStack {
                             Image(systemName: "clock.arrow.circlepath")
-                                .foregroundStyle(DashboardTheme.accent)
+                                .foregroundStyle(DashboardTheme.accentText)
                             Text(name)
                                 .foregroundStyle(DashboardTheme.textPrimary)
                             Spacer()
@@ -304,183 +306,134 @@ struct AutoSwitchSettingsTab: View {
 struct PrivilegesSettingsTab: View {
     @EnvironmentObject var privilegeVM: PrivilegeViewModel
 
-    @State private var isInstallingSudoers = false
-    @State private var isRemovingSudoers = false
+    @State private var includesProxy = false
     @State private var showUninstallConfirmation = false
-    @State private var statusMessage: String?
-    @State private var isError = false
     @State private var showTechnicalDetails = false
+
+    private var isActive: Bool { privilegeVM.status.isActive }
+
+    private var title: String {
+        switch privilegeVM.status {
+        case .notInstalled: return "Mot de passe demandé à chaque changement"
+        case .outdated:     return "Accès rapide à mettre à jour"
+        case .active:       return "Accès rapide actif"
+        }
+    }
+
+    private var explanation: String {
+        switch privilegeVM.status {
+        case .notInstalled:
+            return "macOS exige un mot de passe administrateur pour modifier le réseau. "
+                + "L'accès rapide, facultatif, évite de le saisir à chaque profil."
+        case .outdated:
+            return "La règle installée par une ancienne version est trop large ou ne fonctionne plus. "
+                + "Reso ne l'utilise pas : mettez-la à jour ou supprimez-la."
+        case .active(let includesProxy):
+            return includesProxy
+                ? "Reso change adresses, DNS et proxys sans demander de mot de passe."
+                : "Reso change adresses et DNS sans demander de mot de passe. Il est demandé pour activer un proxy."
+        }
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                // Explication utilisateur
-                HStack(spacing: 10) {
-                    Image(systemName: privilegeVM.isSudoersConfigured ? "checkmark.shield.fill" : "lock.shield.fill")
-                        .font(.title3)
-                        .foregroundStyle(privilegeVM.isSudoersConfigured ? DashboardTheme.success : DashboardTheme.warning)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(privilegeVM.isSudoersConfigured ? "Accès rapide configuré" : "Configuration recommandée")
-                            .font(.callout.bold())
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                        Text(privilegeVM.isSudoersConfigured
-                             ? "Reso peut modifier votre réseau sans demander de mot de passe à chaque fois."
-                             : "Reso a besoin de permissions administrateur pour modifier le réseau. Configurez l'accès rapide pour ne plus avoir de popup à chaque utilisation.")
-                            .font(.caption)
-                            .foregroundStyle(DashboardTheme.textSecondary)
-                    }
-                }
-                .glassCard()
-
                 SettingsCard("Accès administrateur") {
-                    HStack {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: isActive ? "checkmark.shield.fill" : "lock.shield.fill")
+                            .font(.title3)
+                            .foregroundStyle(isActive ? DashboardTheme.success : DashboardTheme.warning)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 6) {
-                                StatusDot(color: privilegeVM.isSudoersConfigured ? DashboardTheme.success : DashboardTheme.warning, isActive: privilegeVM.isSudoersConfigured)
-                                Text(privilegeVM.isSudoersConfigured ? "Accès rapide actif" : "Accès standard (prompt à chaque fois)")
-                                    .font(.callout.weight(.medium))
-                                    .foregroundStyle(DashboardTheme.textPrimary)
-                            }
-                        }
-                        Spacer()
-                        if privilegeVM.isSudoersConfigured {
-                            Button("Désactiver") {
-                                showUninstallConfirmation = true
-                            }
-                            .buttonStyle(DashboardDestructiveButtonStyle())
-                            .disabled(isRemovingSudoers)
-                            .help("Désactiver l'accès rapide — un mot de passe admin sera demandé à chaque action")
-                        } else {
-                            Button("Activer l'accès rapide") {
-                                installSudoers()
-                            }
-                            .buttonStyle(DashboardPrimaryButtonStyle())
-                            .disabled(isInstallingSudoers)
-                            .help("Un seul mot de passe maintenant, puis plus jamais")
+                            Text(title)
+                                .font(.callout.bold())
+                                .foregroundStyle(DashboardTheme.textPrimary)
+                            Text(explanation)
+                                .font(.caption)
+                                .foregroundStyle(DashboardTheme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    Text("Votre mot de passe administrateur sera demandé une seule fois pour configurer l'accès. Ensuite, Reso pourra appliquer les profils réseau instantanément.")
+
+                    Toggle("Inclure l'activation des proxys", isOn: $includesProxy)
+                        .tint(DashboardTheme.accent)
+                    Text("Tout programme de votre session pourrait alors rediriger votre trafic web "
+                         + "sans mot de passe. À n'activer que si vous changez souvent de proxy.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: 10) {
+                        if privilegeVM.status != .active(includesProxy: includesProxy) {
+                            Button(privilegeVM.status == .notInstalled ? "Activer l'accès rapide" : "Mettre à jour") {
+                                Task { await privilegeVM.install(includesProxy: includesProxy) }
+                            }
+                            .buttonStyle(DashboardPrimaryButtonStyle())
+                        }
+                        if privilegeVM.status != .notInstalled {
+                            Button("Désactiver") { showUninstallConfirmation = true }
+                                .buttonStyle(DashboardDestructiveButtonStyle())
+                        }
+                        if privilegeVM.isWorking {
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                    .disabled(privilegeVM.isWorking)
                 }
 
-                // Détails techniques (transparent pour les utilisateurs avancés)
+                if let message = privilegeVM.errorMessage {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(DashboardTheme.destructive)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .glassCard()
+                }
+
                 DisclosureGroup(isExpanded: $showTechnicalDetails) {
                     VStack(alignment: .leading, spacing: 8) {
-                        SudoersDetailRow(
-                            icon: "doc.text",
-                            title: "Fichier créé",
-                            value: "/etc/sudoers.d/reso"
-                        )
-                        SudoersDetailRow(
-                            icon: "terminal",
-                            title: "Commandes autorisées",
-                            value: "networksetup — 15 sous-commandes spécifiques (IP, DNS, proxy, DHCP)"
-                        )
-                        SudoersDetailRow(
-                            icon: "person.fill",
-                            title: "Périmètre",
-                            value: "Votre utilisateur uniquement, sans mot de passe pour ces commandes"
-                        )
-                        SudoersDetailRow(
-                            icon: "trash",
-                            title: "Supprimer manuellement",
-                            value: "sudo rm /etc/sudoers.d/reso  (ou bouton « Désactiver »)"
-                        )
-                        SudoersDetailRow(
-                            icon: "eye",
-                            title: "Vérifier",
-                            value: "cat /etc/sudoers.d/reso  dans le Terminal"
-                        )
+                        TechnicalDetailRow(
+                            icon: "doc.text", title: "Fichier créé", value: QuickAccessInstaller.filePath)
+                        TechnicalDetailRow(
+                            icon: "terminal", title: "Règles autorisées pour votre utilisateur",
+                            value: QuickAccessRules.lines(uid: getuid(), includesProxy: includesProxy)
+                                .dropFirst().joined(separator: "\n"))
+                        TechnicalDetailRow(
+                            icon: "eye", title: "Vérifier", value: "sudo cat \(QuickAccessInstaller.filePath)")
+                        TechnicalDetailRow(
+                            icon: "trash", title: "Supprimer à la main", value: "sudo rm \(QuickAccessInstaller.filePath)")
                     }
                     .padding(.top, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "info.circle")
-                            .font(.caption)
-                            .foregroundStyle(DashboardTheme.accent)
-                        Text("Détails techniques")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(DashboardTheme.accent)
-                    }
+                    Label("Détails techniques", systemImage: "info.circle")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(DashboardTheme.accentText)
                 }
                 .padding(.horizontal, DashboardTheme.contentPadding)
                 .animation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.2), value: showTechnicalDetails)
-
-                if let message = statusMessage {
-                    HStack(spacing: 8) {
-                        Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                            .foregroundStyle(isError ? DashboardTheme.destructive : DashboardTheme.success)
-                        Text(message)
-                            .font(.callout)
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                    }
-                    .glassCard()
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
             }
             .padding(DashboardTheme.contentPadding)
         }
         .background(DashboardTheme.background)
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.3), value: statusMessage)
+        .task { await privilegeVM.refresh() }
+        .onChange(of: privilegeVM.status) { syncToggle($0) }
+        .onAppear { syncToggle(privilegeVM.status) }
         .confirmationDialog(
             "Désactiver l'accès rapide ?",
             isPresented: $showUninstallConfirmation,
             titleVisibility: .visible
         ) {
             Button("Désactiver", role: .destructive) {
-                removeSudoers()
+                Task { await privilegeVM.uninstall() }
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Vous devrez saisir votre mot de passe administrateur à chaque application de profil réseau.")
+            Text("Votre mot de passe administrateur sera demandé à chaque application de profil.")
         }
     }
 
-    // MARK: - Helpers
-
-    private func installSudoers() {
-        isInstallingSudoers = true
-        statusMessage = nil
-        Task {
-            do {
-                try await SudoersManager.install()
-                privilegeVM.isSudoersConfigured = true
-                privilegeVM.showSudoersSetupBanner = false
-                showStatus("Accès rapide activé avec succès", error: false)
-            } catch AppError.privilegeRequired {
-                // Utilisateur a annulé
-            } catch {
-                showStatus(error.localizedDescription, error: true)
-            }
-            isInstallingSudoers = false
-        }
-    }
-
-    private func removeSudoers() {
-        isRemovingSudoers = true
-        statusMessage = nil
-        Task {
-            do {
-                try await SudoersManager.uninstall()
-                privilegeVM.isSudoersConfigured = false
-                showStatus("Accès rapide désactivé", error: false)
-            } catch AppError.privilegeRequired {
-                // Utilisateur a annulé
-            } catch {
-                showStatus(error.localizedDescription, error: true)
-            }
-            isRemovingSudoers = false
-        }
-    }
-
-    private func showStatus(_ message: String, error: Bool) {
-        statusMessage = message
-        isError = error
-        Task {
-            try? await Task.sleep(for: .seconds(4))
-            statusMessage = nil
-        }
+    private func syncToggle(_ status: QuickAccessStatus) {
+        if case .active(let installed) = status { includesProxy = installed }
     }
 }
 
@@ -516,9 +469,9 @@ struct SettingsCard<Content: View>: View {
     }
 }
 
-// MARK: - SudoersDetailRow
+// MARK: - TechnicalDetailRow
 
-private struct SudoersDetailRow: View {
+private struct TechnicalDetailRow: View {
     let icon: String
     let title: String
     let value: String

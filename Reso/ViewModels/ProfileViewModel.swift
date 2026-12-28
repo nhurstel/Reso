@@ -2,6 +2,28 @@ import Foundation
 import Combine
 import SwiftUI
 
+// MARK: - ProfileGroup
+
+/// Section de la liste. L'identifiant distingue les favoris d'un groupe que l'utilisateur aurait nommé « Favoris ».
+struct ProfileGroup: Identifiable {
+    enum Kind: Hashable {
+        case favorites, ungrouped
+        case named(String)
+    }
+
+    let id: Kind
+    let profiles: [NetworkProfile]
+
+    /// Vide pour les profils sans groupe.
+    var group: String {
+        switch id {
+        case .favorites:       return "Favoris"
+        case .ungrouped:       return ""
+        case .named(let name): return name
+        }
+    }
+}
+
 // MARK: - ProfileViewModel
 // Gère toute la logique profil : sélection, multi-sélection, CRUD, application, import/export.
 
@@ -10,7 +32,12 @@ final class ProfileViewModel: ObservableObject {
 
     // MARK: - Selection state
 
-    @Published var selectedProfile: NetworkProfile?
+    @Published private(set) var selectedProfileID: UUID?
+    /// Toujours lu dans le magasin : une copie resterait figée après une modification.
+    var selectedProfile: NetworkProfile? {
+        get { profileStore.profile(id: selectedProfileID) }
+        set { selectedProfileID = newValue?.id }
+    }
     @Published var selectedProfiles: Set<UUID> = []
     @Published var showProfileForm: Bool = false
     @Published var profileToEdit: NetworkProfile?
@@ -18,13 +45,16 @@ final class ProfileViewModel: ObservableObject {
 
     // MARK: - Apply state
 
-    @Published var isApplying: Bool = false
-    @Published var applyError: String?
-    @Published var applySuccess: String?
+    @Published private(set) var isApplying = false
+    @Published private(set) var applyError: String?
+    @Published private(set) var applySuccess: String?
 
-    /// UUID du profil actif détecté : correspond au dernier profil appliqué,
-    /// ou au profil statique dont l'IP correspond à l'interface active.
-    @Published private(set) var activeProfileID: UUID?
+    /// Profils correspondant à la configuration actuelle, un au plus par interface.
+    @Published private(set) var activeProfileIDs: Set<UUID> = []
+
+    /// Import lu et vérifié, en attente de confirmation.
+    @Published var pendingImport: ProfileImport.Preview?
+    private var feedbackTask: Task<Void, Never>?
 
     // MARK: - Services
 
@@ -50,8 +80,8 @@ final class ProfileViewModel: ObservableObject {
 
     // MARK: - Filtered / Grouped
 
-    @Published var filteredProfiles: [NetworkProfile] = []
-    @Published var groupedProfiles: [(group: String, profiles: [NetworkProfile])] = []
+    @Published private(set) var filteredProfiles: [NetworkProfile] = []
+    @Published private(set) var groupedProfiles: [ProfileGroup] = []
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -59,21 +89,17 @@ final class ProfileViewModel: ObservableObject {
         return f
     }()
 
-    /// Détecte le profil actif : profil statique dont l'IP correspond à une interface active,
-    /// ou dernier profil explicitement appliqué (DHCP ou autre).
     private func setupActivePipeline() {
-        Publishers.CombineLatest(networkService.$interfaces, profileStore.$profiles)
-            .map { interfaces, profiles -> UUID? in
-                let activeIPs = Set(interfaces.compactMap { $0.isActive ? $0.ipv4Address : nil })
-                return profiles.first { p in
-                    p.ipMode == .staticIP && activeIPs.contains(p.ipAddress)
-                }?.id
+        Publishers.CombineLatest3(networkService.$interfaces, profileStore.$items, historyStore.$items)
+            .map { interfaces, profiles, history in
+                ActiveProfiles.ids(profiles: profiles, interfaces: interfaces, history: history)
             }
-            .assign(to: &$activeProfileID)
+            .removeDuplicates()
+            .assign(to: &$activeProfileIDs)
     }
 
     private func setupFilterPipeline() {
-        Publishers.CombineLatest(profileStore.$profiles, $searchText)
+        Publishers.CombineLatest(profileStore.$items, $searchText)
             .map { profiles, searchText -> [NetworkProfile] in
                 guard !searchText.isEmpty else { return profiles }
                 return profiles.filter {
@@ -91,21 +117,13 @@ final class ProfileViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
-    private static func buildGroupedProfiles(from profiles: [NetworkProfile]) -> [(group: String, profiles: [NetworkProfile])] {
-        let favorites = profiles.filter { $0.isFavorite }
-        let rest = profiles.filter { !$0.isFavorite }
-        let ungrouped = rest.filter { $0.groupName.isEmpty }
-        let grouped = Dictionary(grouping: rest.filter { !$0.groupName.isEmpty }) { $0.groupName }
-
-        var result: [(String, [NetworkProfile])] = []
-        if !favorites.isEmpty { result.append(("Favoris", favorites)) }
-        if !ungrouped.isEmpty { result.append(("", ungrouped)) }
-        for key in grouped.keys.sorted() {
-            if let profiles = grouped[key] {
-                result.append((key, profiles))
-            }
-        }
-        return result
+    private static func buildGroupedProfiles(from profiles: [NetworkProfile]) -> [ProfileGroup] {
+        let rest = Dictionary(grouping: profiles.filter { !$0.isFavorite }, by: \.groupName)
+        let sections = [
+            ProfileGroup(id: .favorites, profiles: profiles.filter(\.isFavorite)),
+            ProfileGroup(id: .ungrouped, profiles: rest[""] ?? []),
+        ] + rest.keys.filter { !$0.isEmpty }.sorted().map { ProfileGroup(id: .named($0), profiles: rest[$0] ?? []) }
+        return sections.filter { !$0.profiles.isEmpty }
     }
 
     func toggleFavorite(_ profile: NetworkProfile) {
@@ -187,130 +205,138 @@ final class ProfileViewModel: ObservableObject {
     }
 
     func deleteSelectedProfiles() {
-        let toDelete = selectedProfileObjects
+        let ids = selectedProfiles
         selectedProfile = nil
         selectedProfiles.removeAll()
-        for profile in toDelete {
-            profileStore.delete(profile)
-        }
+        profileStore.delete(ids: ids)
     }
 
     // MARK: - Apply
 
     func applyProfile(_ profile: NetworkProfile) {
-        guard !isApplying else { return }
-        isApplying = true
-        applyError = nil
-        applySuccess = nil
-
-        Task {
+        perform(success: "« \(profile.name) » appliqué") { [self] in
             do {
                 try await applier.apply(profile)
-                applySuccess = "'\(profile.name)' appliqué"
-                activeProfileID = profile.id
                 historyStore.record(profile: profile, success: true)
-                networkService.refresh()
-                ResoLogger.log(ResoLogger.apply, category: "apply", level: .info, "Profil appliqué : \(profile.name)")
             } catch {
-                applyError = error.localizedDescription
                 historyStore.record(profile: profile, success: false, errorMessage: error.localizedDescription)
-                ResoLogger.log(ResoLogger.apply, category: "apply", level: .error, "Échec : \(error.localizedDescription)")
+                throw error
+            }
+        }
+    }
+
+    func renewDHCP(interface: NetworkInterface) {
+        perform(success: "DHCP renouvelé sur \(interface.displayName)") { [self] in
+            try await applier.renewDHCP(for: interface)
+        }
+    }
+
+    /// Une seule opération réseau à la fois ; le résultat est toujours affiché.
+    private func perform(success: String, _ operation: @escaping @MainActor () async throws -> Void) {
+        guard !isApplying else { return }
+        isApplying = true
+        dismissFeedback()
+        Task {
+            do {
+                try await operation()
+                networkService.refresh()
+                ResoLogger.apply.info("\(success)")
+                showFeedback(success)
+            } catch {
+                ResoLogger.apply.error("Échec : \(error.localizedDescription)")
+                showError(error.localizedDescription)
             }
             isApplying = false
-
-            try? await Task.sleep(for: .seconds(3))
-            applySuccess = nil
-            applyError = nil
         }
     }
 
     // MARK: - Snapshot
 
     func snapshotCurrentInterface(_ selectedInterface: NetworkInterface?) {
-        guard let iface = selectedInterface ?? networkService.interfaces.first(where: { $0.isActive }) else {
-            showFeedback("Aucune interface active à capturer")
+        guard let iface = selectedInterface ?? networkService.primaryInterface else {
+            showError("Aucune interface active à capturer")
             return
         }
         let name = "Snapshot \(iface.displayName) \(formattedNow())"
         let profile = NetworkProfile.snapshot(from: iface, named: name)
         profileStore.add(profile)
         selectedProfile = profile
-        ResoLogger.log(ResoLogger.profiles, category: "profiles", level: .info, "Snapshot créé : \(name)")
+        ResoLogger.profiles.info("Snapshot créé : \(name)")
         showFeedback("Snapshot '\(iface.displayName)' créé")
     }
 
     // MARK: - Import / Export
 
     func exportAllProfiles() {
-        let profiles = profileStore.profiles
-        guard !profiles.isEmpty else { return }
-        if ProfileImportExport.exportProfiles(profiles) {
-            showFeedback("'\(profiles.count) profil(s) exporté(s)'")
-        }
+        export(profileStore.profiles, feedback: "\(profileStore.profiles.count) profil(s) exporté(s)")
     }
 
     func exportProfile(_ profile: NetworkProfile) {
-        if ProfileImportExport.exportProfiles([profile]) {
-            showFeedback("'\(profile.name)' exporté")
+        export([profile], feedback: "« \(profile.name) » exporté")
+    }
+
+    private func export(_ profiles: [NetworkProfile], feedback: String) {
+        guard !profiles.isEmpty else { return }
+        do {
+            if try ProfileImportExport.exportProfiles(profiles) { showFeedback(feedback) }
+        } catch {
+            showError("Export impossible : \(error.localizedDescription)")
         }
     }
 
     func importProfiles() {
-        guard let imported = ProfileImportExport.importProfiles() else { return }
-        for profile in imported {
-            profileStore.add(profile)
+        do {
+            if let data = try ProfileImportExport.chooseFile() { previewImport(data) }
+        } catch {
+            showError("Import impossible : \(error.localizedDescription)")
         }
-        showFeedback("\(imported.count) profil(s) importé(s)")
     }
 
-    // MARK: - DHCP Renew
-
-    func renewDHCP(interface: NetworkInterface) {
-        guard !isApplying else { return }
-        isApplying = true
-        applyError = nil
-        applySuccess = nil
-
-        Task {
-            do {
-                try await applier.renewDHCP(for: interface)
-                applySuccess = "DHCP renouvelé sur \(interface.displayName)"
-                networkService.refresh()
-                ResoLogger.log(ResoLogger.apply, category: "apply", level: .info, "DHCP renouvelé : \(interface.bsdName)")
-            } catch {
-                applyError = error.localizedDescription
-                ResoLogger.log(ResoLogger.apply, category: "apply", level: .error, "Échec DHCP renew : \(error.localizedDescription)")
-            }
-            isApplying = false
-
-            try? await Task.sleep(for: .seconds(3))
-            applySuccess = nil
-            applyError = nil
+    /// Vérifie le fichier sans rien ajouter : l'utilisateur confirme ensuite.
+    func previewImport(_ data: Data) {
+        do {
+            pendingImport = try ProfileImport.read(data)
+        } catch {
+            ResoLogger.profiles.error("Import échoué : \(error.localizedDescription)")
+            showError("Ce fichier ne contient pas de profils Reso lisibles.")
         }
+    }
+
+    func confirmImport() {
+        guard let preview = pendingImport else { return }
+        pendingImport = nil
+        profileStore.add(contentsOf: preview.profiles)
+        showFeedback("\(preview.profiles.count) profil(s) importé(s)")
     }
 
     // MARK: - DNS Flush
 
     func flushDNS() {
-        Task {
-            do {
-                try await applier.flushDNS()
-                ResoLogger.log(ResoLogger.apply, category: "apply", level: .info, "Cache DNS vidé")
-                showFeedback("Cache DNS vidé")
-            } catch {
-                applyError = error.localizedDescription
-            }
+        perform(success: "Cache DNS vidé") { [self] in try await applier.flushDNS() }
+    }
+
+    // MARK: - Feedback
+
+    /// Un succès s'efface seul.
+    private func showFeedback(_ message: String) {
+        dismissFeedback()
+        applySuccess = message
+        feedbackTask = Task {
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { applySuccess = nil }
         }
     }
 
-    // MARK: - Helpers
+    /// Une erreur reste affichée jusqu'à ce qu'on la ferme.
+    private func showError(_ message: String) {
+        dismissFeedback()
+        applyError = message
+    }
 
-    private func showFeedback(_ message: String) {
-        applySuccess = message
-        Task {
-            try? await Task.sleep(for: .seconds(2))
-            applySuccess = nil
-        }
+    func dismissFeedback() {
+        feedbackTask?.cancel()
+        applySuccess = nil
+        applyError = nil
     }
 
     private func formattedNow() -> String {

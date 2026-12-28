@@ -149,20 +149,37 @@ struct DashboardTextField: View {
 
 // MARK: - Button Styles
 
-/// Bouton principal corail : fond gradient accent, texte blanc, glow subtil.
+/// Réactions communes aux trois styles : survol, pression, état désactivé.
+private struct ButtonInteraction: ViewModifier {
+    let isPressed: Bool
+    @Binding var isHovered: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        let isStill = DashboardTheme.prefersReducedMotion
+        content
+            .opacity(isEnabled ? 1 : 0.45)
+            .scaleEffect(isPressed && !isStill ? 0.97 : 1)
+            .animation(isStill ? nil : .easeOut(duration: 0.15), value: isPressed)
+            .animation(isStill ? nil : .easeOut(duration: 0.2), value: isHovered)
+            .onHover { isHovered = $0 }
+    }
+}
+
+/// Bouton principal corail : fond gradient accent, texte foncé, glow subtil.
 struct DashboardPrimaryButtonStyle: ButtonStyle {
     @State private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout.weight(.semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(DashboardTheme.onAccent)
             .padding(.horizontal, 18)
             .padding(.vertical, 9)
             .background(
                 LinearGradient(
                     colors: configuration.isPressed
-                        ? [DashboardTheme.accent.opacity(0.6), DashboardTheme.accent.opacity(0.5)]
+                        ? [DashboardTheme.accent.opacity(0.85), DashboardTheme.accent.opacity(0.75)]
                         : (isHovered
                             ? [DashboardTheme.accentHover, DashboardTheme.accent]
                             : [DashboardTheme.accent, DashboardTheme.accent.opacity(0.85)]),
@@ -172,10 +189,7 @@ struct DashboardPrimaryButtonStyle: ButtonStyle {
                 in: RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
             )
             .shadow(color: DashboardTheme.accent.opacity(isHovered ? 0.35 : 0.2), radius: isHovered ? 8 : 4, x: 0, y: 2)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-            .animation(.easeOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
+            .modifier(ButtonInteraction(isPressed: configuration.isPressed, isHovered: $isHovered))
     }
 }
 
@@ -186,7 +200,7 @@ struct DashboardSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout.weight(.medium))
-            .foregroundStyle(DashboardTheme.accent)
+            .foregroundStyle(DashboardTheme.accentText)
             .padding(.horizontal, 18)
             .padding(.vertical, 9)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius))
@@ -198,10 +212,7 @@ struct DashboardSecondaryButtonStyle: ButtonStyle {
                     )
             )
             .shadow(color: DashboardTheme.accent.opacity(isHovered ? 0.15 : 0), radius: 6, x: 0, y: 0)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-            .animation(.easeOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
+            .modifier(ButtonInteraction(isPressed: configuration.isPressed, isHovered: $isHovered))
     }
 }
 
@@ -223,10 +234,7 @@ struct DashboardDestructiveButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
                     .strokeBorder(DashboardTheme.destructive.opacity(0.3), lineWidth: 0.5)
             )
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-            .animation(.easeOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
+            .modifier(ButtonInteraction(isPressed: configuration.isPressed, isHovered: $isHovered))
     }
 }
 
@@ -332,7 +340,7 @@ struct DashboardSearchBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(isFocused ? DashboardTheme.accent : DashboardTheme.textTertiary)
+                .foregroundStyle(isFocused ? DashboardTheme.accentText : DashboardTheme.textTertiary)
                 .font(.caption)
             TextField("Rechercher…", text: $text)
                 .textFieldStyle(.plain)
@@ -361,7 +369,7 @@ struct DashboardSearchBar: View {
                     lineWidth: 0.5
                 )
         )
-        .animation(.easeOut(duration: 0.2), value: isFocused)
+        .animation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.2), value: isFocused)
     }
 }
 
@@ -409,7 +417,7 @@ struct PillBadge: View {
     var body: some View {
         Text(text)
             .font(.caption2.weight(.bold))
-            .foregroundStyle(color)
+            .foregroundStyle(DashboardTheme.readable(color))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(color.opacity(0.12), in: Capsule())

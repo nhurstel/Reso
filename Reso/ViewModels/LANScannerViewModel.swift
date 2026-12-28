@@ -9,7 +9,12 @@ final class LANScannerViewModel: ObservableObject {
 
     // MARK: - State
 
-    @Published var selectedInterface: NetworkInterface?
+    /// Nom BSD choisi ; nil = interface principale.
+    @Published var selectedInterfaceName: String?
+    /// Relue à chaque accès : une copie garderait l'ancienne adresse après un changement de réseau.
+    var selectedInterface: NetworkInterface? {
+        selectedInterfaceName.flatMap { networkService.interface(named: $0) } ?? networkService.primaryInterface
+    }
     @Published var hosts: [LANHost] = []
     @Published var isScanning: Bool = false
     @Published var scanProgress: Double = 0         // 0.0 à 1.0
@@ -39,16 +44,17 @@ final class LANScannerViewModel: ObservableObject {
     let wolStore: WoLStore
     private var scanTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
+    private var accumulator = HostAccumulator()
+    private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Init
 
     init(networkService: NetworkService, wolStore: WoLStore) {
         self.networkService = networkService
         self.wolStore = wolStore
-        // Sélectionner la première interface active par défaut
-        if let first = networkService.interfaces.first(where: { $0.isActive && $0.type != .loopback }) {
-            self.selectedInterface = first
-        }
+        networkService.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
     }
 
     // MARK: - Computed
@@ -143,11 +149,8 @@ final class LANScannerViewModel: ObservableObject {
             guard let self else { return }
 
             // Phase 1 : Lecture ARP préexistante
-            let arpEntries = LANScannerService.readARPTable(interface: interfaceName)
-            var arpMap: [String: (mac: String, hostname: String?)] = [:]
-            for entry in arpEntries {
-                arpMap[entry.ip] = (entry.mac, entry.hostname)
-            }
+            let arpEntries = await LANScannerService.readARPTable(interface: interfaceName)
+            let macs = Dictionary(arpEntries.map { ($0.ip, $0.mac) }, uniquingKeysWith: { first, _ in first })
 
             // Phase 2 : Ping sweep concurrent — accumulation thread-safe (NSLock + dict O(1)),
             // flush unique en fin de phase. Évite N re-renders SwiftUI et les O(n) firstIndex
@@ -156,16 +159,16 @@ final class LANScannerViewModel: ObservableObject {
             // withTaskGroup de pingSweep — toutes les insertions sont terminées quand
             // pingSweep retourne.
             let accumulator = HostAccumulator()
+            self.accumulator = accumulator
 
             await LANScannerService.pingSweep(
                 ips: ips,
                 concurrency: 50,
                 onHostFound: { ip, ms in
-                    let arp = arpMap[ip]
                     let host = LANHost(
                         ipAddress: ip,
-                        hostname: arp?.hostname,
-                        macAddress: arp?.mac,
+                        hostname: nil,
+                        macAddress: macs[ip],
                         responseTime: ms,
                         isReachable: true,
                         bonjourServices: [],
@@ -175,37 +178,50 @@ final class LANScannerViewModel: ObservableObject {
                 },
                 onProgress: { [weak self] scanned, total in
                     Task { @MainActor [weak self] in
-                        guard let self else { return }
+                        guard let self, self.isScanning else { return }
                         self.scannedCount = scanned
                         self.scanProgress = Double(scanned) / Double(total)
                     }
                 }
             )
 
+            // Scan arrêté : stopScan() a déjà publié les résultats partiels.
+            guard !Task.isCancelled else { return }
+
             // Flush unique vers @Published hosts (un seul re-render SwiftUI)
             self.hosts = accumulator.sortedHosts()
 
-            guard !Task.isCancelled else { return }
-
             // Phase 3 : Relire la table ARP (enrichie par les pings)
-            let updatedARP = LANScannerService.readARPTable(interface: interfaceName)
+            let updatedARP = await LANScannerService.readARPTable(interface: interfaceName)
+            guard !Task.isCancelled else { return }
             for entry in updatedARP {
-                if let idx = self.hosts.firstIndex(where: { $0.ipAddress == entry.ip }) {
-                    if self.hosts[idx].macAddress == nil {
-                        self.hosts[idx].macAddress = entry.mac
-                    }
-                    if let name = entry.hostname, self.hosts[idx].hostname == nil {
-                        self.hosts[idx].hostname = name
-                    }
+                if let index = self.hosts.firstIndex(where: { $0.ipAddress == entry.ip }), self.hosts[index].macAddress == nil {
+                    self.hosts[index].macAddress = entry.mac
                 }
             }
 
-            guard !Task.isCancelled else { return }
+            // Noms publiés par le DNS local (souvent la box), par lots pour ménager le résolveur
+            let addresses = self.hosts.map(\.ipAddress)
+            async let bonjour = LANScannerService.discoverBonjourServiceNames(timeout: 5.0)
+            for start in stride(from: 0, to: addresses.count, by: 16) {
+                guard !Task.isCancelled else { return }
+                let names = await withTaskGroup(of: (String, String?).self) { group in
+                    for ip in addresses[start..<min(start + 16, addresses.count)] {
+                        group.addTask { (ip, await LANScannerService.reverseLookup(ip)) }
+                    }
+                    return await group.reduce(into: [String: String]()) { $0[$1.0] = $1.1 }
+                }
+                guard !Task.isCancelled else { return }
+                for index in self.hosts.indices where self.hosts[index].hostname == nil {
+                    self.hosts[index].hostname = names[self.hosts[index].ipAddress]
+                }
+            }
 
             // Phase 4 : Bonjour — découverte + résolution forward (nom de service → IP via mDNS)
             // Stratégie : "Freebox Server" → "Freebox-Server.local" → getaddrinfo → 192.168.1.254
             // Plus fiable que la résolution inverse PTR (non configurée sur la plupart des réseaux).
-            let services = await LANScannerService.discoverBonjourServiceNames(timeout: 5.0)
+            let services = await bonjour
+            guard !Task.isCancelled else { return }
             await withTaskGroup(of: (ip: String, name: String, type: String)?.self) { group in
                 for (name, type) in services {
                     group.addTask {
@@ -214,7 +230,7 @@ final class LANScannerViewModel: ObservableObject {
                     }
                 }
                 for await resolved in group {
-                    guard let r = resolved else { continue }
+                    guard let r = resolved, !Task.isCancelled else { continue }
                     if let idx = self.hosts.firstIndex(where: { $0.ipAddress == r.ip }) {
                         if self.hosts[idx].hostname == nil {
                             self.hosts[idx].hostname = r.name + ".local"
@@ -227,6 +243,7 @@ final class LANScannerViewModel: ObservableObject {
             }
 
             // Fin du scan
+            guard !Task.isCancelled else { return }
             self.scanDuration = CFAbsoluteTimeGetCurrent() - startTime
             self.isScanning = false
             self.timerTask?.cancel()
@@ -236,7 +253,9 @@ final class LANScannerViewModel: ObservableObject {
 
     /// Arrête le scan en cours.
     func stopScan() {
+        guard isScanning else { return }
         scanTask?.cancel()
+        if hosts.isEmpty { hosts = accumulator.sortedHosts() }
         timerTask?.cancel()
         scanTask = nil
         timerTask = nil

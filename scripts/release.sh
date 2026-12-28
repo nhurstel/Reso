@@ -26,11 +26,19 @@ command -v create-dmg &>/dev/null || fail "create-dmg introuvable. Lancez : brew
 
 # ── Version ──────────────────────────────────────────────────────────────────
 
-VERSION=$(grep 'CFBundleShortVersionString' "$ROOT/project.yml" \
-    | head -1 | sed 's/.*: *"\(.*\)"/\1/')
-BUILD_NUMBER=$(grep 'CFBundleVersion' "$ROOT/project.yml" \
-    | head -1 | sed 's/.*: *"\(.*\)"/\1/')
-DMG="Reso-${VERSION}.dmg"
+setting() { sed -n "s/^ *$1: *\"\(.*\)\" *$/\1/p" "$ROOT/project.yml" | head -1; }
+
+VERSION=$(setting MARKETING_VERSION)
+BUILD_NUMBER=$(setting CURRENT_PROJECT_VERSION)
+[ -n "$VERSION" ] && [ -n "$BUILD_NUMBER" ] || fail "Version introuvable dans project.yml."
+DMG="Reso-${VERSION// /-}.dmg"
+
+# Sparkle ne propose une mise à jour que si ce numéro augmente.
+# Comparer avec l'appcast committé : relancer le script après un essai doit rester possible.
+PUBLISHED=$(git -C "$ROOT" show HEAD:docs/appcast.xml 2>/dev/null \
+    | sed -n 's/.*<sparkle:version>\([0-9]*\)<.*/\1/p' | sort -n | tail -1)
+[ "$BUILD_NUMBER" -gt "${PUBLISHED:-0}" ] \
+    || fail "CURRENT_PROJECT_VERSION ($BUILD_NUMBER) doit dépasser la version publiée (${PUBLISHED})."
 
 echo ""
 echo "┌─────────────────────────────────────────┐"
@@ -41,17 +49,29 @@ echo ""
 # ── Build Release ─────────────────────────────────────────────────────────────
 
 echo "⚙️  Build Release…"
-xcodebuild build \
+APP="$DERIVED/Build/Products/Release/Reso.app"
+LOG="$BUILD/release.log"
+mkdir -p "$BUILD"
+# Retirer l'app précédente : un build raté ne doit jamais empaqueter une ancienne version.
+rm -rf "$APP"
+if ! xcodebuild build \
     -project "$ROOT/Reso.xcodeproj" \
     -scheme Reso \
     -configuration Release \
     -derivedDataPath "$DERIVED" \
     CODE_SIGN_IDENTITY="-" \
     CODE_SIGNING_REQUIRED=NO \
-    2>&1 | grep -E "^.*(error:|Build complete)" || true
+    > "$LOG" 2>&1; then
+    grep "error:" "$LOG" | sort -u || tail -20 "$LOG"
+    fail "Build échoué. Journal complet : $LOG"
+fi
 
-APP=$(find "$DERIVED" -name "Reso.app" -not -path "*/Tests*" | head -1)
-[ -n "$APP" ] || fail "Reso.app introuvable après le build."
+[ -d "$APP" ] || fail "Reso.app introuvable après le build."
+BUILT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
+[ "$BUILT" = "$BUILD_NUMBER" ] || fail "L'app porte le build $BUILT au lieu de $BUILD_NUMBER. Lancez : xcodegen generate"
+if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "get-task-allow"; then
+    fail "L'app contient get-task-allow : elle ne doit pas être distribuée."
+fi
 echo "✓ App : $APP"
 echo ""
 
@@ -88,7 +108,8 @@ echo ""
 
 # ── appcast.xml ───────────────────────────────────────────────────────────────
 
-PUBDATE=$(date -u "+%a, %d %b %Y %H:%M:%S +0000")
+# Format RFC 822 : noms de jours et de mois en anglais, quelle que soit la langue du Mac.
+PUBDATE=$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")
 FEED_URL=$(grep 'SUFeedURL' "$ROOT/project.yml" | awk -F'"' '{print $2}')
 
 mkdir -p "$DOCS"

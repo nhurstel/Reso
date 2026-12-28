@@ -6,12 +6,24 @@ import SwiftUI
 private enum ProfileFormField { case name }
 
 struct ProfileFormView: View {
-    @ObservedObject var viewModel: ProfileFormViewModel
-    var onSave: (NetworkProfile) -> Void
-    var onCancel: () -> Void
+    /// @StateObject : la feuille est reconstruite à chaque rafraîchissement réseau,
+    /// un objet recréé à ce moment effacerait la saisie.
+    @StateObject private var viewModel: ProfileFormViewModel
+    private let onSave: (NetworkProfile) -> Void
+    private let onCancel: () -> Void
 
     @EnvironmentObject var networkService: NetworkService
     @FocusState private var focusedField: ProfileFormField?
+
+    init(
+        viewModel: @autoclosure @escaping () -> ProfileFormViewModel,
+        onSave: @escaping (NetworkProfile) -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+        self.onSave = onSave
+        self.onCancel = onCancel
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,8 +40,8 @@ struct ProfileFormView: View {
 
                 Spacer()
 
-                if !viewModel.isValid {
-                    Text("Nom et interface requis")
+                if let problem = viewModel.problems.first {
+                    Text(problem)
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
                         .transition(.opacity)
@@ -119,7 +131,7 @@ struct ProfileFormView: View {
 
                             Menu("Masques courants") {
                                 ForEach([8, 16, 24, 25, 26, 28, 30], id: \.self) { cidr in
-                                    Button("/\(cidr) · \(cidrToMask(cidr))") {
+                                    Button("/\(cidr) · \(ProfileFormViewModel.cidrToMask(cidr))") {
                                         viewModel.applyMaskFromCIDR(cidr)
                                     }
                                 }
@@ -131,18 +143,29 @@ struct ProfileFormView: View {
 
                     // DNS
                     FormSection("DNS") {
-                        ValidatedField(
-                            label: "DNS Primaire",
-                            text: $viewModel.dns1,
-                            error: viewModel.dns1Error,
-                            placeholder: "1.1.1.1"
-                        )
-                        ValidatedField(
-                            label: "DNS Secondaire",
-                            text: $viewModel.dns2,
-                            error: nil,
-                            placeholder: "8.8.8.8"
-                        )
+                        ForEach(viewModel.dnsServers.indices, id: \.self) { index in
+                            HStack(alignment: .top, spacing: 8) {
+                                ValidatedField(
+                                    label: dnsLabel(index),
+                                    text: dnsBinding(index),
+                                    error: viewModel.dnsError(at: index),
+                                    placeholder: index == 0 ? "1.1.1.1" : "8.8.8.8"
+                                )
+                                if index >= 2 {
+                                    Button {
+                                        viewModel.removeDNSServer(at: index)
+                                    } label: {
+                                        Image(systemName: "minus.circle")
+                                    }
+                                    .buttonStyle(.plain)
+                                    .foregroundStyle(DashboardTheme.textSecondary)
+                                    .accessibilityLabel("Retirer \(dnsLabel(index))")
+                                }
+                            }
+                        }
+
+                        Button("Ajouter un serveur") { viewModel.addDNSServer() }
+                            .buttonStyle(DashboardSecondaryButtonStyle())
 
                         Menu("Serveurs connus") {
                             ForEach(DNSPreset.all) { preset in
@@ -242,6 +265,14 @@ struct ProfileFormView: View {
                                 .buttonStyle(DashboardSecondaryButtonStyle())
                             }
 
+                            Stepper(
+                                "Priorité : \(viewModel.autoSwitchPriority)",
+                                value: $viewModel.autoSwitchPriority, in: 0...100, step: 5)
+                                .foregroundStyle(DashboardTheme.textPrimary)
+                                .help("Si plusieurs profils correspondent au même réseau, le plus petit nombre l'emporte.")
+
+                            LocationPermissionNotice()
+
                             Text("Quand vous vous connecterez à un de ces SSIDs, ce profil sera automatiquement appliqué.")
                                 .font(.caption)
                                 .foregroundStyle(DashboardTheme.textTertiary)
@@ -273,10 +304,21 @@ struct ProfileFormView: View {
         }
     }
 
-    private func cidrToMask(_ prefix: Int) -> String {
-        let bits = prefix >= 32 ? UInt32.max : prefix > 0 ? ~(UInt32.max >> prefix) : 0
-        return [bits >> 24, (bits >> 16) & 0xFF, (bits >> 8) & 0xFF, bits & 0xFF]
-            .map { "\($0)" }.joined(separator: ".")
+    // MARK: - DNS
+
+    private func dnsLabel(_ index: Int) -> String {
+        switch index {
+        case 0:  return "DNS Primaire"
+        case 1:  return "DNS Secondaire"
+        default: return "DNS \(index + 1)"
+        }
+    }
+
+    /// Tolère un index retiré entre deux rendus.
+    private func dnsBinding(_ index: Int) -> Binding<String> {
+        Binding(
+            get: { viewModel.dnsServers.indices.contains(index) ? viewModel.dnsServers[index] : "" },
+            set: { if viewModel.dnsServers.indices.contains(index) { viewModel.setDNS($0, at: index) } })
     }
 }
 

@@ -17,6 +17,16 @@ struct NetworkInterface: Identifiable, Hashable {
     var dns: [String]
     var ssid: String?               // Wi-Fi seulement
     var ipv6Address: String?
+    var isLinkActive = false        // câble branché ou Wi-Fi associé, même sans adresse IP
+    var isPrimary = false           // porte la route par défaut
+    var ipv4Method: IPv4Method?     // réglage enregistré ; nil si inconnu
+    var configuredDNS: [String] = []  // serveurs saisis, hors DHCP
+
+    // MARK: - IPv4Method
+
+    enum IPv4Method: Hashable {
+        case dhcp, manual, other
+    }
 
     // MARK: - InterfaceType
 

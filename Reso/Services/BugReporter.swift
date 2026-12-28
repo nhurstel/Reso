@@ -28,7 +28,7 @@ enum BugReporter {
 
         lines.append("--- Logs (\(logs.count) entrées) ---")
         if logs.isEmpty {
-            lines.append("(Console de debug non activée — activez-la dans Préférences > Développeur)")
+            lines.append("(aucun message)")
         } else {
             // 150 dernières entrées pour limiter la taille du rapport
             for entry in logs.suffix(150) {
@@ -57,19 +57,9 @@ enum BugReporter {
 
         do {
             try report.write(to: url, atomically: true, encoding: .utf8)
-            ResoLogger.log(
-                ResoLogger.ui,
-                category: "bug_report",
-                level: .info,
-                "Rapport de bug exporté : \(url.lastPathComponent)"
-            )
+            ResoLogger.ui.info("Rapport de bug exporté : \(url.lastPathComponent)")
         } catch {
-            ResoLogger.log(
-                ResoLogger.ui,
-                category: "bug_report",
-                level: .error,
-                "Impossible d'écrire le rapport : \(error.localizedDescription)"
-            )
+            ResoLogger.ui.error("Impossible d'écrire le rapport : \(error.localizedDescription)")
         }
     }
 

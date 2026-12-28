@@ -36,7 +36,7 @@ final class DiagnosticViewModel: ObservableObject {
     @Published var pingCount: Int = 10
     @Published var pingOutput: [String] = []
     @Published var isPinging: Bool = false
-    private var pingProcess: Process?
+    private var pingTask: Task<Void, Never>?
 
     // MARK: - DNS state
 
@@ -54,7 +54,7 @@ final class DiagnosticViewModel: ObservableObject {
     @Published var tracerouteOutput: [String] = []
     @Published var tracerouteHops: [TracerouteHop] = []
     @Published var isTracing: Bool = false
-    private var tracerouteProcess: Process?
+    private var tracerouteTask: Task<Void, Never>?
 
     // MARK: - External IP state
 
@@ -63,91 +63,69 @@ final class DiagnosticViewModel: ObservableObject {
 
     // MARK: - Ping actions
 
+    private static let invalidHost = "Hôte invalide : saisissez un nom de domaine ou une adresse IP."
+
     func startPing() {
         guard !isPinging else { return }
-        let host = pingHost.trimmingCharacters(in: .whitespaces)
-        guard DiagnosticService.isValidHost(host) else { return }
+        let host = pingHost.trimmed
+        guard DiagnosticService.isValidHost(host) else { pingOutput = [Self.invalidHost]; return }
 
         isPinging = true
         pingOutput = ["--- Ping \(host) ---"]
-
-        pingProcess = DiagnosticService.ping(
-            host: host,
-            count: pingCount,
-            onLine: { [weak self] text in
-                Task { @MainActor in
-                    guard let self else { return }
-                    // Découper le texte multi-lignes en lignes individuelles
-                    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-                        .map(String.init)
-                        .filter { !$0.isEmpty }
-                    self.pingOutput.append(contentsOf: lines)
-                }
-            },
-            onComplete: { [weak self] status in
-                Task { @MainActor in
-                    guard let self else { return }
-                    self.isPinging = false
-                    self.pingOutput.append(status == 0 ? "--- Terminé ---" : "--- Terminé (code \(status)) ---")
-                    self.pingProcess = nil
+        pingTask = Task {
+            for await event in DiagnosticService.ping(host: host, count: pingCount) {
+                guard !Task.isCancelled else { return }
+                switch event {
+                case .line(let line): if !line.isEmpty { pingOutput.append(line) }
+                case .exit(let status): pingOutput.append(Self.ending(status))
                 }
             }
-        )
+            if !Task.isCancelled { isPinging = false }
+        }
     }
 
     func stopPing() {
-        (pingProcess?.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
-        pingProcess?.terminate()
-        pingProcess = nil
+        guard isPinging else { return }
+        pingTask?.cancel()
         isPinging = false
         pingOutput.append("--- Annulé ---")
+    }
+
+    private static func ending(_ status: Int32) -> String {
+        status == 0 ? "--- Terminé ---" : "--- Terminé (code \(status)) ---"
     }
 
     // MARK: - Traceroute actions
 
     func startTraceroute() {
         guard !isTracing else { return }
-        let host = tracerouteHost.trimmingCharacters(in: .whitespaces)
-        guard DiagnosticService.isValidHost(host) else { return }
+        let host = tracerouteHost.trimmed
+        tracerouteHops = []
+        guard DiagnosticService.isValidHost(host) else { tracerouteOutput = [Self.invalidHost]; return }
 
         isTracing = true
         tracerouteOutput = ["--- Traceroute vers \(host) ---"]
-        tracerouteHops = []
-
-        tracerouteProcess = DiagnosticService.traceroute(
-            host: host,
-            maxHops: tracerouteMaxHops,
-            onLine: { [weak self] text in
-                Task { @MainActor in
-                    guard let self else { return }
-                    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-                        .map(String.init)
-                        .filter { !$0.isEmpty }
-                    self.tracerouteOutput.append(contentsOf: lines)
-
-                    // Parse each line into a hop
-                    for line in lines {
-                        if let hop = DiagnosticService.parseTracerouteLine(line) {
-                            self.tracerouteHops.append(hop)
-                        }
-                    }
-                }
-            },
-            onComplete: { [weak self] status in
-                Task { @MainActor in
-                    guard let self else { return }
-                    self.isTracing = false
-                    self.tracerouteOutput.append(status == 0 ? "--- Terminé ---" : "--- Terminé (code \(status)) ---")
-                    self.tracerouteProcess = nil
+        tracerouteTask = Task {
+            var parser = TracerouteParser()
+            for await event in DiagnosticService.traceroute(host: host, maxHops: tracerouteMaxHops) {
+                guard !Task.isCancelled else { return }
+                switch event {
+                case .line(let line):
+                    guard !line.isEmpty else { continue }
+                    tracerouteOutput.append(line)
+                    parser.consume(line)
+                    tracerouteHops = parser.hops
+                case .exit(let status):
+                    tracerouteOutput.append(Self.ending(status))
                 }
             }
-        )
+            if !Task.isCancelled { isTracing = false }
+        }
     }
 
     func stopTraceroute() {
-        (tracerouteProcess?.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
-        tracerouteProcess?.terminate()
-        tracerouteProcess = nil
+        guard isTracing else { return }
+        tracerouteTask?.cancel()
         isTracing = false
         tracerouteOutput.append("--- Annulé ---")
     }
@@ -156,8 +134,12 @@ final class DiagnosticViewModel: ObservableObject {
 
     func performDNSLookup() {
         guard !isLookingUp else { return }
-        let host = dnsHost.trimmingCharacters(in: .whitespaces)
-        guard DiagnosticService.isValidHost(host) else { return }
+        // Les enregistrements de service (_dmarc, _sip._tcp) contiennent des soulignés.
+        let host = dnsHost.trimmed
+        guard DiagnosticService.isValidHost(host.replacingOccurrences(of: "_", with: "")) else {
+            dnsResult = Self.invalidHost
+            return
+        }
 
         isLookingUp = true
         dnsResult = ""

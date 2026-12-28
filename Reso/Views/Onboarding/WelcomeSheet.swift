@@ -122,21 +122,30 @@ struct WelcomeSheet: View {
                     .font(.title.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
 
-                Text("Reso a besoin de privilèges pour modifier les réglages réseau. Configurez sudoers pour éviter les prompts répétitifs.")
+                Text("macOS demande votre mot de passe pour chaque changement réseau. L'accès rapide, facultatif, l'évite pour les adresses et les DNS.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(DashboardTheme.textSecondary)
                     .frame(maxWidth: 380)
             }
 
-            Button {
-                privilegeVM.setupSudoers(
-                    onSuccess: { profileVM.applySuccess = $0 },
-                    onError: { profileVM.applyError = $0 }
-                )
-            } label: {
-                Label("Configurer sudoers", systemImage: "lock.open")
+            if privilegeVM.status.isActive {
+                Label("Accès rapide actif", systemImage: "checkmark.shield.fill")
+                    .foregroundStyle(DashboardTheme.success)
+            } else {
+                Button {
+                    Task { await privilegeVM.install(includesProxy: false) }
+                } label: {
+                    Label("Activer l'accès rapide", systemImage: "lock.open")
+                }
+                .buttonStyle(DashboardSecondaryButtonStyle())
+                .disabled(privilegeVM.isWorking)
             }
-            .buttonStyle(DashboardSecondaryButtonStyle())
+
+            if let message = privilegeVM.errorMessage {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(DashboardTheme.destructive)
+            }
 
             Text("Vous pourrez aussi le faire plus tard dans Préférences → Privilèges.")
                 .font(.caption)
@@ -195,6 +204,6 @@ struct WelcomeSheet: View {
 
 #Preview {
     WelcomeSheet()
-        .environmentObject(ProfileViewModel(profileStore: ProfileStore(), historyStore: HistoryStore(), applier: NetworkApplier(), networkService: NetworkService()))
-        .environmentObject(PrivilegeViewModel(applier: NetworkApplier()))
+        .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
+        .environmentObject(PrivilegeViewModel(quickAccess: .fixed(.notInstalled)))
 }

@@ -1,6 +1,8 @@
 import Foundation
 
 extension String {
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var isValidIPv4: Bool { IPValidator.isValidIPv4(self) }
     var isValidIPv6: Bool { IPValidator.isValidIPv6(self) }
     var isValidIP: Bool   { isValidIPv4 || isValidIPv6 }
@@ -24,6 +26,11 @@ extension String {
         if parts[0] == 172, (16...31).contains(parts[1]) { return true }
         if parts[0] == 192, parts[1] == 168 { return true }
         return false
+    }
+
+    /// « a, b ,, c » → ["a", "b", "c"]
+    var commaSeparated: [String] {
+        split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     /// Vérifie si c'est une adresse de loopback

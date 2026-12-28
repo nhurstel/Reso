@@ -37,6 +37,10 @@ enum DashboardTheme {
     static let accentDim      = Color(hex: "#FF9A76").opacity(0.15)
     /// Accent hover (pêche clair)
     static let accentHover    = Color(hex: "#FFCBA4")
+    /// Accent pour le texte et les icônes : le corail seul est illisible en mode clair
+    static let accentText     = readable(accent)
+    /// Texte posé sur un fond accent
+    static let onAccent       = Color(hex: "#2B2024")
 
     // MARK: - Logo / Marque
 
@@ -54,11 +58,11 @@ enum DashboardTheme {
     })
 
     static let textSecondary = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.isDark ? NSColor(hex: "#A89E9E") : NSColor(hex: "#7A6E6E")
+        appearance.isDark ? NSColor(hex: "#C9BFBF") : NSColor(hex: "#5A4F4F")
     })
 
     static let textTertiary = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.isDark ? NSColor(hex: "#6B6165") : NSColor(hex: "#857A7A")
+        appearance.isDark ? NSColor(hex: "#B9AEB0") : NSColor(hex: "#665B5B")
     })
 
     // MARK: - Interactions (adaptives)
@@ -80,9 +84,20 @@ enum DashboardTheme {
 
     // MARK: - Sémantique
 
-    static let destructive    = Color(hex: "#EF5350")
-    static let success        = Color(hex: "#66BB6A")
-    static let warning        = Color(hex: "#FFD54F")
+    static let destructive    = readable(Color(hex: "#EF5350"))
+    static let success        = readable(Color(hex: "#66BB6A"))
+    static let warning        = readable(Color(hex: "#FFD54F"))
+
+    // MARK: - Lisibilité
+
+    /// Variante d'une couleur lisible comme texte : assombrie en mode clair, éclaircie en
+    /// mode sombre, juste assez pour atteindre le contraste WCAG AA.
+    static func readable(_ color: Color) -> Color {
+        let source = NSColor(color)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            Contrast.adjusted(source, isDark: appearance.isDark)
+        })
+    }
 
     // MARK: - Graphiques
 
@@ -117,6 +132,37 @@ enum DashboardTheme {
     /// Durée d'animation standard (0 si mouvement réduit).
     static var animationDuration: Double {
         prefersReducedMotion ? 0 : 0.3
+    }
+}
+
+// MARK: - Contrast (WCAG 2)
+
+enum Contrast {
+
+    /// Fonds les plus défavorables : surfaces de carte, un peu plus denses que `background`.
+    private static let lightSurface = NSColor(hex: "#EDE4DF")
+    private static let darkSurface = NSColor(hex: "#463E41")
+
+    static func adjusted(_ color: NSColor, isDark: Bool, target: CGFloat = 4.5) -> NSColor {
+        let surface = isDark ? darkSurface : lightSurface
+        let extreme: NSColor = isDark ? .white : .black
+        guard let base = color.usingColorSpace(.sRGB) else { return color }
+        for step in stride(from: 0.0, through: 1.0, by: 0.04) {
+            if let candidate = base.blended(withFraction: step, of: extreme),
+               ratio(candidate, surface) >= target { return candidate }
+        }
+        return extreme
+    }
+
+    static func ratio(_ a: NSColor, _ b: NSColor) -> CGFloat {
+        let (la, lb) = (luminance(a), luminance(b))
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    private static func luminance(_ color: NSColor) -> CGFloat {
+        guard let c = color.usingColorSpace(.sRGB) else { return 0 }
+        func linear(_ v: CGFloat) -> CGFloat { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(c.redComponent) + 0.7152 * linear(c.greenComponent) + 0.0722 * linear(c.blueComponent)
     }
 }
 

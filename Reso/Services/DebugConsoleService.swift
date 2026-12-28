@@ -6,6 +6,9 @@ import SwiftUI
 @MainActor
 final class DebugConsoleService: ObservableObject {
 
+    /// Instance unique : les messages émis avant l'ouverture de la fenêtre sont conservés.
+    static let shared = DebugConsoleService()
+
     // MARK: - LogEntry
 
     struct LogEntry: Identifiable {
@@ -80,9 +83,9 @@ final class DebugConsoleService: ObservableObject {
 
     // MARK: - Actions
 
-    func log(_ message: String, category: String, level: LogLevel = .info) {
+    func log(_ message: String, category: String, level: LogLevel = .info, date: Date = Date()) {
         let entry = LogEntry(
-            timestamp: Date(),
+            timestamp: date,
             category: category,
             level: level,
             message: message

@@ -3,18 +3,6 @@ import XCTest
 
 final class ProfileTests: XCTestCase {
 
-    private var tempURL: URL!
-
-    @MainActor
-    override func setUpWithError() throws {
-        tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: tempURL)
-    }
-
     // MARK: - NetworkProfile
 
     func testProfileSnapshotFromInterface() {
@@ -100,9 +88,7 @@ final class ProfileTests: XCTestCase {
 
     @MainActor
     func testProfileStoreCRUD() async {
-        let store = ProfileStore(storageURL: tempURL)
-        // Attendre que le load() asynchrone se termine
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
 
         var p = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(p)
@@ -118,8 +104,7 @@ final class ProfileTests: XCTestCase {
 
     @MainActor
     func testProfileStoreDuplicate() async {
-        let store = ProfileStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
 
         let p = NetworkProfile(name: "Original", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(p)
@@ -135,8 +120,7 @@ final class ProfileTests: XCTestCase {
 
     @MainActor
     func test_setDefault_setsTargetProfileAsDefault() async {
-        let store = ProfileStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
 
         let p1 = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         let p2 = NetworkProfile(name: "Maison", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
@@ -159,8 +143,7 @@ final class ProfileTests: XCTestCase {
 
     @MainActor
     func test_setDefault_replacesExistingDefault() async {
-        let store = ProfileStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
 
         let p1 = NetworkProfile(name: "A", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         let p2 = NetworkProfile(name: "B", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
@@ -179,8 +162,7 @@ final class ProfileTests: XCTestCase {
 
     @MainActor
     func test_toggleFavorite_setsFavoriteWhenFalse() async {
-        let store = ProfileStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
 
         let p = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(p)
@@ -195,8 +177,7 @@ final class ProfileTests: XCTestCase {
 
     @MainActor
     func test_toggleFavorite_clearsFavoriteWhenTrue() async {
-        let store = ProfileStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
 
         var p = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         p.isFavorite = true
@@ -212,8 +193,7 @@ final class ProfileTests: XCTestCase {
 
     @MainActor
     func test_toggleFavorite_doesNotAffectOtherProfiles() async {
-        let store = ProfileStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
 
         let p1 = NetworkProfile(name: "A", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         let p2 = NetworkProfile(name: "B", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
@@ -344,18 +324,6 @@ final class ProfileExportTests: XCTestCase {
 
 final class HistoryTests: XCTestCase {
 
-    private var tempURL: URL!
-
-    @MainActor
-    override func setUpWithError() throws {
-        tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: tempURL)
-    }
-
     func testSnapshotFromProfile() {
         var profile = NetworkProfile(name: "Test Profile", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         profile.ipMode = .staticIP
@@ -393,8 +361,7 @@ final class HistoryTests: XCTestCase {
 
     @MainActor
     func testHistoryStoreRecordAndTrim() async {
-        let store = HistoryStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = HistoryStore(storage: .ephemeral())
 
         let profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
 
@@ -414,8 +381,7 @@ final class HistoryTests: XCTestCase {
 
     @MainActor
     func testHistoryStoreClear() async {
-        let store = HistoryStore(storageURL: tempURL)
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = HistoryStore(storage: .ephemeral())
         let profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.record(profile: profile, success: true)
 
@@ -523,20 +489,12 @@ final class AppErrorTests: XCTestCase {
 
     func testAllErrorCasesHaveDescriptions() {
         let errors: [AppError] = [
-            .profileNotFound(UUID()),
             .invalidProfile("test"),
-            .persistenceError("test"),
-            .networkReadError("test"),
             .networkApplyError("test"),
             .privilegeRequired,
-            .helperInstallError("test"),
             .encryptionError("test"),
-            .importError("test"),
-            .diagnosticError("test"),
-            .autoSwitchError("test"),
             .sudoersError("test"),
             .scannerError("test"),
-            .proxyError("test"),
         ]
 
         for error in errors {
@@ -546,109 +504,17 @@ final class AppErrorTests: XCTestCase {
     }
 }
 
-// MARK: - SudoersManager Tests
-
-final class SudoersManagerTests: XCTestCase {
-
-    func testSudoersFilePath() {
-        XCTAssertEqual(SudoersManager.sudoersFilePath, "/etc/sudoers.d/reso")
-    }
-
-    func testIsConfiguredMatchesFileExistence() {
-        // ARC-M9: isConfigured vérifie existence + présence du marqueur "# Reso".
-        // Un fichier présent sans marqueur doit retourner false.
-        let path = SudoersManager.sudoersFilePath
-        let exists = FileManager.default.fileExists(atPath: path)
-        if exists {
-            let content = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
-            let hasMarker = content.contains("# Reso")
-            XCTAssertEqual(SudoersManager.isConfigured, hasMarker,
-                           "isConfigured doit être true seulement si le fichier contient # Reso")
-        } else {
-            XCTAssertFalse(SudoersManager.isConfigured,
-                           "isConfigured doit être false si le fichier est absent")
-        }
-    }
-
-    func testValidateSudoAccessDoesNotCrash() async throws {
-        // Si sudoers est déjà configuré (fichier présent avec marqueur), le résultat
-        // est indéterminé selon la config système — on skip.
-        try XCTSkipIf(SudoersManager.isConfigured, "Sudoers already configured — result is system-dependent")
-        // Sans sudoers correctement configuré, sudo -n peut échouer ou réussir
-        // selon l'environnement CI — on vérifie uniquement que l'appel ne crash pas.
-        _ = await SudoersManager.validateSudoAccess()
-    }
-}
-
-// MARK: - ExecutionMode Tests
-
-final class ExecutionModeTests: XCTestCase {
-
-    func testExecutionModeRawValues() {
-        XCTAssertEqual(ExecutionMode.sudo.rawValue, "sudo (NOPASSWD)")
-        XCTAssertEqual(ExecutionMode.osascript.rawValue, "osascript (prompt admin)")
-    }
-
-    func testExecutionModeEquality() {
-        XCTAssertEqual(ExecutionMode.sudo, ExecutionMode.sudo)
-        XCTAssertNotEqual(ExecutionMode.sudo, ExecutionMode.osascript)
-    }
-}
-
-// MARK: - PrivilegeViewModel Tests
-
-final class PrivilegeViewModelTests: XCTestCase {
-
-    @MainActor
-    func testPrivilegeViewModelDefaults() {
-        
-        let applier = NetworkApplier()
-        let privilegeVM = PrivilegeViewModel(applier: applier)
-
-        // Sans helper XPC ni sudoers, needsPrivilegeSetup devrait être true
-        // (sauf si le fichier sudoers existe déjà sur la machine de test)
-        if !SudoersManager.isConfigured {
-            XCTAssertTrue(privilegeVM.needsPrivilegeSetup)
-            XCTAssertTrue(privilegeVM.showSudoersSetupBanner)
-        }
-        XCTAssertFalse(privilegeVM.isSettingUpSudoers)
-    }
-
-    @MainActor
-    func testPrivilegeModeDefaultsToOsascript() {
-        
-        let applier = NetworkApplier()
-        let privilegeVM = PrivilegeViewModel(applier: applier)
-
-        // Sans sudo, le mode par défaut est osascript
-        if !SudoersManager.isConfigured {
-            XCTAssertEqual(privilegeVM.privilegeMode, .osascript)
-        }
-    }
-
-    @MainActor
-    func testDismissSudoersBanner() {
-        
-        let applier = NetworkApplier()
-        let privilegeVM = PrivilegeViewModel(applier: applier)
-
-        privilegeVM.showSudoersSetupBanner = true
-        privilegeVM.dismissSudoersSetup()
-        XCTAssertFalse(privilegeVM.showSudoersSetupBanner)
-    }
-}
-
 // MARK: - ProfileViewModel Tests
 
 final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func testProfileViewModelDefaults() {
-        let store = ProfileStore()
-        let history = HistoryStore()
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
         
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let profileVM = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         XCTAssertNil(profileVM.selectedProfile)
@@ -663,14 +529,15 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func testProfileViewModelToggleSelection() {
-        let store = ProfileStore()
-        let history = HistoryStore()
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
         
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let profileVM = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         let profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        store.add(profile)
 
         // Simple click — sélectionne
         profileVM.toggleProfileSelection(profile, extend: false)
@@ -685,11 +552,11 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func testProfileViewModelMultiSelection() {
-        let store = ProfileStore()
-        let history = HistoryStore()
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
         
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let profileVM = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         let p1 = NetworkProfile(name: "A", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
@@ -704,10 +571,10 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func testSnapshotShowsFeedback() {
-        let store = ProfileStore()
-        let history = HistoryStore()
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let profileVM = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         let iface = NetworkInterface.mockWifi
@@ -721,22 +588,16 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func test_filteredProfiles_emptySearch_returnsAll() async {
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-
-        let store = ProfileStore(storageURL: tempURL)
-        let history = HistoryStore(storageURL: tempURL.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString + ".json"))
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
 
         let p1 = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         let p2 = NetworkProfile(name: "Maison", interfaceName: "en1", interfaceDisplayName: "Ethernet")
         store.add(p1)
         store.add(p2)
 
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         // Laisser le pipeline Combine émettre
@@ -747,22 +608,16 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func test_filteredProfiles_searchOnName_filtersCorrectly() async {
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-
-        let store = ProfileStore(storageURL: tempURL)
-        let history = HistoryStore(storageURL: tempURL.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString + ".json"))
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
 
         let p1 = NetworkProfile(name: "Bureau Alpha", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         let p2 = NetworkProfile(name: "Maison Beta", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(p1)
         store.add(p2)
 
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
         try? await Task.sleep(for: .milliseconds(50))
 
@@ -775,14 +630,8 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func test_filteredProfiles_searchOnIP_filtersCorrectly() async {
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-
-        let store = ProfileStore(storageURL: tempURL)
-        let history = HistoryStore(storageURL: tempURL.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString + ".json"))
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
 
         var p1 = NetworkProfile(name: "StaticIP", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         p1.ipMode = .staticIP
@@ -791,8 +640,8 @@ final class ProfileViewModelTests: XCTestCase {
         store.add(p1)
         store.add(p2)
 
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
         try? await Task.sleep(for: .milliseconds(50))
 
@@ -807,14 +656,8 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func test_groupedProfiles_favoritesSeparateFromRest() async {
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-
-        let store = ProfileStore(storageURL: tempURL)
-        let history = HistoryStore(storageURL: tempURL.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString + ".json"))
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
 
         var fav = NetworkProfile(name: "Favori", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         fav.isFavorite = true
@@ -822,8 +665,8 @@ final class ProfileViewModelTests: XCTestCase {
         store.add(fav)
         store.add(regular)
 
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
         try? await Task.sleep(for: .milliseconds(50))
 
@@ -839,17 +682,11 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func test_saveProfile_newProfile_addsToStore() async {
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-        defer { try? FileManager.default.removeItem(at: tempURL) }
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
 
-        let store = ProfileStore(storageURL: tempURL)
-        let history = HistoryStore(storageURL: tempURL.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString + ".json"))
-        try? await Task.sleep(for: .milliseconds(100))
-
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         let newProfile = NetworkProfile(name: "Nouveau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
@@ -864,20 +701,14 @@ final class ProfileViewModelTests: XCTestCase {
 
     @MainActor
     func test_saveProfile_existingProfile_updatesStore() async {
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-        defer { try? FileManager.default.removeItem(at: tempURL) }
-
-        let store = ProfileStore(storageURL: tempURL)
-        let history = HistoryStore(storageURL: tempURL.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString + ".json"))
-        try? await Task.sleep(for: .milliseconds(100))
+        let store = ProfileStore(storage: .ephemeral())
+        let history = HistoryStore(storage: .ephemeral())
 
         var existing = NetworkProfile(name: "Initial", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(existing)
 
-        let applier = NetworkApplier()
-        let ns = NetworkService()
+        let applier = NetworkApplier.test()
+        let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         existing.name = "Modifié"
@@ -899,16 +730,6 @@ final class MainViewModelCoordinatorTests: XCTestCase {
         let vm = MainViewModel()
         XCTAssertEqual(vm.selectedSidebarItem, .interfaces)
         XCTAssertNil(vm.selectedInterface)
-        XCTAssertFalse(vm.showAlert)
-        XCTAssertTrue(vm.alertMessage.isEmpty)
-    }
-
-    @MainActor
-    func testMainViewModelShowAlert() {
-        let vm = MainViewModel()
-        vm.showAlert("Test error")
-        XCTAssertTrue(vm.showAlert)
-        XCTAssertEqual(vm.alertMessage, "Test error")
     }
 
     @MainActor
@@ -1304,7 +1125,7 @@ final class HistoryStoreEncryptionTests: XCTestCase {
         encoder.dateEncodingStrategy = .iso8601
         let jsonData = try encoder.encode([snapshot])
 
-        let key = try KeychainService.getOrCreateKey()
+        let key = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
         let encrypted = try EncryptionService.encrypt(jsonData, key: key)
 
         XCTAssertTrue(EncryptionService.isEncrypted(encrypted))

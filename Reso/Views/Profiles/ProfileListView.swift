@@ -85,7 +85,7 @@ struct ProfileListView: View {
             if profileVM.selectedProfiles.count > 1 {
                 Text("\(profileVM.selectedProfiles.count)")
                     .font(.caption2.bold())
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(DashboardTheme.accentDim, in: Capsule())
@@ -152,7 +152,7 @@ struct ProfileListView: View {
             Button { profileVM.addProfile() } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DashboardTheme.onAccent)
             }
             .buttonStyle(.plain)
             .frame(width: 28, height: 28)
@@ -198,15 +198,11 @@ struct ProfileListView: View {
     private var profileScrollList: some View {
         ScrollView {
             VStack(spacing: 2) {
-                ForEach(profileVM.groupedProfiles, id: \.group) { entry in
+                ForEach(profileVM.groupedProfiles) { entry in
                     SectionHeader(entry.group.isEmpty ? "Profils" : entry.group)
 
                     ForEach(entry.profiles) { profile in
-                        ProfileRowView(profile: profile)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                handleProfileTap(profile)
-                            }
+                        ProfileRowView(profile: profile) { handleProfileTap(profile) }
                             .contextMenu { profileContextMenu(profile) }
                     }
                 }
@@ -291,6 +287,7 @@ struct ProfileListView: View {
 
 struct ProfileRowView: View {
     let profile: NetworkProfile
+    let onSelect: () -> Void
     @EnvironmentObject var profileVM: ProfileViewModel
     @State private var isHovered = false
 
@@ -300,9 +297,17 @@ struct ProfileRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            profileIcon
-            profileInfo
-            Spacer()
+            // Vrai bouton : atteignable au clavier et annoncé par VoiceOver.
+            Button(action: onSelect) {
+                HStack(spacing: 12) {
+                    profileIcon
+                    profileInfo
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
             applyButton
         }
         .padding(.horizontal, 12)
@@ -337,7 +342,7 @@ struct ProfileRowView: View {
                     .font(.callout.weight(.medium))
                     .foregroundStyle(DashboardTheme.textPrimary)
                     .lineLimit(1)
-                if profile.id == profileVM.activeProfileID {
+                if profileVM.activeProfileIDs.contains(profile.id) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.caption2)
                         .foregroundStyle(DashboardTheme.success)
@@ -356,7 +361,7 @@ struct ProfileRowView: View {
                 if profile.isAutoSwitchEnabled {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.caption2)
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                 }
             }
             Text("\(profile.interfaceDisplayName) · \(profile.summary)")
@@ -386,7 +391,7 @@ struct ProfileRowView: View {
 
 #Preview {
     ProfileListView()
-        .environmentObject(ProfileViewModel(profileStore: ProfileStore(), historyStore: HistoryStore(), applier: NetworkApplier(), networkService: NetworkService()))
-        .environmentObject(ProfileStore())
+        .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
+        .environmentObject(ProfileStore(storage: .ephemeral()))
         .frame(width: 800, height: 500)
 }

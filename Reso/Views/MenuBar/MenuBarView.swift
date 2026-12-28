@@ -23,7 +23,7 @@ struct MenuBarView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.caption)
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                     Text(lastProfile)
                         .font(.callout)
                         .lineLimit(1)
@@ -42,7 +42,7 @@ struct MenuBarView: View {
 
             if !profileStore.profiles.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    ForEach(profileVM.groupedProfiles, id: \.group) { entry in
+                    ForEach(profileVM.groupedProfiles) { entry in
                         Text(entry.group.isEmpty ? "PROFILS" : entry.group.uppercased())
                             .font(.caption2.bold())
                             .foregroundStyle(DashboardTheme.textTertiary)
@@ -120,7 +120,7 @@ struct MenuBarHeader: View {
     @EnvironmentObject var monitoringService: MonitoringService
 
     var activeInterface: NetworkInterface? {
-        networkService.interfaces.first { $0.isActive }
+        networkService.primaryInterface
     }
 
     var body: some View {
@@ -175,7 +175,7 @@ private struct MenuBarThroughputRow: View {
                 .foregroundStyle(DashboardTheme.chartBlue)
             Label(formatBps(txBps), systemImage: "arrow.up")
                 .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(DashboardTheme.accent)
+                .foregroundStyle(DashboardTheme.accentText)
         }
         .labelStyle(.titleAndIcon)
     }
@@ -300,9 +300,9 @@ struct HoverEffectModifier: ViewModifier {
 
 #Preview {
     let ns = NetworkService()
-    let ps = ProfileStore()
+    let ps = ProfileStore(storage: .ephemeral())
     return MenuBarView()
-        .environmentObject(ProfileViewModel(profileStore: ps, historyStore: HistoryStore(), applier: NetworkApplier(), networkService: ns))
+        .environmentObject(ProfileViewModel(profileStore: ps, historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: ns))
         .environmentObject(ns)
         .environmentObject(ps)
         .environmentObject(AutoSwitchService(networkService: ns, profileStore: ps))

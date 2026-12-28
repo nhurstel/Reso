@@ -5,18 +5,6 @@ import XCTest
 
 final class AutoSwitchServiceTests: XCTestCase {
 
-    private var tempURL: URL!
-
-    @MainActor
-    override func setUpWithError() throws {
-        tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: tempURL)
-    }
-
     private func makeProfile(
         name: String,
         ssids: [String] = [],
@@ -40,8 +28,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileExactMatch() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         let profile = makeProfile(name: "Bureau", ssids: ["MonWiFi"])
         ps.add(profile)
 
@@ -52,8 +40,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileCaseInsensitive() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "Home", ssids: ["MyNetwork"]))
 
         let service = AutoSwitchService(networkService: ns, profileStore: ps)
@@ -63,8 +51,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileWildcard() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "Office", ssids: ["Bureau-*"]))
 
         let service = AutoSwitchService(networkService: ns, profileStore: ps)
@@ -75,8 +63,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfilePriority() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "LowPriority", ssids: ["WiFi"], priority: 80))
         ps.add(makeProfile(name: "HighPriority", ssids: ["WiFi"], priority: 10))
 
@@ -87,8 +75,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileDefaultTiebreaker() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "NonDefault", ssids: ["WiFi"], priority: 50, isDefault: false))
         ps.add(makeProfile(name: "Default", ssids: ["WiFi"], priority: 50, isDefault: true))
 
@@ -99,8 +87,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileAlphabeticTiebreaker() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "Zulu", ssids: ["WiFi"], priority: 50))
         ps.add(makeProfile(name: "Alpha", ssids: ["WiFi"], priority: 50))
 
@@ -111,8 +99,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileNoMatch() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "Home", ssids: ["HomeWiFi"]))
 
         let service = AutoSwitchService(networkService: ns, profileStore: ps)
@@ -121,8 +109,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileIgnoresDisabledAutoSwitch() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "Disabled", ssids: ["WiFi"], isAutoSwitch: false))
 
         let service = AutoSwitchService(networkService: ns, profileStore: ps)
@@ -131,8 +119,8 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     @MainActor
     func testFindMatchingProfileMultipleSSIDs() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         ps.add(makeProfile(name: "Multi", ssids: ["Home", "Bureau", "Café-*"]))
 
         let service = AutoSwitchService(networkService: ns, profileStore: ps)
@@ -146,14 +134,14 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     /// Un SSID en cooldown doit bloquer la ré-application du profil.
     @MainActor
-    func test_cooldown_blocksReapplication() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
-        let service = AutoSwitchService(networkService: ns, profileStore: ps)
-
-        // Configurer un cooldown long (3600 s) pour que le SSID reste bloqué
-        UserDefaults.standard.set(3600, forKey: AppSettings.autoSwitchCooldownKey)
-        defer { UserDefaults.standard.removeObject(forKey: AppSettings.autoSwitchCooldownKey) }
+    func test_cooldown_blocksReapplication() throws {
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
+        let suite = "ResoTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(3600, forKey: AppSettings.autoSwitchCooldownKey)
+        let service = AutoSwitchService(networkService: ns, profileStore: ps, defaults: defaults)
 
         // Enregistrer un cooldown pour "TestSSID"
         service.registerSSIDCooldown("TestSSID")
@@ -164,17 +152,18 @@ final class AutoSwitchServiceTests: XCTestCase {
 
     /// Après expiration du délai de cooldown, le SSID ne doit plus être bloqué.
     @MainActor
-    func test_cooldown_expiresAfterDelay() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
-        let service = AutoSwitchService(networkService: ns, profileStore: ps)
+    func test_cooldown_expiresAfterDelay() throws {
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
+        let suite = "ResoTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(3600, forKey: AppSettings.autoSwitchCooldownKey)
+        let service = AutoSwitchService(networkService: ns, profileStore: ps, defaults: defaults)
 
         // Un SSID jamais enregistré ne doit pas être en cooldown
         XCTAssertFalse(service.isSSIDInCooldown("NeverRegistered"))
 
-        // Avec un grand cooldown, un SSID enregistré doit être bloqué
-        UserDefaults.standard.set(3600, forKey: AppSettings.autoSwitchCooldownKey)
-        defer { UserDefaults.standard.removeObject(forKey: AppSettings.autoSwitchCooldownKey) }
         service.registerSSIDCooldown("ActiveSSID")
         XCTAssertTrue(service.isSSIDInCooldown("ActiveSSID"))
     }
@@ -184,8 +173,8 @@ final class AutoSwitchServiceTests: XCTestCase {
     /// Un profil avec SSID "(disconnected)" doit être trouvé lors d'une déconnexion Wi-Fi.
     @MainActor
     func test_disconnected_ssid_matchesNilSSID() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
 
         // Profil configuré pour le cas de déconnexion
         let disconnectProfile = makeProfile(name: "Déconnecté", ssids: ["(disconnected)"])
@@ -204,8 +193,8 @@ final class AutoSwitchServiceTests: XCTestCase {
     /// recentEvents ne doit jamais dépasser 20 entrées.
     @MainActor
     func test_recentEvents_trimmedTo20() {
-        let ns = NetworkService()
-        let ps = ProfileStore(storageURL: tempURL)
+        let ns = NetworkService.simulated()
+        let ps = ProfileStore(storage: .ephemeral())
         let service = AutoSwitchService(networkService: ns, profileStore: ps)
 
         // Injecter 25 événements directement

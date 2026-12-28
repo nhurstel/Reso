@@ -39,7 +39,7 @@ struct PortScannerSheet: View {
                     .frame(width: 44, height: 44)
                 Image(systemName: "checkerboard.shield")
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                     .symbolRenderingMode(.hierarchical)
             }
             VStack(alignment: .leading, spacing: 2) {

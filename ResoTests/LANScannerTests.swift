@@ -3,18 +3,6 @@ import XCTest
 
 final class LANScannerTests: XCTestCase {
 
-    private var tempURL: URL!
-
-    @MainActor
-    override func setUpWithError() throws {
-        tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: tempURL)
-    }
-
     // MARK: - IP Range Calculation
 
     func testCalculateIPRangeSlash24() {
@@ -246,8 +234,8 @@ final class LANScannerTests: XCTestCase {
 
     @MainActor
     func testViewModelDefaults() {
-        let ns = NetworkService()
-        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storageURL: tempURL))
+        let ns = NetworkService.simulated()
+        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storage: .ephemeral()))
 
         XCTAssertFalse(vm.isScanning)
         XCTAssertEqual(vm.scanProgress, 0)
@@ -267,9 +255,8 @@ final class LANScannerTests: XCTestCase {
 
     @MainActor
     func testViewModelSubnetRangeNoInterface() {
-        let ns = NetworkService()
-        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storageURL: tempURL))
-        vm.selectedInterface = nil
+        let ns = NetworkService.simulated()
+        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storage: .ephemeral()))
         XCTAssertEqual(vm.subnetRangeDisplay, "—")
     }
 }

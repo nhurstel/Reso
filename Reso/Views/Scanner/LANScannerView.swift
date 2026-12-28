@@ -28,7 +28,7 @@ struct LANScannerView: View {
             if let msg = vm.wolMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "bolt.fill")
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                     Text(msg)
                         .font(.callout)
                         .foregroundStyle(DashboardTheme.textPrimary)
@@ -91,24 +91,20 @@ struct ScannerControlBar: View {
                 Text("Scanner LAN")
                     .font(.title3.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
+                    .fixedSize()
 
                 Spacer()
 
                 // Sélecteur d'interface
-                Picker("Interface", selection: $vm.selectedInterface) {
-                    Text("Sélectionner…").tag(nil as NetworkInterface?)
+                Picker("Interface", selection: $vm.selectedInterfaceName) {
+                    Text("Interface principale").tag(nil as String?)
                     ForEach(vm.activeInterfaces) { iface in
                         Label(iface.displayName, systemImage: iface.type.icon)
-                            .tag(iface as NetworkInterface?)
+                            .tag(iface.bsdName as String?)
                     }
                 }
-                .frame(width: 200)
+                .frame(width: 240)
                 .help("Interface réseau à utiliser pour le scan")
-
-                // Plage de sous-réseau
-                if !vm.subnetRangeDisplay.isEmpty {
-                    MonoText(text: vm.subnetRangeDisplay, color: DashboardTheme.textTertiary, size: 11)
-                }
 
                 // Tri
                 Picker("Tri", selection: $vm.sortOrder) {
@@ -132,6 +128,7 @@ struct ScannerControlBar: View {
                         Label("Scanner", systemImage: "antenna.radiowaves.left.and.right")
                     }
                     .buttonStyle(DashboardPrimaryButtonStyle())
+                    .fixedSize()
                     .disabled(vm.selectedInterface == nil)
                     .help("Lancer un scan du réseau local")
                 }
@@ -152,11 +149,15 @@ struct ScannerControlBar: View {
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle")
                         .font(.caption)
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                     Text("Découvre les appareils connectés à votre réseau local via Ping, ARP, résolution DNS inverse et Bonjour.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
                     Spacer()
+                    if !vm.subnetRangeDisplay.isEmpty {
+                        MonoText(text: vm.subnetRangeDisplay, color: DashboardTheme.textTertiary, size: 11)
+                            .fixedSize()
+                    }
                 }
             }
         }
@@ -182,7 +183,7 @@ struct ScannerStatsBar: View {
                 HStack(spacing: 6) {
                     Image(systemName: "desktopcomputer")
                         .font(.caption)
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                     Text("\(vm.reachableCount) hôte(s) trouvé(s)")
                         .font(.callout)
                         .foregroundStyle(DashboardTheme.textSecondary)
@@ -443,7 +444,7 @@ struct WoLSavedDevicesSection: View {
                 HStack(spacing: 8) {
                     Image(systemName: "bolt.fill")
                         .font(.caption)
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                     Text("Appareils sauvegardés")
                         .font(.caption.bold())
                         .foregroundStyle(DashboardTheme.textSecondary)
@@ -472,6 +473,7 @@ struct WoLDeviceRow: View {
     let device: WoLDevice
     @ObservedObject var vm: LANScannerViewModel
     @State private var isHovered = false
+    @State private var confirmsDeletion = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -498,31 +500,34 @@ struct WoLDeviceRow: View {
 
             Spacer()
 
-            if isHovered {
-                Button {
-                    vm.wakeDevice(device)
-                } label: {
-                    Image(systemName: "bolt.fill")
-                        .font(.caption)
-                        .foregroundStyle(.white)
-                        .padding(6)
-                        .background(DashboardTheme.accent, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .help("Envoyer un magic packet Wake-on-LAN")
-                .transition(DashboardTheme.prefersReducedMotion ? .opacity : .scale.combined(with: .opacity))
+            // Toujours visibles : au survol seulement, elles étaient hors d'atteinte du clavier et de VoiceOver.
+            Button {
+                vm.wakeDevice(device)
+            } label: {
+                Image(systemName: "bolt.fill")
+                    .font(.caption)
+                    .foregroundStyle(DashboardTheme.onAccent)
+                    .padding(6)
+                    .background(DashboardTheme.accent, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Envoyer un magic packet Wake-on-LAN")
+            .accessibilityLabel("Réveiller \(device.name)")
 
-                Button {
-                    vm.wolStore.delete(device)
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.destructive)
-                        .padding(6)
-                }
-                .buttonStyle(.plain)
-                .help("Supprimer cet appareil")
-                .transition(DashboardTheme.prefersReducedMotion ? .opacity : .scale.combined(with: .opacity))
+            Button {
+                confirmsDeletion = true
+            } label: {
+                Image(systemName: "trash")
+                    .font(.caption)
+                    .foregroundStyle(DashboardTheme.destructive)
+                    .padding(6)
+            }
+            .buttonStyle(.plain)
+            .help("Supprimer cet appareil")
+            .accessibilityLabel("Supprimer \(device.name)")
+            .confirmationDialog("Supprimer \(device.name) ?", isPresented: $confirmsDeletion) {
+                Button("Supprimer", role: .destructive) { vm.wolStore.delete(device) }
+                Button("Annuler", role: .cancel) {}
             }
         }
         .padding(.horizontal, DashboardTheme.contentPadding)
@@ -537,7 +542,7 @@ struct WoLDeviceRow: View {
 
 #Preview {
     let ns = NetworkService()
-    let ws = WoLStore()
+    let ws = WoLStore(storage: .ephemeral())
     LANScannerView(networkService: ns, wolStore: ws)
         .environmentObject(ns)
         .environmentObject(ws)

@@ -183,6 +183,6 @@ struct HistoryRowView: View {
 
 #Preview {
     HistoryListView()
-        .environmentObject(HistoryStore())
+        .environmentObject(HistoryStore(storage: .ephemeral()))
         .frame(width: 600, height: 400)
 }

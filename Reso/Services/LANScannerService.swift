@@ -78,6 +78,7 @@ enum LANScannerService {
             var launched = 0
 
             for ip in ips {
+                if Task.isCancelled { break }
                 // Limiter la concurrence
                 if launched >= concurrency {
                     _ = await group.next()
@@ -97,35 +98,9 @@ enum LANScannerService {
 
     /// Ping un seul hôte. Retourne le temps de réponse en ms, ou nil si non joignable.
     static func pingSingle(ip: String) async -> Double? {
-        await withCheckedContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/sbin/ping")
-            process.arguments = ["-c", "1", "-t", "1", ip]
-
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = Pipe()
-
-            let startTime = CFAbsoluteTimeGetCurrent()
-
-            process.terminationHandler = { proc in
-                if proc.terminationStatus == 0 {
-                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                    let output = String(data: data, encoding: .utf8) ?? ""
-                    let elapsed = (CFAbsoluteTimeGetCurrent() - startTime) * 1000
-                    let ms = Self.parseRTT(from: output) ?? elapsed
-                    continuation.resume(returning: ms)
-                } else {
-                    continuation.resume(returning: nil)
-                }
-            }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(returning: nil)
-            }
-        }
+        guard let output = try? await ProcessRunner.run("/sbin/ping", ["-n", "-c", "1", "-t", "1", ip], timeout: 3),
+              output.succeeded else { return nil }
+        return parseRTT(from: output.stdout)
     }
 
     /// Extrait le RTT depuis la sortie ping : "time=1.234 ms"
@@ -142,29 +117,15 @@ enum LANScannerService {
 
     // MARK: - ARP Table
 
-    /// Lit la table ARP système, optionnellement filtrée par interface.
-    /// Retourne un tableau de (ip, mac, hostname optionnel).
-    static func readARPTable(interface: String? = nil) -> [(ip: String, mac: String, hostname: String?)] {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/arp")
-        process.arguments = ["-a"]
-
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = Pipe()
-
+    /// Lit la table ARP d'une interface. `-n` : pas de résolution de nom, qui bloquait plusieurs secondes.
+    static func readARPTable(interface: String? = nil) async -> [(ip: String, mac: String, hostname: String?)] {
         do {
-            try process.run()
-            process.waitUntilExit()
+            let output = try await ProcessRunner.run("/usr/sbin/arp", ["-an"], timeout: 5)
+            return parseARPOutput(output.stdout, filterInterface: interface)
         } catch {
             ResoLogger.scanner.error("Erreur lecture ARP : \(error.localizedDescription)")
             return []
         }
-
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let output = String(data: data, encoding: .utf8) else { return [] }
-
-        return parseARPOutput(output, filterInterface: interface)
     }
 
     /// Parse la sortie de `arp -a`.
@@ -199,7 +160,9 @@ enum LANScannerService {
 
             // Filtrer par interface si demandé
             if let iface = filterInterface {
-                guard trimmed.contains(" on \(iface)") else { continue }
+                // Comparer le nom entier : « en1 » est aussi le début de « en10 ».
+                let name = trimmed.range(of: " on ").map { trimmed[$0.upperBound...].prefix { $0 != " " } }
+                guard name.map(String.init) == iface else { continue }
             }
 
             results.append((ip: ip, mac: macCandidate, hostname: hostname))
@@ -240,7 +203,32 @@ enum LANScannerService {
     static func resolveServiceToIP(_ name: String) async -> String? {
         let hostname = serviceNameToLocalHostname(name) + ".local"
         guard !hostname.hasPrefix(".") else { return nil }
-        return resolveForward(hostname)
+        return await offCooperativePool { resolveForward(hostname) }
+    }
+
+    /// Nom publié par le DNS local pour une adresse, s'il existe.
+    static func reverseLookup(_ ip: String) async -> String? {
+        await offCooperativePool {
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            guard inet_pton(AF_INET, ip, &address.sin_addr) == 1 else { return nil }
+            var name = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            let status = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    getnameinfo($0, socklen_t(MemoryLayout<sockaddr_in>.size), &name, socklen_t(name.count), nil, 0, NI_NAMEREQD)
+                }
+            }
+            return status == 0 ? String(cString: name) : nil
+        }
+    }
+
+    /// `getaddrinfo` et `getnameinfo` peuvent bloquer plusieurs secondes :
+    /// ne pas immobiliser un thread de Swift Concurrency.
+    private static func offCooperativePool<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async { continuation.resume(returning: work()) }
+        }
     }
 
     /// Normalise un nom de service mDNS en hostname DNS valide.

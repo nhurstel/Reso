@@ -5,9 +5,10 @@ import AppKit
 struct ResoApp: App {
 
     @StateObject private var viewModel = MainViewModel()
-    @StateObject private var debugConsole = DebugConsoleService()
+    @StateObject private var debugConsole = DebugConsoleService.shared
+    @StateObject private var updater = UpdaterService()
     @AppStorage(AppSettings.appearanceModeKey) private var appearanceRaw: String = AppearanceMode.auto.rawValue
-    @State private var showSplash = !ResoApp.isRunningTests
+    @State private var showSplash = !AppEnvironment.isRunningTests
 
     /// @State (pas @AppStorage) pour éviter le hang XCTest :
     /// @AppStorage enregistre un observer KVO UserDefaults que SwiftUI
@@ -15,20 +16,10 @@ struct ResoApp: App {
     /// dans le contexte XCTest avant l'établissement de la connexion.
     @State private var menuBarEnabled: Bool
 
-    /// Détecte si l'app tourne dans un contexte de test unitaire
-    private static let isRunningTests: Bool = {
-        NSClassFromString("XCTestCase") != nil
-    }()
-
     init() {
-        // Pendant les tests : false pour ne pas créer de MenuBarExtra
-        if NSClassFromString("XCTestCase") != nil {
-            _menuBarEnabled = State(initialValue: false)
-            return
-        }
-        let stored = UserDefaults.standard.object(forKey: AppSettings.menuBarEnabledKey)
-        let initial = stored != nil ? UserDefaults.standard.bool(forKey: AppSettings.menuBarEnabledKey) : true
-        _menuBarEnabled = State(initialValue: initial)
+        // Pendant les tests : pas de MenuBarExtra
+        let enabled = !AppEnvironment.isRunningTests && AppSettings.isMenuBarEnabled()
+        _menuBarEnabled = State(initialValue: enabled)
     }
 
     private var colorScheme: ColorScheme? {
@@ -54,13 +45,13 @@ struct ResoApp: App {
                 .environmentObject(viewModel.profileVM.profileStore)
                 .environmentObject(viewModel.profileVM.historyStore)
                 .environmentObject(viewModel.autoSwitchService)
+                .environmentObject(viewModel.services.locationPermission)
                 .environmentObject(viewModel.wolStore)
                 .environmentObject(viewModel.monitoringService)
                 .environmentObject(debugConsole)
                 .preferredColorScheme(colorScheme)
-                .onAppear { ResoLogger.console = debugConsole }
                 .onChange(of: appearanceRaw) { _ in
-                    if !Self.isRunningTests { applyAppearance() }
+                    if !AppEnvironment.isRunningTests { applyAppearance() }
                 }
                 .onReceive(
                     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
@@ -68,9 +59,9 @@ struct ResoApp: App {
                 ) { _ in
                     // Sync le @State menuBarEnabled avec les changements
                     // écrits par SettingsView (@AppStorage) dans UserDefaults.
-                    if !Self.isRunningTests {
-                        menuBarEnabled = UserDefaults.standard.bool(forKey: AppSettings.menuBarEnabledKey)
-                    }
+                    guard !AppEnvironment.isRunningTests else { return }
+                    let enabled = AppSettings.isMenuBarEnabled()
+                    if menuBarEnabled != enabled { menuBarEnabled = enabled }
                 }
                 .overlay {
                     if showSplash {
@@ -83,7 +74,7 @@ struct ResoApp: App {
         .windowToolbarStyle(.unified)
         .defaultSize(width: 960, height: 640)
         .commands {
-            ResoCommands(viewModel: viewModel, debugConsole: debugConsole)
+            ResoCommands(viewModel: viewModel, debugConsole: debugConsole, updater: updater)
         }
 
         // Préférences (⌘,)
@@ -95,6 +86,7 @@ struct ResoApp: App {
                 .environmentObject(viewModel.networkService)
                 .environmentObject(viewModel.profileVM.profileStore)
                 .environmentObject(viewModel.autoSwitchService)
+                .environmentObject(viewModel.services.locationPermission)
                 .environmentObject(debugConsole)
                 .preferredColorScheme(colorScheme)
         }
@@ -158,8 +150,14 @@ struct ResoApp: App {
 struct ResoCommands: Commands {
     let viewModel: MainViewModel
     let debugConsole: DebugConsoleService
+    @ObservedObject var updater: UpdaterService
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Rechercher les mises à jour…") { updater.checkForUpdates() }
+                .disabled(!updater.canCheckForUpdates)
+        }
+
         CommandGroup(after: .newItem) {
             Button("Nouveau profil") {
                 viewModel.profileVM.addProfile()

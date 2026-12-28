@@ -6,7 +6,7 @@ import Foundation
 struct MonitoringSample: Identifiable {
     let id = UUID()
     let timestamp: Date
-    let bytesIn: UInt64
+    let bytesIn: UInt64           // cumul depuis le début de la session
     let bytesOut: UInt64
     let throughputIn: Double      // bytes/sec
     let throughputOut: Double     // bytes/sec
@@ -120,6 +120,13 @@ struct MonitoringStats {
         }
     }
 
+    /// Volume échangé sur la fenêtre ; 0 si le compteur a reculé.
+    private static func volume(_ samples: [MonitoringSample], _ bytes: KeyPath<MonitoringSample, UInt64>) -> UInt64 {
+        guard let first = samples.first?[keyPath: bytes], let last = samples.last?[keyPath: bytes],
+              last > first else { return 0 }
+        return last - first
+    }
+
     static func compute(from samples: [MonitoringSample]) -> MonitoringStats {
         let latencies = samples.compactMap(\.latency)
         let jitters = samples.compactMap(\.jitter)
@@ -133,8 +140,8 @@ struct MonitoringStats {
             avgThroughputOut: samples.isEmpty ? 0 : samples.map(\.throughputOut).reduce(0, +) / Double(samples.count),
             peakThroughputIn: samples.map(\.throughputIn).max() ?? 0,
             peakThroughputOut: samples.map(\.throughputOut).max() ?? 0,
-            totalBytesIn: samples.last.map { $0.bytesIn - (samples.first?.bytesIn ?? 0) } ?? 0,
-            totalBytesOut: samples.last.map { $0.bytesOut - (samples.first?.bytesOut ?? 0) } ?? 0,
+            totalBytesIn: volume(samples, \.bytesIn),
+            totalBytesOut: volume(samples, \.bytesOut),
             packetLoss: samples.isEmpty ? 0 : Double(samples.filter { $0.latency == nil }.count) / Double(samples.count),
             sampleCount: samples.count,
             duration: {

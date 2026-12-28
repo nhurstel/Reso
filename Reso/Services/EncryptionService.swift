@@ -11,9 +11,8 @@ import CryptoKit
 //   Bytes 18-N  : Ciphertext + GCM tag (16 bytes de tag en fin)
 //
 // v1 : pas d'AAD — rétro-compatibilité lecture seule
-// v2 : AAD = chemin du fichier (Data UTF-8), authentifié mais non stocké.
-//      Le ciphertext est lié à son emplacement : déplacer le fichier sans
-//      recalculer l'AAD provoque une erreur au déchiffrement.
+// v2 : AAD authentifié mais non stocké, fourni par l'appelant. Il lie le contenu à son
+//      rôle : nom logique du fichier (.resodb) ou chemin complet (anciens fichiers .json).
 
 enum EncryptionService {
 
@@ -32,7 +31,7 @@ enum EncryptionService {
     /// - Parameters:
     ///   - plaintext: Données à chiffrer.
     ///   - key: Clé AES-256 (32 bytes).
-    ///   - aad: Additional Authenticated Data optionnel (ex. : chemin du fichier encodé UTF-8).
+    ///   - aad: Additional Authenticated Data optionnel (ex. : nom logique du fichier).
     ///          Si fourni, la version v2 est écrite ; sinon v1.
     static func encrypt(_ plaintext: Data, key: Data, aad: Data? = nil) throws -> Data {
         guard key.count == 32 else {
@@ -120,7 +119,7 @@ enum EncryptionService {
             return try AES.GCM.open(sealedBox, using: symmetricKey)
         } else { // v2
             guard let aad else {
-                throw AppError.encryptionError("AAD requis pour déchiffrer un fichier v2 (chemin du fichier attendu)")
+                throw AppError.encryptionError("AAD requis pour déchiffrer un fichier v2")
             }
             return try AES.GCM.open(sealedBox, using: symmetricKey, authenticating: aad)
         }

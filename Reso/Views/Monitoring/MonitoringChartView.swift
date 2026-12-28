@@ -22,7 +22,7 @@ struct ThroughputChart: View {
                     y: .value("Entrant", sample.throughputIn),
                     series: .value("Direction", "IN")
                 )
-                .foregroundStyle(DashboardTheme.accent)
+                .foregroundStyle(DashboardTheme.accentText)
                 .interpolationMethod(.catmullRom)
                 .lineStyle(StrokeStyle(lineWidth: 2))
 
@@ -397,7 +397,7 @@ struct TimeWindowPicker: View {
             }
         }
         .pickerStyle(.segmented)
-        .frame(width: 140)
+        .fixedSize()
         .accessibilityLabel("Fenêtre temporelle de monitoring")
     }
 }

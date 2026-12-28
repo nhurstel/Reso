@@ -80,17 +80,7 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
 
     var isValid: Bool {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
-        guard !interfaceName.isEmpty else { return false }
-        if ipMode == .staticIP {
-            guard IPValidator.isValidIPv4(ipAddress),
-                  IPValidator.isValidIPv4(subnetMask),
-                  gateway.isEmpty || IPValidator.isValidIPv4(gateway) else { return false }
-        }
-        if ipv6Mode == .manual {
-            guard IPValidator.isValidIPv6(ipv6Address) else { return false }
-            guard let pl = Int(ipv6PrefixLength), pl >= 1, pl <= 128 else { return false }
-        }
-        return true
+        return !interfaceName.isEmpty && ProfileValidator.problems(in: self).isEmpty
     }
 
     var proxyDisplay: String {
@@ -158,7 +148,9 @@ extension NetworkProfile {
             interfaceName: interface.bsdName,
             interfaceDisplayName: interface.displayName
         )
-        if let ip = interface.ipv4Address, !ip.isEmpty {
+        // Interface en DHCP : figer son bail créerait un conflit d'adresse plus tard.
+        let isDHCP = interface.ipv4Method == .dhcp
+        if !isDHCP, let ip = interface.ipv4Address, !ip.isEmpty {
             profile.ipMode = .staticIP
             profile.ipAddress = ip
             profile.subnetMask = interface.subnetMask ?? "255.255.255.0"
@@ -166,7 +158,7 @@ extension NetworkProfile {
         } else {
             profile.ipMode = .dhcp
         }
-        profile.dnsServers = interface.dns
+        profile.dnsServers = isDHCP ? interface.configuredDNS : interface.dns
         return profile
     }
 }
@@ -224,5 +216,7 @@ struct ProxyConfig: Codable, Hashable {
     var hasHTTPS: Bool { !effectiveHTTPSHost.trimmingCharacters(in: .whitespaces).isEmpty }
     var hasSOCKS: Bool { !socksHost.trimmingCharacters(in: .whitespaces).isEmpty }
     var hasPAC: Bool { !pacURL.trimmingCharacters(in: .whitespaces).isEmpty }
-    var hasBypass: Bool { !bypassDomains.trimmingCharacters(in: .whitespaces).isEmpty }
+    var hasBypass: Bool { !bypassList.isEmpty }
+
+    var bypassList: [String] { bypassDomains.commaSeparated }
 }

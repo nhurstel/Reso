@@ -21,6 +21,65 @@ struct ProfileExportWrapper: Codable {
     }
 }
 
+// MARK: - ProfileImport
+
+/// Lecture d'un fichier reçu : il peut venir de n'importe qui.
+enum ProfileImport {
+
+    struct Rejected: Equatable {
+        let name: String
+        let reason: String
+    }
+
+    struct Preview {
+        let profiles: [NetworkProfile]
+        let rejected: [Rejected]
+
+        var summary: String {
+            var lines = profiles.map { "• \($0.name) — \($0.interfaceDisplayName), \($0.summary)\($0.proxy.isEnabled ? ", proxy" : "")" }
+            lines += rejected.map { "✕ \($0.name) ignoré : \($0.reason)" }
+            let shown = lines.prefix(12).joined(separator: "\n")
+            let more = lines.count > 12 ? "\n… et \(lines.count - 12) autre(s)" : ""
+            return shown + more + "\n\nAutoSwitch est désactivé sur les profils importés. Vérifiez-les avant de les appliquer."
+        }
+    }
+
+    /// Profils prêts à être ajoutés, et profils refusés avec la raison.
+    static func read(_ data: Data) throws -> Preview {
+        var profiles: [NetworkProfile] = []
+        var rejected: [Rejected] = []
+        for profile in try decode(data) {
+            if let problem = ProfileValidator.problems(in: profile).first {
+                rejected.append(Rejected(name: profile.name, reason: problem))
+            } else {
+                profiles.append(neutralized(profile))
+            }
+        }
+        return Preview(profiles: profiles, rejected: rejected)
+    }
+
+    /// Accepte le format d'export (avec métadonnées) ou un simple tableau de profils.
+    static func decode(_ data: Data) throws -> [NetworkProfile] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let wrapper = try? decoder.decode(ProfileExportWrapper.self, from: data) { return wrapper.profiles }
+        return try decoder.decode([NetworkProfile].self, from: data)
+    }
+
+    /// Nouvel identifiant, et rien qui puisse s'appliquer sans action de l'utilisateur.
+    static func neutralized(_ profile: NetworkProfile) -> NetworkProfile {
+        var copy = profile
+        copy.id = UUID()
+        copy.createdAt = Date()
+        copy.updatedAt = copy.createdAt
+        copy.isDefault = false
+        copy.isAutoSwitchEnabled = false
+        return copy
+    }
+}
+
+// MARK: - ProfileImportExport
+
 @MainActor
 enum ProfileImportExport {
 
@@ -30,12 +89,12 @@ enum ProfileImportExport {
 
     /// Exporte un ou plusieurs profils vers un fichier .resoprofile.
     /// - Parameter profiles: Les profils à exporter.
-    /// - Returns: `true` si l'export a réussi.
-    @discardableResult
-    static func exportProfiles(_ profiles: [NetworkProfile]) -> Bool {
+    /// - Returns: `false` si l'utilisateur a annulé.
+    static func exportProfiles(_ profiles: [NetworkProfile]) throws -> Bool {
         let panel = NSSavePanel()
         panel.title = "Exporter les profils"
         panel.nameFieldLabel = "Nom du fichier :"
+        panel.message = "Le fichier n'est pas chiffré : adresses, proxys et noms de réseaux Wi-Fi y seront lisibles."
         panel.canCreateDirectories = true
 
         // Nom par défaut basé sur le contenu
@@ -57,29 +116,18 @@ enum ProfileImportExport {
             return false
         }
 
-        do {
-            let wrapper = ProfileExportWrapper(profiles: profiles)
-
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            encoder.dateEncodingStrategy = .iso8601
-            let data = try encoder.encode(wrapper)
-            try data.write(to: url, options: .atomic)
-
-            ResoLogger.profiles.info("Export : \(profiles.count) profil(s) → \(url.lastPathComponent)")
-            return true
-        } catch {
-            ResoLogger.profiles.error("Export échoué : \(error.localizedDescription)")
-            return false
-        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(ProfileExportWrapper(profiles: profiles)).write(to: url, options: .atomic)
+        ResoLogger.profiles.info("Export : \(profiles.count) profil(s) → \(url.lastPathComponent)")
+        return true
     }
 
     // MARK: - Import
 
-    /// Importe des profils depuis un fichier .resoprofile ou .json.
-    /// Les profils importés reçoivent de nouveaux UUIDs pour éviter les conflits.
-    /// - Returns: Les profils importés, ou nil si l'utilisateur a annulé.
-    static func importProfiles() -> [NetworkProfile]? {
+    /// Contenu du fichier choisi, ou nil si l'utilisateur a annulé.
+    static func chooseFile() throws -> Data? {
         let panel = NSOpenPanel()
         panel.title = "Importer des profils"
         panel.message = "Sélectionnez un fichier .resoprofile ou .json"
@@ -97,37 +145,6 @@ enum ProfileImportExport {
             return nil
         }
 
-        do {
-            let data = try Data(contentsOf: url)
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-
-            var profiles: [NetworkProfile]
-
-            // Essayer d'abord le format wrapper (avec métadonnées)
-            if let wrapper = try? decoder.decode(ProfileExportWrapper.self, from: data) {
-                profiles = wrapper.profiles
-                ResoLogger.profiles.info("Import wrapper v\(wrapper.version) : \(profiles.count) profil(s) depuis \(url.lastPathComponent)")
-            } else {
-                // Fallback sur un tableau brut de profils
-                profiles = try decoder.decode([NetworkProfile].self, from: data)
-                ResoLogger.profiles.info("Import brut : \(profiles.count) profil(s) depuis \(url.lastPathComponent)")
-            }
-
-            // Assigner de nouveaux UUIDs pour éviter les conflits
-            let now = Date()
-            profiles = profiles.map { original in
-                var p = original
-                p.id = UUID()
-                p.createdAt = now
-                p.updatedAt = now
-                return p
-            }
-
-            return profiles
-        } catch {
-            ResoLogger.profiles.error("Import échoué : \(error.localizedDescription)")
-            return nil
-        }
+        return try Data(contentsOf: url)
     }
 }

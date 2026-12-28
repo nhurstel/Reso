@@ -183,4 +183,63 @@ BUILD SUCCEEDED.
   - Widget target : deploymentTarget macOS 14.0 déjà correct ✓
   - Aucun code spécifique arm64/x86_64 → Universal Binary natif ✓
   - Tests macOS 13/14/15 sur hardware réel : à valider manuellement
-- **Étapes manuelles Phase 1** : generate_keys, créer repo GitHub, remplacer `YOUR_GITHUB_USERNAME` et `REPLACE_WITH_GENERATED_KEY` dans project.yml et ResoApp.swift
+- ~~**Étapes manuelles Phase 1**~~ ✅ (2026-03-28) — repo GitHub, clé EdDSA, GitHub Pages, release v1.0
+
+---
+
+## Revue critique du 2026-12-28 — correctifs (points 1 à 5)
+
+Demande : résoudre tous les points de la revue. Règle : aucun point coché sans preuve d'exécution.
+
+### Lot 0 — Sécuriser les tests
+- [x] Les tests n'utilisent plus le vrai dossier de profils ni le vrai trousseau — banc isolé, `StorageLocation.ephemeral()`, `AppEnvironmentTests`
+
+### Lot 1 — Perte de données et crash
+- [x] `EncryptedFileStore` : écritures ordonnées, écriture bloquée après un échec de lecture, sauvegarde, identifiant stable — `EncryptedStoreTests`
+- [x] Erreurs de stockage visibles dans l'app — `StorageIssueBanner`, logique testée par `EncryptedStoreTests`
+- [x] Trousseau : ne créer une clé que si elle est réellement absente — `EncryptionTests`
+- [x] Formulaire : partir du profil original, DNS multiples IPv4/IPv6, priorité AutoSwitch — `ProfileFormViewModelTests`
+- [x] Formulaire conservé pendant les rafraîchissements (`@StateObject`) — par lecture du code, pas de test automatique
+- [x] Monitoring : débordement des compteurs 32 bits, interface disparue — `ThroughputMeterTests`, `MonitoringCollectionTests`
+
+### Lot 2 — Fonctions annoncées
+- [x] Accès rapide : détection, désinstallation réelle, mise à jour de la règle — `QuickAccessTests` (désinstallation réelle non jouée)
+- [x] Application : DNS, PAC et bypass remis à zéro — `NetworkCommandPlannerTests`
+- [x] Passerelle et DNS lus par service réseau — `NetworkStateTests`
+- [x] AutoSwitch : autorisation de localisation, état initial, boucle de déconnexion — `WiFiTransitionTests`, `AutoSwitchBehaviorTests`, avis affiché (rendu contrôlé), entitlement présent en Release
+- [x] Widget : sandbox et partage de données — `WidgetPublisherTests`, entitlements vérifiés en Release, lecture du domaine partagé prouvée par un programme sandboxé
+- [x] Sparkle : démarrage, numéro de build, appcast, script de release — framework embarqué, `release.sh` joué avec de faux outils (cas normal + 4 refus)
+
+### Lot 3 — Sécurité
+- [x] Règle sudoers écrite et validée entièrement en root — `QuickAccessTests` + `visudo -cf`
+- [x] Portée réduite : proxys exclus par défaut — `QuickAccessTests`
+- [x] Import filtré et confirmé — `ProfileImportTests`
+- [x] ResoHelper supprimé — plus aucune référence hors `tasks/`
+- [x] `get-task-allow` retiré en Release — `codesign -d --entitlements` sur le produit
+
+### Lot 4 — Autres bugs
+- [x] Plan validé avant exécution, une seule invite, retour arrière — `NetworkSetupExecutorTests`, `NetworkApplierTests`
+- [x] Proxy authentifié désactivé — `NetworkCommandPlannerTests`
+- [x] Timeout réel (`ProcessRunner`) — `ProcessRunnerTests`
+- [x] Validation du formulaire — `ProfileFormViewModelTests`
+- [x] Traceroute, scanner LAN, test de débit, ports — `DiagnosticParsingTests`
+- [x] Applications sérialisées — `NetworkApplierTests+Apply`
+- [x] Sélection par identifiant, profil actif DHCP — `ProfileSelectionTests`, `ActiveProfileTests`
+- [x] Icône de barre de menus — `AppEnvironmentTests`
+
+### Lot 5 — Qualité
+- [x] Un seul `ProcessRunner`, code mort supprimé — `Process()` n’apparaît que dans `ProcessRunner.swift`
+- [x] Tests — 407 dans Xcode, 0 échec ; 10 bugs réintroduits un par un, tous détectés. CI écrite, voir ci-dessous
+- [x] Contrastes, clavier, mouvement réduit — `ContrastTests`, aucun `onTapGesture` restant
+- [x] Documentation — README et CLAUDE.md alignés sur le code
+- [x] Mise en page : bandeau d'accès rapide qui masquait les boutons, en-têtes du scanner et du monitoring coupés — 22 captures (clair et sombre)
+
+### Reste à vérifier en conditions réelles
+- [ ] Appliquer un profil statique puis DHCP sur une vraie interface, avec l'invite administrateur
+- [x] Installer la version Release dans /Applications — build 2, signature valide, 4 lancements sans erreur ni plantage
+- [x] Mettre à jour l'accès rapide — règle v2 en place le 2026-12-28 à 16:28 (`sudo -n -l` : aucune activation de proxy)
+- [ ] Désactiver l'accès rapide depuis Préférences → Privilèges
+- [ ] AutoSwitch après avoir accordé la localisation
+- [ ] Widget ajouté au bureau — macOS le reconnaît désormais (`pluginkit`), affichage à contrôler
+- [ ] Mise à jour Sparkle entre deux versions publiées
+- [ ] Premier passage de la CI sur GitHub

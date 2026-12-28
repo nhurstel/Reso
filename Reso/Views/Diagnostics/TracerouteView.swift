@@ -13,7 +13,7 @@ struct TracerouteView: View {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle")
                     .font(.caption)
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                 Text("Trace le chemin réseau vers un hôte en identifiant chaque routeur intermédiaire et sa latence.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)

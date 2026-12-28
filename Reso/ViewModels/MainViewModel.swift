@@ -39,7 +39,7 @@ enum SidebarItem: Hashable {
 }
 
 // MARK: - MainViewModel
-// Coordinateur léger : navigation et alertes.
+// Coordinateur léger : navigation et sélection.
 // Les services sont possédés par ServiceContainer (injecté).
 
 @MainActor
@@ -48,9 +48,12 @@ final class MainViewModel: ObservableObject {
     // MARK: - Navigation
 
     @Published var selectedSidebarItem: SidebarItem = .interfaces
-    @Published var selectedInterface: NetworkInterface?
-    @Published var showAlert: Bool = false
-    @Published var alertMessage: String = ""
+    @Published private var selectedInterfaceName: String?
+    /// Toujours relue dans NetworkService : une copie garderait l'ancienne adresse.
+    var selectedInterface: NetworkInterface? {
+        get { selectedInterfaceName.flatMap { services.networkService.interface(named: $0) } }
+        set { selectedInterfaceName = newValue?.bsdName }
+    }
 
     // MARK: - Sub-ViewModels
 
@@ -81,13 +84,7 @@ final class MainViewModel: ObservableObject {
             networkService: sc.networkService
         )
 
-        self.privilegeVM = PrivilegeViewModel(applier: sc.networkApplier)
-    }
-
-    // MARK: - Alerts
-
-    func showAlert(_ message: String) {
-        alertMessage = message
-        showAlert = true
+        self.privilegeVM = PrivilegeViewModel(
+            quickAccess: AppEnvironment.isRunningTests ? .fixed(.notInstalled) : .live)
     }
 }

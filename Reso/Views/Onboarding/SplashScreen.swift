@@ -60,34 +60,35 @@ struct SplashScreen: View {
 
     // MARK: - Séquence d'animation
 
+    /// Une seconde environ : l'écran masque l'app, il ne doit pas faire attendre.
     private func runSequence() {
         let fast = reduceMotion
 
         // Cercles
-        after(fast ? 0.05 : 0.15) {
+        after(fast ? 0 : 0.05) {
             withAnimation(fast ? .easeOut(duration: 0.15) : .spring(response: 0.6, dampingFraction: 0.68)) {
                 circlesReady = true
             }
         }
         // Texte
-        after(fast ? 0.2 : 0.55) {
+        after(fast ? 0.05 : 0.2) {
             withAnimation(fast ? .easeOut(duration: 0.15) : .easeOut(duration: 0.45)) {
                 textReady = true
             }
         }
         // Crédits
-        after(fast ? 0.35 : 0.85) {
+        after(fast ? 0.1 : 0.35) {
             withAnimation(fast ? .easeOut(duration: 0.15) : .easeOut(duration: 0.4)) {
                 creditsReady = true
             }
         }
         // Départ
-        after(fast ? 1.0 : 2.4) {
+        after(fast ? 0.6 : 0.95) {
             withAnimation(fast ? .easeOut(duration: 0.2) : .easeInOut(duration: 0.35)) {
                 dismissing = true
             }
         }
-        after(fast ? 1.2 : 2.75) {
+        after(fast ? 0.8 : 1.2) {
             onDismiss()
         }
     }

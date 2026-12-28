@@ -1,5 +1,5 @@
+import AppKit
 import Combine
-import Foundation
 
 // MARK: - ServiceContainer
 // Conteneur de dépendances : crée et possède tous les services.
@@ -19,13 +19,20 @@ final class ServiceContainer: ObservableObject {
     let wolStore: WoLStore
     let monitoringService: MonitoringService
 
-    // MARK: - Combine
+    let locationPermission = LocationPermissionService()
 
+    // MARK: - Private
+
+    /// Nil pendant les tests : le widget réel ne doit pas afficher leurs données.
+    private var widgetPublisher: WidgetPublisher?
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Init
 
+    /// - Parameter storage: dossier de production, ou temporaire pendant les tests
+    ///   (l'app hôte des tests ne doit jamais ouvrir les vrais profils).
     init(
+        storage: StorageLocation = AppEnvironment.isRunningTests ? .ephemeral() : .production,
         networkService: NetworkService? = nil,
         profileStore: ProfileStore? = nil,
         historyStore: HistoryStore? = nil,
@@ -34,23 +41,34 @@ final class ServiceContainer: ObservableObject {
         monitoringService: MonitoringService? = nil
     ) {
         let ns = networkService ?? NetworkService()
-        let ps = profileStore ?? ProfileStore()
-        let hs = historyStore ?? HistoryStore()
-        let na = networkApplier ?? NetworkApplier()
+        let ps = profileStore ?? ProfileStore(storage: storage)
+        let hs = historyStore ?? HistoryStore(storage: storage)
+        let na = networkApplier ?? (AppEnvironment.isRunningTests ? .preview() : .live())
 
         self.networkService = ns
         self.profileStore = ps
         self.historyStore = hs
         self.networkApplier = na
-        self.wolStore = wolStore ?? WoLStore()
-        self.monitoringService = monitoringService ?? MonitoringService()
+        self.wolStore = wolStore ?? WoLStore(storage: storage)
+        let ms = monitoringService ?? MonitoringService()
+        self.monitoringService = ms
         self.autoSwitchService = AutoSwitchService(networkService: ns, profileStore: ps)
 
-        // Invalide le cache des noms de service réseau à chaque refresh d'interfaces
-        ns.$interfaces
-            .dropFirst()
-            .sink { [weak na] _ in na?.invalidateServiceNameCache() }
-            .store(in: &self.cancellables)
+        if !AppEnvironment.isRunningTests {
+            widgetPublisher = WidgetPublisher(networkService: ns, profileStore: ps, monitoringService: ms)
+        }
+        locationPermission.onAuthorized = { [weak ns] in ns?.refresh() }
+
+        // Les écritures sont asynchrones : attendre la dernière avant de quitter.
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.profileStore.flush()
+                    self?.historyStore.flush()
+                    self?.wolStore.flush()
+                }
+            }
+            .store(in: &cancellables)
 
         // Configuration différée pour éviter "Publishing changes from within view updates"
         Task { @MainActor [weak self] in

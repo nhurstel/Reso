@@ -1,5 +1,4 @@
 import Foundation
-import Combine
 
 // MARK: - ProfileFormViewModel
 
@@ -17,8 +16,8 @@ final class ProfileFormViewModel: ObservableObject {
     @Published var ipAddress: String = ""
     @Published var subnetMask: String = "255.255.255.0"
     @Published var gateway: String = ""
-    @Published var dns1: String = ""
-    @Published var dns2: String = ""
+    /// Un champ par serveur, IPv4 ou IPv6 ; les champs vides sont ignorés.
+    @Published var dnsServers: [String] = ["", ""]
     @Published var searchDomains: String = ""
     @Published var ipv6Mode: NetworkProfile.IPv6Mode = .automatic
     @Published var ipv6Address: String = ""
@@ -41,61 +40,103 @@ final class ProfileFormViewModel: ObservableObject {
     // AutoSwitch
     @Published var isAutoSwitchEnabled: Bool = false
     @Published var autoSwitchSSIDsText: String = ""
+    /// 0 = prioritaire, 100 = en dernier.
+    @Published var autoSwitchPriority: Int = 50
 
-    // MARK: - Validation state
-    @Published var ipError: String?
-    @Published var maskError: String?
-    @Published var gatewayError: String?
-    @Published var dns1Error: String?
-    @Published var ipv6Error: String?
-    @Published var ipv6PrefixError: String?
-    @Published var proxyHTTPPortError: String?
-    @Published var proxyHTTPSPortError: String?
-    @Published var proxySOCKSPortError: String?
-
-    private var cancellables = Set<AnyCancellable>()
-    let existingId: UUID?
+    /// Profil modifié : point de départ de `buildProfile()`, pour ne rien perdre
+    /// de ce que le formulaire n'affiche pas (favori, défaut, date de création…).
+    private let original: NetworkProfile?
+    var existingId: UUID? { original?.id }
 
     // MARK: - Init
 
     init(editing profile: NetworkProfile? = nil) {
-        self.existingId = profile?.id
-        if let p = profile {
-            populate(from: p)
-        }
-        setupValidation()
+        original = profile
+        if let profile { populate(from: profile) }
+    }
+
+    // MARK: - Validation
+    // Calculée à chaque lecture : pas de délai pendant lequel une valeur fausse passerait.
+
+    /// Ce qui empêche d'enregistrer. Mêmes règles que l'application du profil.
+    var problems: [String] {
+        var problems: [String] = []
+        if name.trimmed.isEmpty { problems.append("Nom requis") }
+        if selectedInterfaceName.isEmpty { problems.append("Interface requise") }
+        return problems + ProfileValidator.problems(in: buildProfile())
+    }
+
+    var isValid: Bool { problems.isEmpty }
+
+    // Erreurs sous les champs : seulement après une saisie, un champ vide n'est pas « faux ».
+
+    var ipError: String? {
+        error("Adresse IP invalide", ipAddress, when: ipMode == .staticIP, IPValidator.isValidIPv4)
+    }
+    var maskError: String? {
+        error("Masque invalide", subnetMask, when: ipMode == .staticIP, IPValidator.isValidSubnetMask)
+    }
+    var gatewayError: String? {
+        error("Passerelle invalide", gateway, when: ipMode == .staticIP, IPValidator.isValidIPv4)
+    }
+    func dnsError(at index: Int) -> String? {
+        guard dnsServers.indices.contains(index) else { return nil }
+        return error("Adresse IPv4 ou IPv6 attendue", dnsServers[index], IPValidator.isValidIP)
+    }
+    var ipv6Error: String? {
+        error("Adresse IPv6 invalide", ipv6Address, when: ipv6Mode == .manual, IPValidator.isValidIPv6)
+    }
+    var ipv6PrefixError: String? {
+        error("Préfixe invalide (1-128)", ipv6PrefixLength, when: ipv6Mode == .manual, IPValidator.isValidPrefixLength)
+    }
+    var proxyHTTPPortError: String? {
+        error(Self.portMessage, proxyHTTPPort, when: proxyEnabled, IPValidator.isValidPort)
+    }
+    var proxyHTTPSPortError: String? {
+        error(Self.portMessage, proxyHTTPSPort, when: proxyEnabled && !proxyHTTPSReusesHTTP, IPValidator.isValidPort)
+    }
+    var proxySOCKSPortError: String? {
+        error(Self.portMessage, proxySOCKSPort, when: proxyEnabled, IPValidator.isValidPort)
+    }
+
+    private static let portMessage = "Port invalide (1-65535)"
+
+    private func error(
+        _ message: String, _ value: String, when applies: Bool = true, _ isValid: (String) -> Bool
+    ) -> String? {
+        let value = value.trimmed
+        return !applies || value.isEmpty || isValid(value) ? nil : message
+    }
+
+    // MARK: - Serveurs DNS
+
+    var dns1: String {
+        get { dnsServers.first ?? "" }
+        set { setDNS(newValue, at: 0) }
+    }
+    var dns2: String {
+        get { dnsServers.count > 1 ? dnsServers[1] : "" }
+        set { setDNS(newValue, at: 1) }
+    }
+
+    func setDNS(_ value: String, at index: Int) {
+        while dnsServers.count <= index { dnsServers.append("") }
+        dnsServers[index] = value
+    }
+
+    func addDNSServer() { dnsServers.append("") }
+
+    func removeDNSServer(at index: Int) {
+        guard dnsServers.indices.contains(index) else { return }
+        dnsServers.remove(at: index)
+    }
+
+    /// Toujours au moins deux champs visibles.
+    private func showDNS(_ servers: [String]) {
+        dnsServers = servers + Array(repeating: "", count: max(0, 2 - servers.count))
     }
 
     // MARK: - Computed
-
-    // ARC-M10: isValid est synchronisé avec NetworkProfile.isValid.
-    // Contraintes communes (NetworkProfile.isValid lignes 82-93) :
-    //   1. name non vide — vérifié ici via ipError/etc. et guard name
-    //   2. interfaceName non vide — vérifié ici via selectedInterfaceName
-    //   3. staticIP → IPv4 valide pour ipAddress, subnetMask, gateway (gateway peut être vide)
-    //      → le ViewModel délègue à IPValidator via les erreurs réactives Combine
-    //   4. ipv6 manual → IPv6 valide + prefixLength 1-128
-    //      → idem via ipv6Error / ipv6PrefixError
-    // Contraintes supplémentaires propres au formulaire (absentes de NetworkProfile.isValid) :
-    //   5. Si proxy activé avec un host HTTP/HTTPS/SOCKS, le port doit être renseigné et valide.
-    //      NetworkProfile ne valide pas le proxy car un profil persisté peut avoir un proxy
-    //      partiellement configuré (ex: hôte sans port après migration de données).
-    var isValid: Bool {
-        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
-        guard !selectedInterfaceName.isEmpty else { return false }
-        if ipMode == .staticIP {
-            guard ipError == nil, maskError == nil, gatewayError == nil else { return false }
-        }
-        if ipv6Mode == .manual {
-            guard ipv6Error == nil, ipv6PrefixError == nil else { return false }
-        }
-        if proxyEnabled {
-            if !proxyHTTPHost.isEmpty && (proxyHTTPPort.isEmpty || proxyHTTPPortError != nil) { return false }
-            if !proxyHTTPSReusesHTTP && !proxyHTTPSHost.isEmpty && (proxyHTTPSPort.isEmpty || proxyHTTPSPortError != nil) { return false }
-            if !proxySOCKSHost.isEmpty && (proxySOCKSPort.isEmpty || proxySOCKSPortError != nil) { return false }
-        }
-        return true
-    }
 
     var hasInterface: Bool { !selectedInterfaceName.isEmpty }
 
@@ -108,47 +149,40 @@ final class ProfileFormViewModel: ObservableObject {
     // MARK: - Build profile
 
     func buildProfile() -> NetworkProfile {
-        var p = NetworkProfile(
-            name: name.trimmingCharacters(in: .whitespaces),
-            interfaceName: selectedInterfaceName,
-            interfaceDisplayName: selectedInterfaceDisplayName
-        )
-        if let id = existingId { p.id = id }
+        var p = original ?? NetworkProfile(name: "", interfaceName: "", interfaceDisplayName: "")
+        p.name = name.trimmed
+        p.interfaceName = selectedInterfaceName
+        p.interfaceDisplayName = selectedInterfaceDisplayName
         p.icon = icon
         p.color = color
         p.groupName = groupName
         p.notes = notes
         p.ipMode = ipMode
-        p.ipAddress = ipAddress
-        p.subnetMask = subnetMask
-        p.gateway = gateway
-        p.dnsServers = buildDNSList()
-        p.searchDomains = searchDomains
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
+        p.ipAddress = ipAddress.trimmed
+        p.subnetMask = subnetMask.trimmed
+        p.gateway = gateway.trimmed
+        p.dnsServers = dnsServers.map(\.trimmed).filter { !$0.isEmpty }
+        p.searchDomains = searchDomains.commaSeparated
         p.ipv6Mode = ipv6Mode
-        p.ipv6Address = ipv6Address
-        p.ipv6PrefixLength = ipv6PrefixLength
+        p.ipv6Address = ipv6Address.trimmed
+        p.ipv6PrefixLength = ipv6PrefixLength.trimmed
 
         p.proxy = ProxyConfig(
             isEnabled: proxyEnabled,
-            httpHost: proxyHTTPHost.trimmingCharacters(in: .whitespaces),
-            httpPort: proxyHTTPPort.trimmingCharacters(in: .whitespaces),
-            httpsHost: proxyHTTPSHost.trimmingCharacters(in: .whitespaces),
-            httpsPort: proxyHTTPSPort.trimmingCharacters(in: .whitespaces),
+            httpHost: proxyHTTPHost.trimmed,
+            httpPort: proxyHTTPPort.trimmed,
+            httpsHost: proxyHTTPSHost.trimmed,
+            httpsPort: proxyHTTPSPort.trimmed,
             httpsReusesHTTP: proxyHTTPSReusesHTTP,
-            socksHost: proxySOCKSHost.trimmingCharacters(in: .whitespaces),
-            socksPort: proxySOCKSPort.trimmingCharacters(in: .whitespaces),
-            pacURL: proxyPACURL.trimmingCharacters(in: .whitespaces),
-            bypassDomains: proxyBypassDomains.trimmingCharacters(in: .whitespaces)
+            socksHost: proxySOCKSHost.trimmed,
+            socksPort: proxySOCKSPort.trimmed,
+            pacURL: proxyPACURL.trimmed,
+            bypassDomains: proxyBypassDomains.trimmed
         )
 
         p.isAutoSwitchEnabled = isAutoSwitchEnabled
-        p.autoSwitchSSIDs = autoSwitchSSIDsText
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
+        p.autoSwitchSSIDs = autoSwitchSSIDsText.commaSeparated
+        p.autoSwitchPriority = autoSwitchPriority
         p.updatedAt = Date()
         return p
     }
@@ -156,26 +190,24 @@ final class ProfileFormViewModel: ObservableObject {
     func populate(from interface: NetworkInterface) {
         selectedInterfaceName = interface.bsdName
         selectedInterfaceDisplayName = interface.displayName
-        if let ip = interface.ipv4Address, !ip.isEmpty {
+        // Interface en DHCP : recopier son bail en ferait une adresse fixe.
+        let isDHCP = interface.ipv4Method == .dhcp
+        if isDHCP {
+            ipMode = .dhcp
+        } else if let ip = interface.ipv4Address, !ip.isEmpty {
             ipMode = .staticIP
             ipAddress = ip
             subnetMask = interface.subnetMask ?? "255.255.255.0"
             gateway = interface.gateway ?? ""
         }
-        if !interface.dns.isEmpty {
-            dns1 = interface.dns[0]
-            dns2 = interface.dns.count > 1 ? interface.dns[1] : ""
-        }
+        let servers = isDHCP ? interface.configuredDNS : interface.dns
+        if !servers.isEmpty { showDNS(servers) }
     }
 
-    func applyDNSPreset(_ preset: DNSPreset) {
-        dns1 = preset.servers.first ?? ""
-        dns2 = preset.servers.count > 1 ? preset.servers[1] : ""
-    }
+    func applyDNSPreset(_ preset: DNSPreset) { showDNS(preset.servers) }
 
     func applyMaskFromCIDR(_ cidr: Int) {
-        let mask = cidrToMask(cidr)
-        subnetMask = mask
+        subnetMask = Self.cidrToMask(cidr)
     }
 
     // MARK: - Private
@@ -190,8 +222,7 @@ final class ProfileFormViewModel: ObservableObject {
         ipAddress = p.ipAddress
         subnetMask = p.subnetMask
         gateway = p.gateway
-        dns1 = p.dnsServers.first ?? ""
-        dns2 = p.dnsServers.count > 1 ? p.dnsServers[1] : ""
+        showDNS(p.dnsServers)
         searchDomains = p.searchDomains.joined(separator: ", ")
         ipv6Mode = p.ipv6Mode
         ipv6Address = p.ipv6Address
@@ -212,109 +243,10 @@ final class ProfileFormViewModel: ObservableObject {
 
         isAutoSwitchEnabled = p.isAutoSwitchEnabled
         autoSwitchSSIDsText = p.autoSwitchSSIDs.joined(separator: ", ")
+        autoSwitchPriority = p.autoSwitchPriority
     }
 
-    private func buildDNSList() -> [String] {
-        [dns1, dns2]
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && IPValidator.isValidIPv4($0) }
-    }
-
-    private func setupValidation() {
-        $ipAddress
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, self.ipMode == .staticIP, !value.isEmpty else {
-                    self?.ipError = nil; return
-                }
-                self.ipError = IPValidator.isValidIPv4(value) ? nil : "Adresse IP invalide"
-            }
-            .store(in: &cancellables)
-
-        $subnetMask
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, self.ipMode == .staticIP, !value.isEmpty else {
-                    self?.maskError = nil; return
-                }
-                self.maskError = IPValidator.isValidIPv4(value) ? nil : "Masque invalide"
-            }
-            .store(in: &cancellables)
-
-        $gateway
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, !value.isEmpty else { self?.gatewayError = nil; return }
-                self.gatewayError = IPValidator.isValidIPv4(value) ? nil : "Passerelle invalide"
-            }
-            .store(in: &cancellables)
-
-        $dns1
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, !value.isEmpty else { self?.dns1Error = nil; return }
-                self.dns1Error = IPValidator.isValidIPv4(value) ? nil : "DNS invalide"
-            }
-            .store(in: &cancellables)
-
-        // IPv6
-        $ipv6Address
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, self.ipv6Mode == .manual, !value.isEmpty else {
-                    self?.ipv6Error = nil; return
-                }
-                self.ipv6Error = IPValidator.isValidIPv6(value) ? nil : "Adresse IPv6 invalide"
-            }
-            .store(in: &cancellables)
-
-        $ipv6PrefixLength
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, self.ipv6Mode == .manual, !value.isEmpty else {
-                    self?.ipv6PrefixError = nil; return
-                }
-                if let n = Int(value), n >= 1, n <= 128 {
-                    self.ipv6PrefixError = nil
-                } else {
-                    self.ipv6PrefixError = "Préfixe invalide (1-128)"
-                }
-            }
-            .store(in: &cancellables)
-
-        // Proxy ports
-        $proxyHTTPPort
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, self.proxyEnabled, !value.isEmpty else {
-                    self?.proxyHTTPPortError = nil; return
-                }
-                self.proxyHTTPPortError = IPValidator.isValidPort(value) ? nil : "Port invalide (1-65535)"
-            }
-            .store(in: &cancellables)
-
-        $proxyHTTPSPort
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, self.proxyEnabled, !self.proxyHTTPSReusesHTTP, !value.isEmpty else {
-                    self?.proxyHTTPSPortError = nil; return
-                }
-                self.proxyHTTPSPortError = IPValidator.isValidPort(value) ? nil : "Port invalide (1-65535)"
-            }
-            .store(in: &cancellables)
-
-        $proxySOCKSPort
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] value in
-                guard let self, self.proxyEnabled, !value.isEmpty else {
-                    self?.proxySOCKSPortError = nil; return
-                }
-                self.proxySOCKSPortError = IPValidator.isValidPort(value) ? nil : "Port invalide (1-65535)"
-            }
-            .store(in: &cancellables)
-    }
-
-    private func cidrToMask(_ prefix: Int) -> String {
+    nonisolated static func cidrToMask(_ prefix: Int) -> String {
         let bits = prefix >= 32 ? UInt32.max : prefix > 0 ? ~(UInt32.max >> prefix) : 0
         return [bits >> 24, (bits >> 16) & 0xFF, (bits >> 8) & 0xFF, bits & 0xFF]
             .map { "\($0)" }.joined(separator: ".")

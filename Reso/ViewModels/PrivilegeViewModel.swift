@@ -1,85 +1,68 @@
 import Foundation
 
 // MARK: - PrivilegeViewModel
-// Gère la configuration des privilèges admin : sudoers, mode d'exécution.
+// État et installation de l'accès rapide, partagé par la bannière, l'accueil et les Préférences.
 
 @MainActor
 final class PrivilegeViewModel: ObservableObject {
 
-    // MARK: - Published state
+    @Published private(set) var status: QuickAccessStatus = .notInstalled
+    @Published private(set) var isWorking = false
+    @Published private(set) var errorMessage: String?
+    @Published private var isBannerDismissed: Bool
+    /// Évite d'afficher la bannière avant de connaître l'état réel.
+    @Published private var isLoaded = false
 
-    @Published var isSudoersConfigured: Bool = false
-    @Published var showSudoersSetupBanner: Bool = false
-    @Published var isSettingUpSudoers: Bool = false
+    private let quickAccess: QuickAccess
+    private let defaults: UserDefaults
 
-    // MARK: - Dependencies
-
-    private let applier: NetworkApplier
-
-    // MARK: - Computed
-
-    var needsPrivilegeSetup: Bool {
-        !isSudoersConfigured
+    init(quickAccess: QuickAccess, defaults: UserDefaults = .standard) {
+        self.quickAccess = quickAccess
+        self.defaults = defaults
+        isBannerDismissed = defaults.bool(forKey: AppSettings.quickAccessBannerDismissedKey)
     }
 
-    var privilegeMode: ExecutionMode {
-        applier.currentMode
-    }
-
-    // MARK: - Init
-
-    init(applier: NetworkApplier) {
-        self.applier = applier
-        checkPrivilegeStatus()
-    }
-
-    // MARK: - Actions
-
-    func setupSudoers(onSuccess: ((String) -> Void)? = nil, onError: ((String) -> Void)? = nil) {
-        guard !isSettingUpSudoers else { return }
-        isSettingUpSudoers = true
-
-        Task {
-            do {
-                try await SudoersManager.install()
-                isSudoersConfigured = true
-                showSudoersSetupBanner = false
-                applier.invalidateSudoCache()
-                ResoLogger.log(ResoLogger.privilege, category: "privilege", level: .info, "Sudoers configuré avec succès")
-                onSuccess?("Configuration terminée — plus de prompt admin !")
-            } catch AppError.privilegeRequired {
-                // Utilisateur a annulé
-            } catch {
-                onError?(error.localizedDescription)
-            }
-            isSettingUpSudoers = false
+    /// Proposée une fois, facultative. Une règle périmée est toujours signalée.
+    var showsBanner: Bool {
+        guard isLoaded else { return false }
+        switch status {
+        case .active:       return false
+        case .outdated:     return true
+        case .notInstalled: return !isBannerDismissed
         }
     }
 
-    func removeSudoers(onSuccess: (() -> Void)? = nil, onError: ((String) -> Void)? = nil) {
-        Task {
-            do {
-                try await SudoersManager.uninstall()
-                isSudoersConfigured = false
-                applier.invalidateSudoCache()
-                ResoLogger.log(ResoLogger.privilege, category: "privilege", level: .info, "Sudoers supprimé")
-                onSuccess?()
-            } catch {
-                onError?(error.localizedDescription)
-            }
-        }
+    func refresh() async {
+        status = await quickAccess.status()
+        isLoaded = true
     }
 
-    func dismissSudoersSetup() {
-        showSudoersSetupBanner = false
+    func install(includesProxy: Bool) async {
+        await perform { try await self.quickAccess.install(includesProxy) }
     }
 
-    // MARK: - Private
+    func uninstall() async {
+        await perform { try await self.quickAccess.uninstall() }
+    }
 
-    private func checkPrivilegeStatus() {
-        isSudoersConfigured = SudoersManager.isConfigured
-        if !isSudoersConfigured {
-            showSudoersSetupBanner = true
+    func dismissBanner() {
+        isBannerDismissed = true
+        defaults.set(true, forKey: AppSettings.quickAccessBannerDismissedKey)
+    }
+
+    private func perform(_ action: () async throws -> Void) async {
+        guard !isWorking else { return }
+        isWorking = true
+        errorMessage = nil
+        do {
+            try await action()
+        } catch AppError.privilegeRequired {
+            // Invite annulée par l'utilisateur
+        } catch {
+            errorMessage = error.localizedDescription
+            ResoLogger.privilege.error("Accès rapide : \(error.localizedDescription)")
         }
+        await refresh()
+        isWorking = false
     }
 }

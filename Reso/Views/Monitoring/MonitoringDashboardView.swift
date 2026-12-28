@@ -6,8 +6,13 @@ import SwiftUI
 struct MonitoringDashboardView: View {
     @EnvironmentObject var monitoringService: MonitoringService
     @EnvironmentObject var networkService: NetworkService
-    @State private var selectedInterface: NetworkInterface?
+    @State private var selectedInterfaceName: String?
     @State private var timeWindow: TimeWindowPicker.TimeWindow = .oneMinute
+
+    /// Relue à chaque accès : la passerelle peut changer pendant que la vue est ouverte.
+    private var selectedInterface: NetworkInterface? {
+        activeInterfaces.first { $0.bsdName == selectedInterfaceName }
+    }
 
     private var activeInterfaces: [NetworkInterface] {
         networkService.interfaces.filter { $0.isActive && $0.type != .loopback }
@@ -121,7 +126,7 @@ struct MonitoringDashboardView: View {
         .background(DashboardTheme.background)
         .onAppear {
             if selectedInterface == nil {
-                selectedInterface = activeInterfaces.first
+                selectedInterfaceName = monitoringService.monitoredInterface ?? networkService.primaryInterface?.bsdName
             }
         }
     }
@@ -149,11 +154,11 @@ struct MonitoringDashboardView: View {
 
                 Spacer()
 
-                Picker("Interface", selection: $selectedInterface) {
-                    Text("Sélectionner…").tag(nil as NetworkInterface?)
+                Picker("Interface", selection: $selectedInterfaceName) {
+                    Text("Sélectionner…").tag(nil as String?)
                     ForEach(activeInterfaces) { iface in
                         Label(iface.displayName, systemImage: iface.type.icon)
-                            .tag(iface as NetworkInterface?)
+                            .tag(iface.bsdName as String?)
                     }
                 }
                 .frame(width: 200)
@@ -181,7 +186,7 @@ struct MonitoringDashboardView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle")
                         .font(.caption)
-                        .foregroundStyle(DashboardTheme.accent)
+                        .foregroundStyle(DashboardTheme.accentText)
                     Text("Mesure le débit, la latence, le jitter, la résolution DNS et les pertes de paquets en temps réel.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
@@ -295,7 +300,7 @@ struct MonitoringDashboardView: View {
             HStack(spacing: 4) {
                 Image(systemName: "arrow.down.circle")
                     .font(.system(size: 9))
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                 MonoText(text: MonitoringSample.formatDataVolume(displayedStats.totalBytesIn), color: DashboardTheme.textSecondary, size: 10)
             }
             HStack(spacing: 4) {
@@ -389,7 +394,7 @@ struct MonitoringDashboardView: View {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.caption)
-                .foregroundStyle(DashboardTheme.accent)
+                .foregroundStyle(DashboardTheme.accentText)
             Text(title.uppercased())
                 .font(.caption.bold())
                 .tracking(1)

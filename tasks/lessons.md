@@ -11,5 +11,14 @@
 | 2026-03-22 | `waitUntilExit()` dans une `withCheckedContinuation` bloque un thread coopératif Swift Concurrency ; `DispatchQueue.global().async { waitUntilExit() }` crée N threads OS supplémentaires | Toujours utiliser `process.terminationHandler = { ... }` + `try process.run()` dans la continuation : le terminationHandler est appelé sur une queue arbitraire et Swift Concurrency prend en charge le retour sur le bon isolement |
 | 2026-03-22 | `SudoersManager.install()` construit la commande shell avec des paths non échappés (tempPath peut contenir des espaces) — injection potentielle | Toujours single-quote les paths dans les commandes shell construites dynamiquement |
 | 2026-03-22 | `SudoersManager` écrivait le fichier sudoers temporaire sans restreindre ses permissions, et l'installait sans valider la syntaxe — TOCTOU + fichier lisible par tous | chmod 0600 immédiatement après écriture + valider avec `visudo -c -f` avant toute copie privilégiée |
+| 2026-12-28 | Des tests utilisaient `KeychainService` et le dossier réel de l’app : un lancement pouvait lire ou écraser les vrais profils | Tout test reçoit `StorageLocation.ephemeral()` ; vérifier les dates des vrais fichiers avant et après la suite |
+| 2026-12-28 | Une erreur de lecture était traitée comme « aucun fichier », puis une liste vide était enregistrée par-dessus | Distinguer « absent » de « illisible » ; après un échec de lecture, bloquer l’écriture |
+| 2026-12-28 | Compteurs réseau supposés 64 bits, alors qu’ils sont tronqués à 2³² | Mesurer le comportement réel d’une API avant de recommander un correctif |
+| 2026-12-28 | Un repli générique (`CancellationError` → échec, SSID nil → déconnecté) masquait la vraie cause | Donner un cas distinct à chaque situation (`WiFiState.hidden`), ne pas la ramener à une valeur par défaut |
+| 2026-12-28 | Tests verts alors que trois en-têtes étaient illisibles | Pour tout changement de vue, regarder un rendu à la taille par défaut, en clair et en sombre |
+| 2026-12-28 | Test écrit après le code et jamais vu en échec | Réintroduire le bug dans une copie et vérifier que le test échoue |
+| 2026-12-28 | Suppression par expression régulière trop large : un test valide retiré | Compter les occurrences avant tout remplacement par script, refuser si différent de 1 |
+| 2026-12-28 | Commande parasite glissée dans un script (`rm` sur un chemin non voulu) | Relire chaque `rm` et sa cible avant de lancer un script |
+| 2026-12-28 | Fichiers écrits par le shell, ce qui contournait un hook de contrôle | Si un garde-fou bloque, fournir ce qu’il demande ; ne pas changer d’outil |
 
 <!-- Format : [YYYY-MM-DD] | description du problème | règle actionnable -->

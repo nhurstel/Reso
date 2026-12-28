@@ -8,6 +8,10 @@ struct InterfaceDetailView: View {
     @EnvironmentObject var profileVM: ProfileViewModel
     @EnvironmentObject var profileStore: ProfileStore
 
+    @State private var confirmsDHCP = false
+
+    private var usesManualAddress: Bool { interface.ipv4Method == .manual }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
@@ -82,12 +86,20 @@ struct InterfaceDetailView: View {
                 HStack(spacing: 12) {
                     if interface.isActive {
                         Button {
-                            profileVM.renewDHCP(interface: interface)
+                            if usesManualAddress { confirmsDHCP = true } else { profileVM.renewDHCP(interface: interface) }
                         } label: {
-                            Label("Renouveler DHCP", systemImage: "arrow.clockwise")
+                            Label(usesManualAddress ? "Passer en DHCP…" : "Renouveler DHCP", systemImage: "arrow.clockwise")
                         }
                         .buttonStyle(DashboardSecondaryButtonStyle())
-                        .help("Forcer le renouvellement du bail DHCP sur cette interface")
+                        .help(usesManualAddress
+                            ? "Remplacer l'adresse fixe par une adresse automatique"
+                            : "Forcer le renouvellement du bail DHCP sur cette interface")
+                        .confirmationDialog("Passer \(interface.displayName) en DHCP ?", isPresented: $confirmsDHCP) {
+                            Button("Passer en DHCP", role: .destructive) { profileVM.renewDHCP(interface: interface) }
+                            Button("Annuler", role: .cancel) {}
+                        } message: {
+                            Text("L'adresse fixe \(interface.ipDisplay) sera remplacée. Créez un snapshot avant si vous voulez la retrouver.")
+                        }
                         .disabled(profileVM.isApplying)
                     }
 
@@ -114,12 +126,6 @@ struct InterfaceDetailView: View {
             .padding(.vertical, DashboardTheme.contentPadding)
         }
         .background(DashboardTheme.background)
-    }
-
-    private func formattedNow() -> String {
-        let f = DateFormatter()
-        f.dateFormat = "dd/MM HH:mm"
-        return f.string(from: Date())
     }
 }
 
@@ -228,7 +234,7 @@ struct DetailRow: View {
                         }
                     } label: {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                            .foregroundStyle(copied ? DashboardTheme.accent : DashboardTheme.textTertiary)
+                            .foregroundStyle(copied ? DashboardTheme.accentText : DashboardTheme.textTertiary)
                             .font(.caption)
                             .modifier(SymbolReplaceTransitionModifier())
                     }
@@ -249,7 +255,7 @@ struct DetailRow: View {
 #Preview {
     InterfaceDetailView(interface: .mockWifi)
         .environmentObject(MainViewModel())
-        .environmentObject(ProfileViewModel(profileStore: ProfileStore(), historyStore: HistoryStore(), applier: NetworkApplier(), networkService: NetworkService()))
-        .environmentObject(ProfileStore())
+        .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
+        .environmentObject(ProfileStore(storage: .ephemeral()))
         .frame(width: 600, height: 700)
 }

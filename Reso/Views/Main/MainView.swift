@@ -12,6 +12,15 @@ struct MainView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Dans la mise en page, pas en surimpression : ces bandeaux restent affichés
+            // jusqu'à une action et masqueraient les boutons d'en-tête.
+            if privilegeVM.showsBanner {
+                QuickAccessBanner()
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            StorageIssueBanner(store: vm.services.profileStore, title: "Profils")
+            StorageIssueBanner(store: vm.services.historyStore, title: "Historique")
+            StorageIssueBanner(store: vm.services.wolStore, title: "Appareils Wake-on-LAN")
             HStack(spacing: 0) {
                 DashboardSidebar()
                 DetailContainer()
@@ -34,18 +43,9 @@ struct MainView: View {
                 onCancel: { profileVM.showProfileForm = false }
             )
         }
-        .alert("Reso", isPresented: $vm.showAlert) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(vm.alertMessage)
-        }
-        .overlay(alignment: .top) {
-            if privilegeVM.showSudoersSetupBanner {
-                SudoersSetupBanner()
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: privilegeVM.showSudoersSetupBanner)
+        .modifier(ImportConfirmation())
+        .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: privilegeVM.showsBanner)
+        .task { await privilegeVM.refresh() }
         .overlay(alignment: .bottom) {
             FeedbackBanner()
         }
@@ -135,7 +135,7 @@ struct DashboardSidebar: View {
                         Text("Actualiser")
                             .font(.caption.weight(.medium))
                     }
-                    .foregroundStyle(DashboardTheme.accent)
+                    .foregroundStyle(DashboardTheme.accentText)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
                     .background(DashboardTheme.accentDim, in: RoundedRectangle(cornerRadius: 8))
@@ -207,7 +207,7 @@ struct DashboardSidebarRow: View {
                         .frame(width: 30, height: 30)
                     Image(systemName: item.icon)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(isSelected ? DashboardTheme.accent : DashboardTheme.textSecondary)
+                        .foregroundStyle(isSelected ? DashboardTheme.accentText : DashboardTheme.textSecondary)
                 }
 
                 Text(item.title)
@@ -323,7 +323,7 @@ struct FeedbackBanner: View {
             if let msg = profileVM.applySuccess {
                 banner(msg, color: DashboardTheme.success, icon: "checkmark.circle.fill")
             } else if let msg = profileVM.applyError {
-                banner(msg, color: DashboardTheme.destructive, icon: "xmark.circle.fill")
+                banner(msg, color: DashboardTheme.destructive, icon: "xmark.circle.fill", closable: true)
             }
         }
         .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: profileVM.applySuccess)
@@ -353,16 +353,24 @@ struct FeedbackBanner: View {
     }
 
     @ViewBuilder
-    private func banner(_ msg: String, color: Color, icon: String) -> some View {
+    private func banner(_ msg: String, color: Color, icon: String, closable: Bool = false) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
                 .foregroundStyle(color)
             Text(msg)
                 .font(.callout)
                 .foregroundStyle(DashboardTheme.textPrimary)
+                .textSelection(.enabled)
+            if closable {
+                Button { profileVM.dismissFeedback() } label: {
+                    Image(systemName: "xmark")
+                        .foregroundStyle(DashboardTheme.textSecondary)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Fermer le message")
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.updatesFrequently)
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .glassCard(padding: 0, cornerRadius: 12)
@@ -374,61 +382,81 @@ struct FeedbackBanner: View {
     }
 }
 
-// MARK: - Sudoers setup banner (glass)
+// MARK: - Import confirmation
 
-struct SudoersSetupBanner: View {
+/// Rien n'est ajouté avant que l'utilisateur ait vu le contenu du fichier.
+private struct ImportConfirmation: ViewModifier {
     @EnvironmentObject var profileVM: ProfileViewModel
+
+    private var isPresented: Binding<Bool> {
+        Binding(get: { profileVM.pendingImport != nil }, set: { if !$0 { profileVM.pendingImport = nil } })
+    }
+
+    func body(content: Content) -> some View {
+        content.alert("Importer des profils", isPresented: isPresented, presenting: profileVM.pendingImport) { preview in
+            if !preview.profiles.isEmpty {
+                Button("Importer \(preview.profiles.count) profil(s)") { profileVM.confirmImport() }
+            }
+            Button("Annuler", role: .cancel) { profileVM.pendingImport = nil }
+        } message: { preview in
+            Text(preview.summary)
+        }
+    }
+}
+
+// MARK: - Quick access banner
+
+struct QuickAccessBanner: View {
     @EnvironmentObject var privilegeVM: PrivilegeViewModel
+
+    private var isOutdated: Bool { privilegeVM.status == .outdated }
 
     var body: some View {
         HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(DashboardTheme.warning.opacity(0.15))
-                    .frame(width: 40, height: 40)
-                Image(systemName: "lock.shield")
-                    .font(.body)
-                    .foregroundStyle(DashboardTheme.warning)
-            }
+            Image(systemName: "lock.shield")
+                .font(.title3)
+                .foregroundStyle(DashboardTheme.warning)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Configuration recommandée")
+                Text(isOutdated ? "Accès rapide à mettre à jour" : "Éviter le mot de passe à chaque profil")
                     .font(.callout.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
-                Text("Ajoute Reso à sudoers pour exécuter networksetup sans invite de mot de passe à chaque profil.")
+                Text(privilegeVM.errorMessage ?? (isOutdated
+                    ? "La règle installée par une ancienne version est trop large. Reso ne l'utilise plus."
+                    : "Facultatif : autorise Reso à changer adresses et DNS sans invite. Réversible dans les Préférences."))
                     .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
+                    .foregroundStyle(privilegeVM.errorMessage == nil ? DashboardTheme.textSecondary : DashboardTheme.destructive)
             }
 
             Spacer()
 
-            if privilegeVM.isSettingUpSudoers {
-                ProgressView()
-                    .scaleEffect(0.8)
+            if privilegeVM.isWorking {
+                ProgressView().controlSize(.small)
             } else {
-                Button("Configurer") {
-                    privilegeVM.setupSudoers(
-                        onSuccess: { profileVM.applySuccess = $0 },
-                        onError: { profileVM.applyError = $0 }
-                    )
+                Button(isOutdated ? "Mettre à jour" : "Configurer") {
+                    Task { await privilegeVM.install(includesProxy: false) }
                 }
                 .buttonStyle(DashboardPrimaryButtonStyle())
             }
 
-            Button {
-                privilegeVM.dismissSudoersSetup()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textTertiary)
+            if !isOutdated {
+                Button {
+                    privilegeVM.dismissBanner()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption)
+                        .foregroundStyle(DashboardTheme.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ne plus proposer")
             }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .glassCard(padding: 0, cornerRadius: 14)
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.vertical, 12)
     }
 }
 
@@ -437,9 +465,9 @@ struct SudoersSetupBanner: View {
 #Preview {
     MainView()
         .environmentObject(MainViewModel())
-        .environmentObject(ProfileViewModel(profileStore: ProfileStore(), historyStore: HistoryStore(), applier: NetworkApplier(), networkService: NetworkService()))
-        .environmentObject(PrivilegeViewModel(applier: NetworkApplier()))
-        .environmentObject(ProfileStore())
+        .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
+        .environmentObject(PrivilegeViewModel(quickAccess: .fixed(.notInstalled)))
+        .environmentObject(ProfileStore(storage: .ephemeral()))
         .environmentObject(NetworkService())
         .frame(width: 960, height: 640)
 }
