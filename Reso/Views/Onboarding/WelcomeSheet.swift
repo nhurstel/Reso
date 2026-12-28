@@ -122,7 +122,7 @@ struct WelcomeSheet: View {
                     .font(.title.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
 
-                Text("macOS demande votre mot de passe pour chaque changement réseau. L'accès rapide, facultatif, l'évite pour les adresses et les DNS.")
+                Text("macOS demande votre mot de passe pour chaque changement réseau. L'accès rapide, facultatif, l'évite pour les adresses et les DNS, mais tout programme de votre session en profite aussi.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(DashboardTheme.textSecondary)
                     .frame(maxWidth: 380)

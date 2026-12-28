@@ -17,6 +17,27 @@ final class ShellQuotingTests: XCTestCase {
         }
     }
 
+    /// Un accent combinant se colle au caractère précédent : Swift voit alors un autre
+    /// caractère que `'`, mais le shell et AppleScript y voient toujours un délimiteur.
+    private let disguisedDelimiters = [
+        "'\u{301}", "'\u{301};echo INJECTE;'\u{301}", "\"\u{301}", "\"\u{301} & \"x", "\\\u{301}", "\\\u{301}\"",
+    ]
+
+    func testDisguisedDelimitersSurviveARealShell() async throws {
+        for argument in disguisedDelimiters {
+            let output = try await ProcessRunner.run("/bin/sh", ["-c", "printf '%s' \(ShellQuoting.posix(argument))"])
+            XCTAssertEqual(Array(output.stdout.utf8), Array(argument.utf8), argument)
+        }
+    }
+
+    func testDisguisedDelimitersSurviveARealAppleScript() async throws {
+        for argument in disguisedDelimiters {
+            let output = try await ProcessRunner.run(
+                "/usr/bin/osascript", ["-e", "return \"\(ShellQuoting.appleScript(argument))\""])
+            XCTAssertEqual(Array(output.stdout.utf8), Array("\(argument)\n".utf8), argument)
+        }
+    }
+
     func testControlCharactersAreRefused() {
         for argument in ["a\nb", "a\rb", "a\0b", "\u{1B}[0m"] {
             XCTAssertThrowsError(try ShellQuoting.validate(argument))
@@ -34,6 +55,32 @@ final class ShellQuotingTests: XCTestCase {
 // MARK: - Validation Tests
 
 final class ProfileValidatorTests: XCTestCase {
+
+    func testPACURLAcceptsOnlyPlainAddresses() {
+        for url in ["http://proxy.example.com/proxy.pac", "https://192.0.2.1:8080/p.pac?site=a&x=1"] {
+            XCTAssertTrue(ProfileValidator.isValidPACURL(url), url)
+        }
+        for url in ["http://x.test/'", "http://x.test/'\u{301}", "http://x.test/\"", "http://x.test/a b", "http://x.test/\\",
+                    "http://x.test/é", "ftp://x.test/p.pac", "file:///etc/hosts"] {
+            XCTAssertFalse(ProfileValidator.isValidPACURL(url), url)
+        }
+    }
+
+    func testPACSecretsStayOutOfMessagesAndLogs() {
+        var proxy = ProxyConfig()
+        proxy.isEnabled = true
+        proxy.pacURL = "ftp://alice:secret@x.test/p.pac?token=abc"
+        let messages = ProfileValidator.problems(in: proxy)
+        XCTAssertEqual(messages.count, 1)
+        XCTAssertFalse(messages.joined().contains("secret"))
+
+        let logged = PrivilegedCommand.networksetup(
+            "-setautoproxyurl", ["Wi-Fi", "https://alice:secret@x.test/p.pac?token=abc"]).logDescription
+        XCTAssertEqual(logged, "-setautoproxyurl Wi-Fi https://x.test/p.pac")
+        XCTAssertEqual(
+            PrivilegedCommand.networksetup("-setdnsservers", ["Wi-Fi", "1.1.1.1"]).logDescription,
+            "-setdnsservers Wi-Fi 1.1.1.1")
+    }
 
     func testSubnetMasks() {
         for mask in ["255.255.255.0", "255.255.255.255", "128.0.0.0", "255.255.254.0"] {

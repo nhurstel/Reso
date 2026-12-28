@@ -233,6 +233,10 @@ Demande : résoudre tous les points de la revue. Règle : aucun point coché san
 - [x] Contrastes, clavier, mouvement réduit — `ContrastTests`, aucun `onTapGesture` restant
 - [x] Documentation — README et CLAUDE.md alignés sur le code
 - [x] Mise en page : bandeau d'accès rapide qui masquait les boutons, en-têtes du scanner et du monitoring coupés — 22 captures (clair et sombre)
+- [x] Échappement shell et AppleScript contourné par un accent combinant — `ShellQuotingTests` (vus en échec, vrai `/bin/sh` et `osascript`)
+- [x] Import : DNS, passerelle, proxys et PAC affichés avant confirmation ; noms nettoyés — `ProfileImportTests`
+- [x] Identifiants d'une URL PAC absents des journaux — `ProfileValidatorTests`
+- [x] Risque de l'accès rapide annoncé dans les réglages, le bandeau et l'accueil — captures
 
 ### Reste à vérifier en conditions réelles
 - [ ] Appliquer un profil statique puis DHCP sur une vraie interface, avec l'invite administrateur

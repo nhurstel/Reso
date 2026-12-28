@@ -2,18 +2,20 @@ import Foundation
 
 // MARK: - ShellQuoting
 
+/// `.literal` est indispensable : sans elle, Swift ignore un délimiteur suivi d'un accent
+/// combinant (`'` + U+0301), alors que le shell et AppleScript l'interprètent toujours.
 enum ShellQuoting {
 
     /// Échappe un argument avec le single-quoting POSIX : tout est littéral,
     /// y compris `$`, `&`, `;` et les parenthèses (« USB LAN (2) » est un nom de service valide).
     static func posix(_ argument: String) -> String {
-        "'" + argument.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        "'" + argument.replacingOccurrences(of: "'", with: "'\\''", options: .literal) + "'"
     }
 
     /// Échappe un texte pour l'insérer dans une chaîne AppleScript.
     static func appleScript(_ text: String) -> String {
-        text.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
+        text.replacingOccurrences(of: "\\", with: "\\\\", options: .literal)
+            .replacingOccurrences(of: "\"", with: "\\\"", options: .literal)
     }
 
     /// Refuse les caractères de contrôle, seuls caractères sans usage légitime ici.

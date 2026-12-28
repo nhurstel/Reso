@@ -320,18 +320,24 @@ struct PrivilegesSettingsTab: View {
         }
     }
 
+    /// `sudo` autorise un compte, pas une app : la règle ne peut pas être réservée à Reso.
+    private static let sharedAccessWarning =
+        "Avec cette règle, tout programme de votre session peut changer adresses et DNS sans mot de passe, "
+        + "et donc détourner votre trafic."
+
     private var explanation: String {
         switch privilegeVM.status {
         case .notInstalled:
             return "macOS exige un mot de passe administrateur pour modifier le réseau. "
-                + "L'accès rapide, facultatif, évite de le saisir à chaque profil."
+                + "L'accès rapide, facultatif, évite de le saisir à chaque profil. " + Self.sharedAccessWarning
         case .outdated:
             return "La règle installée par une ancienne version est trop large ou ne fonctionne plus. "
-                + "Reso ne l'utilise pas : mettez-la à jour ou supprimez-la."
+                + "Reso ne l'utilise pas : mettez-la à jour ou supprimez-la. " + Self.sharedAccessWarning
         case .active(let includesProxy):
-            return includesProxy
-                ? "Reso change adresses, DNS et proxys sans demander de mot de passe."
-                : "Reso change adresses et DNS sans demander de mot de passe. Il est demandé pour activer un proxy."
+            return (includesProxy
+                ? "Reso change adresses, DNS et proxys sans demander de mot de passe. "
+                : "Reso change adresses et DNS sans demander de mot de passe. Il est demandé pour activer un proxy. ")
+                + Self.sharedAccessWarning
         }
     }
 

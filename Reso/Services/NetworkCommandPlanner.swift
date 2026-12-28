@@ -18,6 +18,19 @@ struct PrivilegedCommand: Equatable, Sendable {
 
     /// Sous-commande, ex. « -setdhcp ».
     var subcommand: String { arguments.first ?? "" }
+
+    /// Les journaux partent dans les rapports de bug : une URL y perd identifiants et paramètres.
+    var logDescription: String {
+        arguments.map { argument in
+            guard argument.contains("://") else { return argument }
+            guard var url = URLComponents(string: argument) else { return "<URL>" }
+            url.user = nil
+            url.password = nil
+            url.query = nil
+            url.fragment = nil
+            return url.string ?? "<URL>"
+        }.joined(separator: " ")
+    }
 }
 
 // MARK: - NetworkCommandPlanner

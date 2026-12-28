@@ -162,6 +162,31 @@ final class ProfileImportTests: XCTestCase {
         XCTAssertFalse(preview.rejected[0].reason.isEmpty)
     }
 
+    /// DNS, passerelle et proxy peuvent détourner le trafic : ils doivent être visibles avant l'import.
+    func testReviewShowsEverythingThatRoutesTraffic() {
+        var sample = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        sample.ipMode = .staticIP
+        sample.ipAddress = "192.0.2.20"
+        sample.gateway = "192.0.2.1"
+        sample.dnsServers = ["198.51.100.7"]
+        sample.proxy.isEnabled = true
+        sample.proxy.httpHost = "proxy.example.com"
+        sample.proxy.httpPort = "8080"
+        sample.proxy.pacURL = "http://pac.example.com/p.pac"
+        let details = ProfileImport.details(of: sample).joined(separator: "\n")
+        for value in ["Wi-Fi", "192.0.2.20", "192.0.2.1", "198.51.100.7", "proxy.example.com:8080", "http://pac.example.com/p.pac"] {
+            XCTAssertTrue(details.contains(value), value)
+        }
+    }
+
+    func testImportedNamesCannotForgeExtraLines() throws {
+        let sample = NetworkProfile(
+            name: "Bureau\n✓ Vérifié\u{202E}", interfaceName: "en0", interfaceDisplayName: "Wi-Fi\u{2028}sûr")
+        let imported = try XCTUnwrap(ProfileImport.read(try file([sample])).profiles.first)
+        XCTAssertEqual(imported.name, "Bureau✓ Vérifié")
+        XCTAssertEqual(imported.interfaceDisplayName, "Wi-Fisûr")
+    }
+
     func testUnreadableFileThrows() {
         XCTAssertThrowsError(try ProfileImport.read(Data("pas du json".utf8)))
     }

@@ -113,7 +113,7 @@ enum ProfileValidator {
         if proxy.hasSOCKS { check("SOCKS", proxy.socksHost, proxy.socksPort) }
 
         if proxy.hasPAC, !isValidPACURL(proxy.pacURL) {
-            problems.append("URL PAC invalide (http ou https requis) : \(proxy.pacURL)")
+            problems.append("URL PAC invalide : adresse http ou https sans espace, accent ni guillemet requise")
         }
         for domain in proxy.bypassList where !isValidBypassDomain(domain) {
             problems.append("Domaine de contournement invalide : \(domain)")
@@ -141,8 +141,12 @@ enum ProfileValidator {
         matches(value, "\\*\\.\(domain)|\(domain)/[0-9]{1,3}|\(domain)") || IPValidator.isValidIPv6(value)
     }
 
+    /// Depuis macOS 14, `URL(string:)` accepte presque tout en l'encodant, alors que c'est
+    /// le texte d'origine qui est transmis au système : ses caractères sont donc vérifiés aussi.
     static func isValidPACURL(_ value: String) -> Bool {
-        guard let url = URL(string: value.trimmingCharacters(in: .whitespaces)),
+        let text = value.trimmingCharacters(in: .whitespaces)
+        let isPlain = text.unicodeScalars.allSatisfy { ("!"..."~").contains($0) && !"'\"\\`".unicodeScalars.contains($0) }
+        guard isPlain, let url = URL(string: text),
               let scheme = url.scheme?.lowercased() else { return false }
         return (scheme == "http" || scheme == "https") && url.host != nil
     }

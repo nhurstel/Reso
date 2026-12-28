@@ -95,7 +95,7 @@ final class NetworkApplier {
         } ?? []
         let mode = await executionMode(for: commands + rollback)
         for command in commands {
-            ResoLogger.apply.debug("[\(mode.rawValue)] \(command.arguments.joined(separator: " "))")
+            ResoLogger.apply.debug("[\(mode.rawValue)] \(command.logDescription)")
         }
         try await executor.execute(commands, rollback: rollback, mode: mode)
     }

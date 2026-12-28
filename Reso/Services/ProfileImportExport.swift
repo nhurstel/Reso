@@ -34,23 +34,15 @@ enum ProfileImport {
     struct Preview {
         let profiles: [NetworkProfile]
         let rejected: [Rejected]
-
-        var summary: String {
-            var lines = profiles.map { "• \($0.name) — \($0.interfaceDisplayName), \($0.summary)\($0.proxy.isEnabled ? ", proxy" : "")" }
-            lines += rejected.map { "✕ \($0.name) ignoré : \($0.reason)" }
-            let shown = lines.prefix(12).joined(separator: "\n")
-            let more = lines.count > 12 ? "\n… et \(lines.count - 12) autre(s)" : ""
-            return shown + more + "\n\nAutoSwitch est désactivé sur les profils importés. Vérifiez-les avant de les appliquer."
-        }
     }
 
     /// Profils prêts à être ajoutés, et profils refusés avec la raison.
     static func read(_ data: Data) throws -> Preview {
         var profiles: [NetworkProfile] = []
         var rejected: [Rejected] = []
-        for profile in try decode(data) {
+        for profile in try decode(data).map(cleaned) {
             if let problem = ProfileValidator.problems(in: profile).first {
-                rejected.append(Rejected(name: profile.name, reason: problem))
+                rejected.append(Rejected(name: profile.name, reason: withoutControls(problem)))
             } else {
                 profiles.append(neutralized(profile))
             }
@@ -64,6 +56,39 @@ enum ProfileImport {
         decoder.dateDecodingStrategy = .iso8601
         if let wrapper = try? decoder.decode(ProfileExportWrapper.self, from: data) { return wrapper.profiles }
         return try decoder.decode([NetworkProfile].self, from: data)
+    }
+
+    /// Tout ce qui décide du chemin du trafic, à montrer avant l'import.
+    static func details(of profile: NetworkProfile) -> [String] {
+        var lines = ["\(profile.interfaceDisplayName) · \(profile.summary)"]
+        if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append("Passerelle : \(profile.gateway)") }
+        if profile.ipv6Mode == .manual { lines.append("IPv6 : \(profile.ipv6Address)/\(profile.ipv6PrefixLength)") }
+        lines.append("DNS : \(profile.dnsServers.isEmpty ? "automatiques" : profile.dnsDisplay)")
+        if !profile.searchDomains.isEmpty {
+            lines.append("Domaines de recherche : \(profile.searchDomains.joined(separator: ", "))")
+        }
+        let proxy = profile.proxy
+        guard proxy.isEnabled else { return lines }
+        if proxy.hasHTTP { lines.append("Proxy HTTP : \(proxy.httpHost):\(proxy.httpPort)") }
+        if proxy.hasHTTPS { lines.append("Proxy HTTPS : \(proxy.effectiveHTTPSHost):\(proxy.effectiveHTTPSPort)") }
+        if proxy.hasSOCKS { lines.append("Proxy SOCKS : \(proxy.socksHost):\(proxy.socksPort)") }
+        if proxy.hasPAC { lines.append("Proxy automatique (PAC) : \(proxy.pacURL)") }
+        return lines
+    }
+
+    /// Un nom ne doit pas pouvoir imiter une autre ligne ni inverser le sens du texte affiché.
+    private static func cleaned(_ profile: NetworkProfile) -> NetworkProfile {
+        var copy = profile
+        copy.name = withoutControls(profile.name)
+        copy.groupName = withoutControls(profile.groupName)
+        copy.interfaceName = withoutControls(profile.interfaceName)
+        copy.interfaceDisplayName = withoutControls(profile.interfaceDisplayName)
+        return copy
+    }
+
+    private static func withoutControls(_ text: String) -> String {
+        let forbidden = CharacterSet.controlCharacters.union(.newlines)
+        return String(String.UnicodeScalarView(text.unicodeScalars.filter { !forbidden.contains($0) }))
     }
 
     /// Nouvel identifiant, et rien qui puisse s'appliquer sans action de l'utilisateur.

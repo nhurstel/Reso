@@ -65,9 +65,9 @@ Reso utilise `networksetup` (outil système macOS) pour modifier les configurati
 **Deux modes :**
 
 - **Mode standard** : macOS demande le mot de passe à chaque application de profil
-- **Accès rapide** (recommandé) : Reso configure `sudo` une seule fois — plus de popup
+- **Accès rapide** (facultatif) : Reso configure `sudo` une seule fois — plus de popup
 
-L'accès rapide crée le fichier `/etc/sudoers.d/reso`, qui autorise votre utilisateur à changer les adresses et les DNS sans mot de passe. L'activation d'un proxy n'est incluse que si vous le demandez : elle permet de détourner le trafic web. **Tout programme lancé avec votre compte profite de cette autorisation** ; restez en mode standard si cela vous gêne.
+L'accès rapide crée le fichier `/etc/sudoers.d/reso`, qui autorise votre utilisateur à changer les adresses et les DNS sans mot de passe, ce qui suffit pour détourner du trafic. L'activation d'un proxy n'est incluse que si vous le demandez : elle permet de détourner le trafic web. **Tout programme lancé avec votre compte profite de cette autorisation** ; restez en mode standard si cela vous gêne.
 
 Vous pouvez désinstaller l'accès rapide à tout moment dans **Préférences → Privilèges**.
 

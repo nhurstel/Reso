@@ -393,14 +393,79 @@ private struct ImportConfirmation: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.alert("Importer des profils", isPresented: isPresented, presenting: profileVM.pendingImport) { preview in
-            if !preview.profiles.isEmpty {
-                Button("Importer \(preview.profiles.count) profil(s)") { profileVM.confirmImport() }
+        content.sheet(isPresented: isPresented) {
+            if let preview = profileVM.pendingImport {
+                ImportReview(
+                    preview: preview,
+                    onImport: { profileVM.confirmImport() },
+                    onCancel: { profileVM.pendingImport = nil })
             }
-            Button("Annuler", role: .cancel) { profileVM.pendingImport = nil }
-        } message: { preview in
-            Text(preview.summary)
         }
+    }
+}
+
+struct ImportReview: View {
+    let preview: ProfileImport.Preview
+    let onImport: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Importer des profils")
+                .font(.title3.bold())
+                .foregroundStyle(DashboardTheme.textPrimary)
+            Text("Un profil décide par où passe votre trafic. N'importez que des adresses que vous reconnaissez.")
+                .font(.callout)
+                .foregroundStyle(DashboardTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(preview.profiles) { profile in
+                        entry(profile.name, ProfileImport.details(of: profile))
+                    }
+                    ForEach(Array(preview.rejected.enumerated()), id: \.offset) { _, rejected in
+                        entry("\(rejected.name) — ignoré", [rejected.reason], isRejected: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Text("AutoSwitch est désactivé sur les profils importés.")
+                .font(.caption)
+                .foregroundStyle(DashboardTheme.textTertiary)
+            HStack {
+                Spacer()
+                Button("Annuler", action: onCancel)
+                    .buttonStyle(DashboardSecondaryButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+                if !preview.profiles.isEmpty {
+                    Button("Importer \(preview.profiles.count) profil(s)", action: onImport)
+                        .buttonStyle(DashboardPrimaryButtonStyle())
+                }
+            }
+        }
+        .padding(DashboardTheme.contentPadding)
+        .frame(width: 480, height: 440)
+        .background(DashboardTheme.background)
+    }
+
+    private func entry(_ title: String, _ details: [String], isRejected: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.callout.bold())
+                .foregroundStyle(isRejected ? DashboardTheme.destructive : DashboardTheme.textPrimary)
+            ForEach(Array(details.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(DashboardTheme.textSecondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(padding: 12, cornerRadius: 10)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -424,7 +489,7 @@ struct QuickAccessBanner: View {
                     .foregroundStyle(DashboardTheme.textPrimary)
                 Text(privilegeVM.errorMessage ?? (isOutdated
                     ? "La règle installée par une ancienne version est trop large. Reso ne l'utilise plus."
-                    : "Facultatif : autorise Reso à changer adresses et DNS sans invite. Réversible dans les Préférences."))
+                    : "Facultatif. Tout programme de votre session pourra aussi changer adresses et DNS sans mot de passe."))
                     .font(.caption)
                     .foregroundStyle(privilegeVM.errorMessage == nil ? DashboardTheme.textSecondary : DashboardTheme.destructive)
             }
