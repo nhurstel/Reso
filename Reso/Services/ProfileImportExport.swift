@@ -37,17 +37,28 @@ enum ProfileImport {
     }
 
     /// Profils prêts à être ajoutés, et profils refusés avec la raison.
-    static func read(_ data: Data) throws -> Preview {
+    /// - Parameter localNames: nom affiché de chaque interface de ce Mac, par nom BSD. Il remplace
+    ///   celui du fichier, qui pourrait désigner une autre interface que celle réellement modifiée.
+    static func read(_ data: Data, localNames: [String: String] = [:]) throws -> Preview {
         var profiles: [NetworkProfile] = []
         var rejected: [Rejected] = []
-        for profile in try decode(data).map(cleaned) {
-            if let problem = ProfileValidator.problems(in: profile).first {
+        for var profile in try decode(data).map(cleaned) {
+            profile.interfaceDisplayName = localNames[profile.interfaceName] ?? profile.interfaceDisplayName
+            if let problem = ProfileValidator.problems(in: profile).first ?? misleadingPAC(profile.proxy) {
                 rejected.append(Rejected(name: profile.name, reason: withoutControls(problem)))
             } else {
                 profiles.append(neutralized(profile))
             }
         }
         return Preview(profiles: profiles, rejected: rejected)
+    }
+
+    /// « http://site-connu@autre.test/ » contacte autre.test : trompeur à la relecture.
+    private static func misleadingPAC(_ proxy: ProxyConfig) -> String? {
+        guard proxy.isEnabled, proxy.hasPAC,
+              let url = URLComponents(string: proxy.pacURL.trimmingCharacters(in: .whitespaces)),
+              url.user != nil || url.password != nil else { return nil }
+        return "l'URL PAC contient un identifiant, qui peut masquer le vrai serveur"
     }
 
     /// Accepte le format d'export (avec métadonnées) ou un simple tableau de profils.
@@ -60,7 +71,8 @@ enum ProfileImport {
 
     /// Tout ce qui décide du chemin du trafic, à montrer avant l'import.
     static func details(of profile: NetworkProfile) -> [String] {
-        var lines = ["\(profile.interfaceDisplayName) · \(profile.summary)"]
+        var lines = ["\(profile.interfaceDisplayName) (\(profile.interfaceName)) · \(profile.summary)"]
+        if profile.ipMode == .staticIP { lines.append("Masque : \(profile.subnetMask)") }
         if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append("Passerelle : \(profile.gateway)") }
         if profile.ipv6Mode == .manual { lines.append("IPv6 : \(profile.ipv6Address)/\(profile.ipv6PrefixLength)") }
         lines.append("DNS : \(profile.dnsServers.isEmpty ? "automatiques" : profile.dnsDisplay)")
@@ -73,6 +85,7 @@ enum ProfileImport {
         if proxy.hasHTTPS { lines.append("Proxy HTTPS : \(proxy.effectiveHTTPSHost):\(proxy.effectiveHTTPSPort)") }
         if proxy.hasSOCKS { lines.append("Proxy SOCKS : \(proxy.socksHost):\(proxy.socksPort)") }
         if proxy.hasPAC { lines.append("Proxy automatique (PAC) : \(proxy.pacURL)") }
+        if proxy.hasBypass { lines.append("Sans proxy : \(proxy.bypassList.joined(separator: ", "))") }
         return lines
     }
 

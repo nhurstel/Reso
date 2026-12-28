@@ -173,8 +173,10 @@ final class ProfileImportTests: XCTestCase {
         sample.proxy.httpHost = "proxy.example.com"
         sample.proxy.httpPort = "8080"
         sample.proxy.pacURL = "http://pac.example.com/p.pac"
+        sample.subnetMask = "255.255.254.0"
+        sample.proxy.bypassDomains = "banque.example.com, 192.0.2.0/24"
         let details = ProfileImport.details(of: sample).joined(separator: "\n")
-        for value in ["Wi-Fi", "192.0.2.20", "192.0.2.1", "198.51.100.7", "proxy.example.com:8080", "http://pac.example.com/p.pac"] {
+        for value in ["Wi-Fi (en0)", "255.255.254.0", "banque.example.com", "192.0.2.0/24", "192.0.2.20", "192.0.2.1", "198.51.100.7", "proxy.example.com:8080", "http://pac.example.com/p.pac"] {
             XCTAssertTrue(details.contains(value), value)
         }
     }
@@ -185,6 +187,34 @@ final class ProfileImportTests: XCTestCase {
         let imported = try XCTUnwrap(ProfileImport.read(try file([sample])).profiles.first)
         XCTAssertEqual(imported.name, "Bureau✓ Vérifié")
         XCTAssertEqual(imported.interfaceDisplayName, "Wi-Fisûr")
+    }
+
+    /// L'interface visée est celle du nom technique : l'étiquette du fichier peut mentir.
+    @MainActor
+    func testInterfaceLabelComesFromThisMac() async throws {
+        let network = NetworkService.simulated { [.mockWifi] }
+        await network.reload()
+        let vm = ProfileViewModel(
+            profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()),
+            applier: .test(MockNetworkSetupExecutor()), networkService: network)
+        let wifi = NetworkInterface.mockWifi
+        vm.previewImport(try file([
+            NetworkProfile(name: "Piège", interfaceName: wifi.bsdName, interfaceDisplayName: "Ethernet de secours"),
+            NetworkProfile(name: "Absente", interfaceName: "en99", interfaceDisplayName: "Adaptateur USB"),
+        ]))
+        XCTAssertEqual(vm.pendingImport?.profiles.map(\.interfaceDisplayName), [wifi.displayName, "Adaptateur USB"])
+    }
+
+    /// Dans « http://intranet.example.com@evil.test/ », le serveur contacté est evil.test.
+    func testPACAddressWithCredentialsIsRejected() throws {
+        for url in ["http://intranet.example.com@evil.test/p.pac", "http://a:b@evil.test/p.pac", "http://@evil.test/p.pac"] {
+            var sample = profile("Bureau")
+            sample.proxy.isEnabled = true
+            sample.proxy.pacURL = url
+            let preview = try ProfileImport.read(file([sample]))
+            XCTAssertTrue(preview.profiles.isEmpty, url)
+            XCTAssertEqual(preview.rejected.count, 1, url)
+        }
     }
 
     func testUnreadableFileThrows() {

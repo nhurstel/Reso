@@ -21,5 +21,6 @@
 | 2026-12-28 | Commande parasite glissée dans un script (`rm` sur un chemin non voulu) | Relire chaque `rm` et sa cible avant de lancer un script |
 | 2026-12-28 | Fichiers écrits par le shell, ce qui contournait un hook de contrôle | Si un garde-fou bloque, fournir ce qu’il demande ; ne pas changer d’outil |
 | 2026-12-28 | `replacingOccurrences(of: "'")` ignore une apostrophe suivie d’un accent combinant : injection de commande en root via une URL PAC importée | Échapper avec `options: .literal`, tester avec `U+0301` dans un vrai shell, et limiter les entrées à l’ASCII imprimable |
+| 2026-12-28 | L’écran d’import affichait l’étiquette du fichier alors que l’application utilise le nom BSD | Une confirmation montre les champs réellement utilisés, résolus depuis la machine, jamais un libellé fourni par le fichier |
 
 <!-- Format : [YYYY-MM-DD] | description du problème | règle actionnable -->

@@ -295,7 +295,8 @@ final class ProfileViewModel: ObservableObject {
     /// Vérifie le fichier sans rien ajouter : l'utilisateur confirme ensuite.
     func previewImport(_ data: Data) {
         do {
-            pendingImport = try ProfileImport.read(data)
+            let names = networkService.interfaces.map { ($0.bsdName, $0.displayName) }
+            pendingImport = try ProfileImport.read(data, localNames: Dictionary(names) { first, _ in first })
         } catch {
             ResoLogger.profiles.error("Import échoué : \(error.localizedDescription)")
             showError("Ce fichier ne contient pas de profils Reso lisibles.")
