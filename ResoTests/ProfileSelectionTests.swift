@@ -176,6 +176,8 @@ final class ProfileImportTests: XCTestCase {
         sample.subnetMask = "255.255.254.0"
         sample.proxy.bypassDomains = "banque.example.com, 192.0.2.0/24"
         let details = ProfileImport.details(of: sample).joined(separator: "\n")
+        sample.ipv6Mode = .disabled
+        XCTAssertTrue(ProfileImport.details(of: sample).contains("IPv6 : désactivé"))
         for value in ["Wi-Fi (en0)", "255.255.254.0", "banque.example.com", "192.0.2.0/24", "192.0.2.20", "192.0.2.1", "198.51.100.7", "proxy.example.com:8080", "http://pac.example.com/p.pac"] {
             XCTAssertTrue(details.contains(value), value)
         }
@@ -183,10 +185,10 @@ final class ProfileImportTests: XCTestCase {
 
     func testImportedNamesCannotForgeExtraLines() throws {
         let sample = NetworkProfile(
-            name: "Bureau\n✓ Vérifié\u{202E}", interfaceName: "en0", interfaceDisplayName: "Wi-Fi\u{2028}sûr")
+            name: "Bureau\n✓ Vérifié\u{202E}", interfaceName: "en0\u{2028}", interfaceDisplayName: "Wi-Fi")
         let imported = try XCTUnwrap(ProfileImport.read(try file([sample])).profiles.first)
         XCTAssertEqual(imported.name, "Bureau✓ Vérifié")
-        XCTAssertEqual(imported.interfaceDisplayName, "Wi-Fisûr")
+        XCTAssertEqual(imported.interfaceName, "en0")
     }
 
     /// L'interface visée est celle du nom technique : l'étiquette du fichier peut mentir.
@@ -202,12 +204,16 @@ final class ProfileImportTests: XCTestCase {
             NetworkProfile(name: "Piège", interfaceName: wifi.bsdName, interfaceDisplayName: "Ethernet de secours"),
             NetworkProfile(name: "Absente", interfaceName: "en99", interfaceDisplayName: "Adaptateur USB"),
         ]))
-        XCTAssertEqual(vm.pendingImport?.profiles.map(\.interfaceDisplayName), [wifi.displayName, "Adaptateur USB"])
+        XCTAssertEqual(vm.pendingImport?.profiles.map(\.interfaceDisplayName), [wifi.displayName, "en99"],
+                       "sans interface connue, l'étiquette du fichier n'est pas reprise")
+        let absent = try XCTUnwrap(vm.pendingImport?.profiles.last)
+        XCTAssertTrue(ProfileImport.details(of: absent)[0].contains("absente de ce Mac"))
     }
 
     /// Dans « http://intranet.example.com@evil.test/ », le serveur contacté est evil.test.
     func testPACAddressWithCredentialsIsRejected() throws {
-        for url in ["http://intranet.example.com@evil.test/p.pac", "http://a:b@evil.test/p.pac", "http://@evil.test/p.pac"] {
+        for url in ["http://intranet.example.com@evil.test/p.pac", "http://a:b@evil.test/p.pac", "http://@evil.test/p.pac",
+                    "http://intranet.example.com%FF@evil.test/p.pac"] {
             var sample = profile("Bureau")
             sample.proxy.isEnabled = true
             sample.proxy.pacURL = url
@@ -215,6 +221,13 @@ final class ProfileImportTests: XCTestCase {
             XCTAssertTrue(preview.profiles.isEmpty, url)
             XCTAssertEqual(preview.rejected.count, 1, url)
         }
+    }
+
+    func testPACPathMayContainAnAtSign() throws {
+        var sample = profile("Bureau")
+        sample.proxy.isEnabled = true
+        sample.proxy.pacURL = "http://pac.example.com/equipe@siege.pac?contact=a@b"
+        XCTAssertEqual(try ProfileImport.read(file([sample])).profiles.count, 1)
     }
 
     func testUnreadableFileThrows() {

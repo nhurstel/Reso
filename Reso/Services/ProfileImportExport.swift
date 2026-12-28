@@ -37,13 +37,13 @@ enum ProfileImport {
     }
 
     /// Profils prêts à être ajoutés, et profils refusés avec la raison.
-    /// - Parameter localNames: nom affiché de chaque interface de ce Mac, par nom BSD. Il remplace
-    ///   celui du fichier, qui pourrait désigner une autre interface que celle réellement modifiée.
+    /// - Parameter localNames: nom affiché de chaque interface de ce Mac, par nom BSD. Celui du
+    ///   fichier n'est jamais repris : il peut désigner une autre interface que celle modifiée.
     static func read(_ data: Data, localNames: [String: String] = [:]) throws -> Preview {
         var profiles: [NetworkProfile] = []
         var rejected: [Rejected] = []
         for var profile in try decode(data).map(cleaned) {
-            profile.interfaceDisplayName = localNames[profile.interfaceName] ?? profile.interfaceDisplayName
+            profile.interfaceDisplayName = localNames[profile.interfaceName] ?? profile.interfaceName
             if let problem = ProfileValidator.problems(in: profile).first ?? misleadingPAC(profile.proxy) {
                 rejected.append(Rejected(name: profile.name, reason: withoutControls(problem)))
             } else {
@@ -54,10 +54,11 @@ enum ProfileImport {
     }
 
     /// « http://site-connu@autre.test/ » contacte autre.test : trompeur à la relecture.
+    /// Cherché dans le texte brut : `URLComponents.user` est nil si l'identifiant est mal encodé (`%FF@`).
     private static func misleadingPAC(_ proxy: ProxyConfig) -> String? {
-        guard proxy.isEnabled, proxy.hasPAC,
-              let url = URLComponents(string: proxy.pacURL.trimmingCharacters(in: .whitespaces)),
-              url.user != nil || url.password != nil else { return nil }
+        guard proxy.isEnabled, proxy.hasPAC, let scheme = proxy.pacURL.range(of: "://") else { return nil }
+        let server = proxy.pacURL[scheme.upperBound...].prefix { !"/?#".contains($0) }
+        guard server.contains("@") else { return nil }
         return "l'URL PAC contient un identifiant, qui peut masquer le vrai serveur"
     }
 
@@ -71,9 +72,13 @@ enum ProfileImport {
 
     /// Tout ce qui décide du chemin du trafic, à montrer avant l'import.
     static func details(of profile: NetworkProfile) -> [String] {
-        var lines = ["\(profile.interfaceDisplayName) (\(profile.interfaceName)) · \(profile.summary)"]
+        let isKnown = profile.interfaceDisplayName != profile.interfaceName
+        let interface = isKnown
+            ? "\(profile.interfaceDisplayName) (\(profile.interfaceName))" : "\(profile.interfaceName), absente de ce Mac"
+        var lines = ["\(interface) · \(profile.summary)"]
         if profile.ipMode == .staticIP { lines.append("Masque : \(profile.subnetMask)") }
         if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append("Passerelle : \(profile.gateway)") }
+        if profile.ipv6Mode == .disabled { lines.append("IPv6 : désactivé") }
         if profile.ipv6Mode == .manual { lines.append("IPv6 : \(profile.ipv6Address)/\(profile.ipv6PrefixLength)") }
         lines.append("DNS : \(profile.dnsServers.isEmpty ? "automatiques" : profile.dnsDisplay)")
         if !profile.searchDomains.isEmpty {
@@ -95,7 +100,6 @@ enum ProfileImport {
         copy.name = withoutControls(profile.name)
         copy.groupName = withoutControls(profile.groupName)
         copy.interfaceName = withoutControls(profile.interfaceName)
-        copy.interfaceDisplayName = withoutControls(profile.interfaceDisplayName)
         return copy
     }
 
