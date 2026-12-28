@@ -22,7 +22,7 @@ enum ShellQuoting {
     static func validate(_ argument: String) throws {
         let hasControl = argument.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
         guard !hasControl else {
-            throw AppError.networkApplyError("Caractère de contrôle interdit dans un argument")
+            throw AppError.networkApplyError("caractère de contrôle interdit dans un argument")
         }
     }
 }

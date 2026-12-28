@@ -126,7 +126,7 @@ enum QuickAccessInstaller {
         let lines = QuickAccessRules.lines(uid: getuid(), includesProxy: includesProxy)
         try await runPrivileged(installScript(lines: lines))
         guard await probeSudo() else {
-            throw AppError.sudoersError("la règle est installée mais sudo la refuse. Vérifiez /etc/sudoers.")
+            throw AppError.sudoersError("la règle est installée, mais refusée par sudo. Vérifier /etc/sudoers.")
         }
         UserDefaults.standard.set(QuickAccessRules.version, forKey: AppSettings.quickAccessVersionKey)
         UserDefaults.standard.set(includesProxy, forKey: AppSettings.quickAccessProxyKey)

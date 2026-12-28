@@ -41,7 +41,7 @@ struct SplashScreen: View {
 
                 // Version + crédits — lus depuis Info.plist (source unique)
                 VStack(spacing: 5) {
-                    Text("version : \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")")
+                    Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(DashboardTheme.textTertiary)
                     Text(Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String ?? "")

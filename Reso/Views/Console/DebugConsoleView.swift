@@ -137,7 +137,7 @@ struct DebugConsoleView: View {
                         .foregroundStyle(DashboardTheme.textSecondary)
                 }
                 .buttonStyle(.plain)
-                .help("Effacer les logs")
+                .help("Effacer le journal")
             }
 
             // Bouton collapse/expand

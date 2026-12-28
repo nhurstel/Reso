@@ -12,7 +12,7 @@ struct ProfileComparisonView: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text("Comparer les profils")
+                Text("Comparaison des profils")
                     .font(.title3.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
                 Spacer()
@@ -58,13 +58,13 @@ struct ProfileComparisonView: View {
 
                         comparisonSection("DNS", rows: [
                             CompRow("Serveurs DNS", left.dnsDisplay, right.dnsDisplay),
-                            CompRow("Search Domains", left.searchDomains.isEmpty ? "—" : left.searchDomains.joined(separator: ", "), right.searchDomains.isEmpty ? "—" : right.searchDomains.joined(separator: ", ")),
+                            CompRow("Domaines", left.searchDomains.isEmpty ? "—" : left.searchDomains.joined(separator: ", "), right.searchDomains.isEmpty ? "—" : right.searchDomains.joined(separator: ", ")),
                         ])
 
                         comparisonSection("IPv6", rows: [
                             CompRow("Mode IPv6", left.ipv6Mode.rawValue, right.ipv6Mode.rawValue),
                             CompRow("Adresse IPv6", left.ipv6Mode == .manual ? left.ipv6Address : "Auto", right.ipv6Mode == .manual ? right.ipv6Address : "Auto"),
-                            CompRow("Prefix Length", left.ipv6Mode == .manual ? left.ipv6PrefixLength : "Auto", right.ipv6Mode == .manual ? right.ipv6PrefixLength : "Auto"),
+                            CompRow("Longueur du préfixe", left.ipv6Mode == .manual ? left.ipv6PrefixLength : "Auto", right.ipv6Mode == .manual ? right.ipv6PrefixLength : "Auto"),
                         ])
 
                         comparisonSection("Proxy", rows: [
@@ -81,9 +81,9 @@ struct ProfileComparisonView: View {
             } else {
                 Spacer()
                 PlaceholderView(
-                    title: "Sélectionnez deux profils",
+                    title: "Deux profils requis",
                     icon: "square.split.2x1",
-                    description: "Choisissez un profil dans chaque colonne pour voir les différences."
+                    description: "Sélectionner un profil dans chaque colonne pour afficher les différences."
                 )
                 Spacer()
             }
@@ -117,7 +117,7 @@ struct ProfileComparisonView: View {
                         Text(profile.name)
                             .foregroundStyle(DashboardTheme.textPrimary)
                     } else {
-                        Text("Choisir un profil…")
+                        Text("Sélectionner un profil…")
                             .foregroundStyle(DashboardTheme.textTertiary)
                     }
                     Spacer()

@@ -214,7 +214,7 @@ final class ProfileViewModel: ObservableObject {
     // MARK: - Apply
 
     func applyProfile(_ profile: NetworkProfile) {
-        perform(success: "« \(profile.name) » appliqué") { [self] in
+        perform(success: "Profil « \(profile.name) » appliqué") { [self] in
             do {
                 try await applier.apply(profile)
                 historyStore.record(profile: profile, success: true)
@@ -226,7 +226,7 @@ final class ProfileViewModel: ObservableObject {
     }
 
     func renewDHCP(interface: NetworkInterface) {
-        perform(success: "DHCP renouvelé sur \(interface.displayName)") { [self] in
+        perform(success: "Bail DHCP renouvelé sur \(interface.displayName)") { [self] in
             try await applier.renewDHCP(for: interface)
         }
     }
@@ -254,25 +254,25 @@ final class ProfileViewModel: ObservableObject {
 
     func snapshotCurrentInterface(_ selectedInterface: NetworkInterface?) {
         guard let iface = selectedInterface ?? networkService.primaryInterface else {
-            showError("Aucune interface active à capturer")
+            showError("Aucune interface active. Connecter une interface avant la capture.")
             return
         }
-        let name = "Snapshot \(iface.displayName) \(formattedNow())"
+        let name = "Capture \(iface.displayName) \(formattedNow())"
         let profile = NetworkProfile.snapshot(from: iface, named: name)
         profileStore.add(profile)
         selectedProfile = profile
         ResoLogger.profiles.info("Snapshot créé : \(name)")
-        showFeedback("Snapshot '\(iface.displayName)' créé")
+        showFeedback("Configuration capturée : \(iface.displayName)")
     }
 
     // MARK: - Import / Export
 
     func exportAllProfiles() {
-        export(profileStore.profiles, feedback: "\(profileStore.profiles.count) profil(s) exporté(s)")
+        export(profileStore.profiles, feedback: "Profils exportés : \(profileStore.profiles.count)")
     }
 
     func exportProfile(_ profile: NetworkProfile) {
-        export([profile], feedback: "« \(profile.name) » exporté")
+        export([profile], feedback: "Profil « \(profile.name) » exporté")
     }
 
     private func export(_ profiles: [NetworkProfile], feedback: String) {
@@ -280,7 +280,7 @@ final class ProfileViewModel: ObservableObject {
         do {
             if try ProfileImportExport.exportProfiles(profiles) { showFeedback(feedback) }
         } catch {
-            showError("Export impossible : \(error.localizedDescription)")
+            showError("Export impossible : \(error.localizedDescription)")
         }
     }
 
@@ -288,7 +288,7 @@ final class ProfileViewModel: ObservableObject {
         do {
             if let data = try ProfileImportExport.chooseFile() { previewImport(data) }
         } catch {
-            showError("Import impossible : \(error.localizedDescription)")
+            showError("Import impossible : \(error.localizedDescription)")
         }
     }
 
@@ -299,7 +299,7 @@ final class ProfileViewModel: ObservableObject {
             pendingImport = try ProfileImport.read(data, localNames: Dictionary(names) { first, _ in first })
         } catch {
             ResoLogger.profiles.error("Import échoué : \(error.localizedDescription)")
-            showError("Ce fichier ne contient pas de profils Reso lisibles.")
+            showError("Fichier non reconnu : aucun profil Reso lisible. Sélectionner un fichier .resoprofile ou .json.")
         }
     }
 
@@ -307,7 +307,7 @@ final class ProfileViewModel: ObservableObject {
         guard let preview = pendingImport else { return }
         pendingImport = nil
         profileStore.add(contentsOf: preview.profiles)
-        showFeedback("\(preview.profiles.count) profil(s) importé(s)")
+        showFeedback("Profils importés : \(preview.profiles.count)")
     }
 
     // MARK: - DNS Flush

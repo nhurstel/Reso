@@ -34,7 +34,7 @@ struct ProfileFormView: View {
 
                 Spacer()
 
-                Text(viewModel.existingId == nil ? "Nouveau profil" : "Modifier le profil")
+                Text(viewModel.existingId == nil ? "Nouveau profil" : "Modification du profil")
                     .font(.headline)
                     .foregroundStyle(DashboardTheme.textPrimary)
 
@@ -71,7 +71,7 @@ struct ProfileFormView: View {
                                 .focused($focusedField, equals: .name)
                         }
                         ColorSwatchPicker(selected: $viewModel.color)
-                        DashboardTextField(placeholder: "Groupe (optionnel)", text: $viewModel.groupName)
+                        DashboardTextField(placeholder: "Groupe (facultatif)", text: $viewModel.groupName)
                     }
 
                     // Interface
@@ -92,7 +92,7 @@ struct ProfileFormView: View {
                         if !viewModel.selectedInterfaceName.isEmpty {
                             if let iface = networkService.interfaces.first(where: { $0.bsdName == viewModel.selectedInterfaceName }),
                                iface.isActive {
-                                Button("Importer la config actuelle") {
+                                Button("Importer la configuration actuelle") {
                                     viewModel.populate(from: iface)
                                 }
                                 .buttonStyle(DashboardSecondaryButtonStyle())
@@ -159,7 +159,7 @@ struct ProfileFormView: View {
                                     }
                                     .buttonStyle(.plain)
                                     .foregroundStyle(DashboardTheme.textSecondary)
-                                    .accessibilityLabel("Retirer \(dnsLabel(index))")
+                                    .accessibilityLabel("Supprimer \(dnsLabel(index))")
                                 }
                             }
                         }
@@ -167,7 +167,7 @@ struct ProfileFormView: View {
                         Button("Ajouter un serveur") { viewModel.addDNSServer() }
                             .buttonStyle(DashboardSecondaryButtonStyle())
 
-                        Menu("Serveurs connus") {
+                        Menu("Serveurs DNS publics") {
                             ForEach(DNSPreset.all) { preset in
                                 Button {
                                     viewModel.applyDNSPreset(preset)
@@ -182,7 +182,7 @@ struct ProfileFormView: View {
                         .font(.callout)
                         .foregroundStyle(DashboardTheme.textSecondary)
 
-                        DashboardTextField(placeholder: "Domaines de recherche (séparés par virgule)", text: $viewModel.searchDomains)
+                        DashboardTextField(placeholder: "Domaines de recherche (séparés par des virgules)", text: $viewModel.searchDomains)
                     }
 
                     // IPv6
@@ -221,7 +221,7 @@ struct ProfileFormView: View {
                             }
 
                             ProxyGroupBox("HTTPS") {
-                                Toggle("Réutiliser la config HTTP", isOn: $viewModel.proxyHTTPSReusesHTTP)
+                                Toggle("Utiliser la configuration HTTP", isOn: $viewModel.proxyHTTPSReusesHTTP)
                                     .foregroundStyle(DashboardTheme.textPrimary)
 
                                 if !viewModel.proxyHTTPSReusesHTTP {
@@ -236,21 +236,21 @@ struct ProfileFormView: View {
                             }
 
                             DashboardTextField(placeholder: "URL de configuration automatique (PAC)", text: $viewModel.proxyPACURL)
-                            DashboardTextField(placeholder: "Domaines de contournement (séparés par virgule)", text: $viewModel.proxyBypassDomains)
+                            DashboardTextField(placeholder: "Domaines de contournement (séparés par des virgules)", text: $viewModel.proxyBypassDomains)
                         }
                     }
 
                     // AutoSwitch
                     FormSection("AutoSwitch") {
-                        Toggle("Activer l'AutoSwitch", isOn: $viewModel.isAutoSwitchEnabled)
+                        Toggle("Activer AutoSwitch", isOn: $viewModel.isAutoSwitchEnabled)
                             .foregroundStyle(DashboardTheme.textPrimary)
 
                         if viewModel.isAutoSwitchEnabled {
-                            DashboardTextField(placeholder: "SSIDs déclencheurs (séparés par virgule)", text: $viewModel.autoSwitchSSIDsText)
+                            DashboardTextField(placeholder: "Noms de réseau Wi-Fi (SSID), séparés par des virgules", text: $viewModel.autoSwitchSSIDsText)
 
                             if let wifiInterface = networkService.interfaces.first(where: { $0.type == .wifi }),
                                let currentSSID = wifiInterface.ssid, !currentSSID.isEmpty {
-                                Button("Ajouter le SSID actuel : \(currentSSID)") {
+                                Button("Ajouter le SSID actuel : \(currentSSID)") {
                                     let existing = viewModel.autoSwitchSSIDsText
                                         .split(separator: ",")
                                         .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -266,14 +266,14 @@ struct ProfileFormView: View {
                             }
 
                             Stepper(
-                                "Priorité : \(viewModel.autoSwitchPriority)",
+                                "Priorité : \(viewModel.autoSwitchPriority)",
                                 value: $viewModel.autoSwitchPriority, in: 0...100, step: 5)
                                 .foregroundStyle(DashboardTheme.textPrimary)
-                                .help("Si plusieurs profils correspondent au même réseau, le plus petit nombre l'emporte.")
+                                .help("Si plusieurs profils correspondent au même réseau, la valeur la plus faible est prioritaire.")
 
                             LocationPermissionNotice()
 
-                            Text("Quand vous vous connecterez à un de ces SSIDs, ce profil sera automatiquement appliqué.")
+                            Text("Le profil est appliqué automatiquement à la connexion à l’un de ces réseaux.")
                                 .font(.caption)
                                 .foregroundStyle(DashboardTheme.textTertiary)
                         }
@@ -308,8 +308,8 @@ struct ProfileFormView: View {
 
     private func dnsLabel(_ index: Int) -> String {
         switch index {
-        case 0:  return "DNS Primaire"
-        case 1:  return "DNS Secondaire"
+        case 0:  return "DNS primaire"
+        case 1:  return "DNS secondaire"
         default: return "DNS \(index + 1)"
         }
     }
@@ -452,7 +452,7 @@ struct IconPicker: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Changer l'icône : \(selected)")
+        .accessibilityLabel("Changer l’icône : \(selected)")
         .popover(isPresented: $showPicker) {
             LazyVGrid(columns: Array(repeating: .init(.fixed(40)), count: 4), spacing: 8) {
                 ForEach(icons, id: \.self) { icon in

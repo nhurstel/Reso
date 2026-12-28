@@ -17,7 +17,7 @@ struct WoLDevice: Identifiable, Codable, Hashable {
     }
 
     var lastWakeDisplay: String {
-        guard let date = lastWakeAt else { return "Jamais" }
+        guard let date = lastWakeAt else { return "Aucun réveil" }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: "fr_FR")
         return formatter.localizedString(for: date, relativeTo: Date())

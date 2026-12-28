@@ -35,7 +35,7 @@ enum EncryptionService {
     ///          Si fourni, la version v2 est écrite ; sinon v1.
     static func encrypt(_ plaintext: Data, key: Data, aad: Data? = nil) throws -> Data {
         guard key.count == 32 else {
-            throw AppError.encryptionError("Clé invalide : \(key.count) bytes (attendu 32)")
+            throw AppError.encryptionError("Clé invalide : \(key.count) octets au lieu de 32")
         }
 
         let symmetricKey = SymmetricKey(data: key)
@@ -81,23 +81,23 @@ enum EncryptionService {
     ///          exactement à l'AAD utilisé lors du chiffrement). Ignoré pour les fichiers v1.
     static func decrypt(_ data: Data, key: Data, aad: Data? = nil) throws -> Data {
         guard key.count == 32 else {
-            throw AppError.encryptionError("Clé invalide : \(key.count) bytes (attendu 32)")
+            throw AppError.encryptionError("Clé invalide : \(key.count) octets au lieu de 32")
         }
         guard data.count > headerSize + tagSize else {
-            throw AppError.encryptionError("Données chiffrées trop courtes (\(data.count) bytes)")
+            throw AppError.encryptionError("Données chiffrées trop courtes (\(data.count) octets)")
         }
 
         // Vérifier le magic
         let fileMagic = [UInt8](data[0..<4])
         guard fileMagic == magic else {
-            throw AppError.encryptionError("Format de fichier invalide (magic bytes incorrects)")
+            throw AppError.encryptionError("Format de fichier invalide (signature incorrecte)")
         }
 
         // Lire la version — accepte v1 et v2
         let versionData = data[4..<6]
         let version = versionData.withUnsafeBytes { $0.load(as: UInt16.self).bigEndian }
         guard version == v1 || version == v2 else {
-            throw AppError.encryptionError("Version de chiffrement non supportée : \(version)")
+            throw AppError.encryptionError("Version de chiffrement non prise en charge : \(version)")
         }
 
         // Extraire nonce, ciphertext, tag
@@ -119,7 +119,7 @@ enum EncryptionService {
             return try AES.GCM.open(sealedBox, using: symmetricKey)
         } else { // v2
             guard let aad else {
-                throw AppError.encryptionError("AAD requis pour déchiffrer un fichier v2")
+                throw AppError.encryptionError("Données d’authentification (AAD) requises pour déchiffrer un fichier de version 2")
             }
             return try AES.GCM.open(sealedBox, using: symmetricKey, authenticating: aad)
         }

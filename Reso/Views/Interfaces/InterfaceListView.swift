@@ -30,9 +30,9 @@ struct InterfaceListView: View {
                     .transition(.opacity)
             } else {
                 PlaceholderView(
-                    title: "Sélectionner une interface",
+                    title: "Aucune interface sélectionnée",
                     icon: "network",
-                    description: "Choisissez une interface dans la liste pour voir ses détails."
+                    description: "Sélectionner une interface dans la liste pour afficher ses détails."
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -76,7 +76,7 @@ struct InterfaceListView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(DashboardTheme.textSecondary)
                 .disabled(vm.selectedInterface == nil)
-                .help("Créer un profil snapshot depuis l'interface sélectionnée")
+                .help("Capturer la configuration de l’interface sélectionnée dans un nouveau profil")
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

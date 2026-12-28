@@ -13,7 +13,7 @@ struct HistoryTimelineView: View {
             PlaceholderView(
                 title: "Aucun historique",
                 icon: "clock.arrow.circlepath",
-                description: "Les configurations appliquées apparaîtront ici au fur et à mesure."
+                description: "Chaque application de profil est enregistrée dans l’historique."
             )
         } else {
             ScrollView {
@@ -85,7 +85,7 @@ struct HistoryTimelineView: View {
 
     private func dayLabel(_ date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "Aujourd'hui" }
+        if calendar.isDateInToday(date) { return "Aujourd’hui" }
         if calendar.isDateInYesterday(date) { return "Hier" }
         return date.formatted(.dateTime.day().month(.wide).year())
     }

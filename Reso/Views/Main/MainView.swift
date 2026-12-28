@@ -20,7 +20,7 @@ struct MainView: View {
             }
             StorageIssueBanner(store: vm.services.profileStore, title: "Profils")
             StorageIssueBanner(store: vm.services.historyStore, title: "Historique")
-            StorageIssueBanner(store: vm.services.wolStore, title: "Appareils Wake-on-LAN")
+            StorageIssueBanner(store: vm.services.wolStore, title: "Équipements Wake-on-LAN")
             HStack(spacing: 0) {
                 DashboardSidebar()
                 DetailContainer()
@@ -96,19 +96,19 @@ struct DashboardSidebar: View {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionHeader("Réseau")
                     DashboardSidebarRow(item: .interfaces)
-                        .help("Voir et gérer les interfaces réseau de votre Mac")
+                        .help("Interfaces réseau du Mac")
                     DashboardSidebarRow(item: .profiles)
-                        .help("Gérer vos profils de configuration réseau")
+                        .help("Profils réseau enregistrés")
                     DashboardSidebarRow(item: .comparison)
-                        .help("Comparer deux profils côte à côte")
+                        .help("Comparaison de deux profils")
 
                     SectionHeader("Outils")
                     DashboardSidebarRow(item: .diagnostics)
-                        .help("Outils de diagnostic : Ping, DNS Lookup, IP Externe")
+                        .help("Ping, traceroute, résolution DNS, adresse IP publique et débit")
                     DashboardSidebarRow(item: .scanner)
-                        .help("Découvrir les appareils sur votre réseau local")
+                        .help("Équipements présents sur le réseau local")
                     DashboardSidebarRow(item: .monitoring)
-                        .help("Monitoring temps réel : débit, latence, perte de paquets")
+                        .help("Débit, latence et perte de paquets en temps réel")
 
                     SectionHeader("Système")
                     DashboardSidebarRow(item: .logs)
@@ -145,14 +145,14 @@ struct DashboardSidebar: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help("Rafraîchir la liste des interfaces réseau")
+                .help("Actualiser la liste des interfaces réseau")
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
 
             // Copyright — lu depuis Info.plist (source unique avec "À propos de Reso")
             VStack(spacing: 2) {
-                Text("version : \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")")
+                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(DashboardTheme.textTertiary)
                 Text(Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String ?? "")
@@ -171,7 +171,7 @@ struct DashboardSidebar: View {
         let total = networkService.interfaces.count
         return HStack(spacing: 6) {
             StatusDot(color: activeCount > 0 ? DashboardTheme.success : DashboardTheme.textTertiary, isActive: activeCount > 0, size: 6)
-            Text("\(activeCount)/\(total) interfaces actives")
+            Text("Interfaces actives : \(activeCount) sur \(total)")
                 .font(.caption2)
                 .foregroundStyle(DashboardTheme.textSecondary)
         }
@@ -411,10 +411,10 @@ struct ImportReview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Importer des profils")
+            Text("Import de profils")
                 .font(.title3.bold())
                 .foregroundStyle(DashboardTheme.textPrimary)
-            Text("Un profil décide par où passe votre trafic. N'importez que des adresses que vous reconnaissez.")
+            Text("Un profil détermine le chemin du trafic réseau. N’importer que des adresses connues.")
                 .font(.callout)
                 .foregroundStyle(DashboardTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -440,7 +440,7 @@ struct ImportReview: View {
                     .buttonStyle(DashboardSecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 if !preview.profiles.isEmpty {
-                    Button("Importer \(preview.profiles.count) profil(s)", action: onImport)
+                    Button("Importer les profils (\(preview.profiles.count))", action: onImport)
                         .buttonStyle(DashboardPrimaryButtonStyle())
                 }
             }
@@ -484,12 +484,12 @@ struct QuickAccessBanner: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(isOutdated ? "Accès rapide à mettre à jour" : "Éviter le mot de passe à chaque profil")
+                Text(isOutdated ? "Accès rapide à mettre à jour" : "Accès rapide inactif")
                     .font(.callout.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
                 Text(privilegeVM.errorMessage ?? (isOutdated
-                    ? "La règle installée par une ancienne version est trop large. Reso ne l'utilise plus."
-                    : "Facultatif. Tout programme de votre session pourra aussi changer adresses et DNS sans mot de passe."))
+                    ? "La règle installée par une version antérieure est trop permissive. Reso ne l’utilise plus."
+                    : "Facultatif : adresses et DNS modifiables sans mot de passe, par Reso et par tout programme de la session."))
                     .font(.caption)
                     .foregroundStyle(privilegeVM.errorMessage == nil ? DashboardTheme.textSecondary : DashboardTheme.destructive)
             }
@@ -499,7 +499,7 @@ struct QuickAccessBanner: View {
             if privilegeVM.isWorking {
                 ProgressView().controlSize(.small)
             } else {
-                Button(isOutdated ? "Mettre à jour" : "Configurer") {
+                Button(isOutdated ? "Mettre à jour" : "Activer") {
                     Task { await privilegeVM.install(includesProxy: false) }
                 }
                 .buttonStyle(DashboardPrimaryButtonStyle())

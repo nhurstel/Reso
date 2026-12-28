@@ -99,7 +99,7 @@ struct PingView: View {
                 Image(systemName: "info.circle")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.accentText)
-                Text("Envoie des paquets ICMP vers un hôte pour mesurer la latence et détecter les pertes réseau.")
+                Text("Envoi de paquets ICMP vers un hôte. Mesure de la latence et des pertes de paquets.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)
                 Spacer()
@@ -108,7 +108,7 @@ struct PingView: View {
 
             // Barre de contrôle
             HStack(spacing: 8) {
-                DashboardTextField(placeholder: "Hôte ou IP (ex: google.com, 8.8.8.8)", text: $vm.pingHost)
+                DashboardTextField(placeholder: "Nom d’hôte ou adresse IP (exemples : google.com, 8.8.8.8)", text: $vm.pingHost)
                     .onSubmit { vm.startPing() }
 
                 Stepper("x\(vm.pingCount)", value: $vm.pingCount, in: 1...100)
@@ -117,14 +117,14 @@ struct PingView: View {
                     .help("Nombre de paquets à envoyer")
 
                 if vm.isPinging {
-                    Button("Stop") { vm.stopPing() }
+                    Button("Arrêter") { vm.stopPing() }
                         .buttonStyle(DashboardDestructiveButtonStyle())
                         .help("Arrêter le ping en cours")
                 } else {
-                    Button("Ping") { vm.startPing() }
+                    Button("Lancer") { vm.startPing() }
                         .buttonStyle(DashboardPrimaryButtonStyle())
                         .disabled(vm.pingHost.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .help("Lancer le ping vers l'hôte spécifié")
+                        .help("Lancer le ping vers l’hôte indiqué")
                 }
             }
             .padding(.horizontal, DashboardTheme.contentPadding)
@@ -185,7 +185,7 @@ struct DNSLookupView: View {
                 Image(systemName: "info.circle")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.accentText)
-                Text("Interroge les serveurs DNS pour résoudre un nom de domaine en adresses IP (A, AAAA, MX, etc.).")
+                Text("Interrogation des serveurs DNS sur un nom de domaine. Types d’enregistrement : A, AAAA, MX, etc.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)
                 Spacer()
@@ -194,7 +194,7 @@ struct DNSLookupView: View {
 
             // Barre de contrôle
             HStack(spacing: 8) {
-                DashboardTextField(placeholder: "Nom de domaine (ex: apple.com)", text: $vm.dnsHost)
+                DashboardTextField(placeholder: "Nom de domaine (exemple : apple.com)", text: $vm.dnsHost)
                     .onSubmit { vm.performDNSLookup() }
 
                 Picker("Type", selection: $vm.dnsRecordType) {
@@ -203,7 +203,7 @@ struct DNSLookupView: View {
                     }
                 }
                 .frame(width: 90)
-                .help("Type d'enregistrement DNS à rechercher")
+                .help("Type d’enregistrement DNS recherché")
 
                 Button("Rechercher") { vm.performDNSLookup() }
                     .buttonStyle(DashboardPrimaryButtonStyle())
@@ -252,7 +252,7 @@ struct DNSLookupView: View {
                             .font(.system(size: 32))
                             .foregroundStyle(DashboardTheme.accent.opacity(0.6))
                     }
-                    Text("Entrez un nom de domaine et choisissez le type d'enregistrement")
+                    Text("Saisir un nom de domaine et sélectionner le type d’enregistrement")
                         .foregroundStyle(DashboardTheme.textSecondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 300)
@@ -275,7 +275,7 @@ struct DNSLookupView: View {
                 RoundedRectangle(cornerRadius: 1)
                     .fill(DashboardTheme.accent.opacity(0.5))
                     .frame(width: 2, height: 10)
-                Text("TYPES D'ENREGISTREMENT")
+                Text("TYPES D’ENREGISTREMENT")
                     .font(.caption.weight(.bold))
                     .tracking(1.2)
                     .foregroundStyle(DashboardTheme.textTertiary)
@@ -288,11 +288,11 @@ struct DNSLookupView: View {
                 dnsTypeRow("A", "Adresse IPv4 du domaine")
                 dnsTypeRow("AAAA", "Adresse IPv6 du domaine")
                 dnsTypeRow("MX", "Serveurs de messagerie")
-                dnsTypeRow("NS", "Serveurs DNS autoritaires")
+                dnsTypeRow("NS", "Serveurs DNS faisant autorité")
                 dnsTypeRow("TXT", "Texte libre (SPF, DKIM…)")
                 dnsTypeRow("CNAME", "Alias vers un autre domaine")
                 dnsTypeRow("SOA", "Autorité de la zone DNS")
-                dnsTypeRow("SRV", "Services disponibles (port, priorité)")
+                dnsTypeRow("PTR", "Nom associé à une adresse IP")
             }
             .glassCard(padding: 12, cornerRadius: 12)
         }
@@ -324,7 +324,7 @@ struct ExternalIPView: View {
                 Image(systemName: "info.circle")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.accentText)
-                Text("Interroge un service externe pour déterminer votre adresse IP publique, telle que vue par Internet.")
+                Text("Adresse IP visible depuis Internet, obtenue auprès d’un service externe.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)
                 Spacer()
@@ -345,7 +345,7 @@ struct ExternalIPView: View {
             }
 
             if vm.isFetchingIP {
-                ProgressView("Recherche de l'IP publique…")
+                ProgressView("Recherche de l’adresse IP publique…")
                     .tint(DashboardTheme.accent)
                     .foregroundStyle(DashboardTheme.textSecondary)
             } else if !vm.externalIP.isEmpty {
@@ -362,21 +362,21 @@ struct ExternalIPView: View {
                         Label("Copier", systemImage: "doc.on.doc")
                     }
                     .buttonStyle(DashboardSecondaryButtonStyle())
-                    .help("Copier l'adresse IP dans le presse-papiers")
+                    .help("Copier l’adresse IP dans le presse-papiers")
                 }
                 .glassCard(padding: 24, cornerRadius: 20)
                 .padding(.horizontal, 80)
             } else {
-                Text("Découvrez votre adresse IP publique")
+                Text("Adresse IP publique non déterminée")
                     .foregroundStyle(DashboardTheme.textSecondary)
             }
 
-            Button(vm.externalIP.isEmpty ? "Obtenir l'IP publique" : "Actualiser") {
+            Button(vm.externalIP.isEmpty ? "Obtenir l’adresse IP publique" : "Actualiser") {
                 vm.fetchExternalIP()
             }
             .buttonStyle(DashboardPrimaryButtonStyle())
             .disabled(vm.isFetchingIP)
-            .help("Récupérer votre adresse IP publique via un service externe")
+            .help("Obtenir l’adresse IP publique auprès d’un service externe")
 
             Spacer()
         }

@@ -19,7 +19,7 @@ struct SettingsView: View {
 
             PrivilegesSettingsTab()
                 .tabItem {
-                    Label("Privilèges", systemImage: "lock.shield")
+                    Label("Accès administrateur", systemImage: "lock.shield")
                 }
         }
         .frame(width: 520, height: 500)
@@ -61,7 +61,7 @@ struct GeneralSettingsTab: View {
                         .onChange(of: launchAtLogin) { newValue in
                             toggleLaunchAtLogin(newValue)
                         }
-                    Text("Reso démarre automatiquement à l'ouverture de session.")
+                    Text("Lancement automatique à l’ouverture de session.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
                 }
@@ -69,7 +69,7 @@ struct GeneralSettingsTab: View {
                 SettingsCard("Barre de menus") {
                     Toggle("Afficher Reso dans la barre de menus", isOn: $menuBarEnabled)
                         .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Ajoute un raccourci Reso dans la barre de menus macOS pour accéder rapidement aux profils, interfaces et actions courantes.")
+                    Text("Accès aux profils, aux interfaces et aux actions courantes depuis la barre de menus.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
                 }
@@ -87,20 +87,20 @@ struct GeneralSettingsTab: View {
                         .pickerStyle(.segmented)
                         .frame(width: 240)
                     }
-                    Text("Choisissez entre le mode clair, sombre ou automatique (suit les préférences système).")
+                    Text("Le mode automatique suit le réglage du système.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
                 }
 
                 SettingsCard("Historique") {
                     Stepper(
-                        "Entrées max : \(historyMaxEntries)",
+                        "Nombre maximal d’entrées : \(historyMaxEntries)",
                         value: $historyMaxEntries,
                         in: 5...200,
                         step: 5
                     )
                     .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Nombre maximum d'entrées conservées dans l'historique d'application des profils.")
+                    Text("Entrées conservées dans l’historique d’application des profils.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
                 }
@@ -114,7 +114,7 @@ struct GeneralSettingsTab: View {
                             Text("Widget Reso pour le Centre de notifications")
                                 .font(.callout.weight(.medium))
                                 .foregroundStyle(DashboardTheme.textPrimary)
-                            Text("Affiche l'interface active, l'adresse IP et les débits en temps réel. Disponible en 3 tailles (petit, moyen, grand).")
+                            Text("Interface active, adresse IP et débits en temps réel. Trois tailles : petit, moyen, grand.")
                                 .font(.caption)
                                 .foregroundStyle(DashboardTheme.textSecondary)
                             if #unavailable(macOS 14.0) {
@@ -122,7 +122,7 @@ struct GeneralSettingsTab: View {
                                     Image(systemName: "exclamationmark.triangle.fill")
                                         .font(.caption2)
                                         .foregroundStyle(DashboardTheme.warning)
-                                    Text("Requiert macOS 14 Sonoma ou supérieur.")
+                                    Text("macOS 14 Sonoma ou version ultérieure requis.")
                                         .font(.caption2)
                                         .foregroundStyle(DashboardTheme.warning)
                                 }
@@ -131,7 +131,7 @@ struct GeneralSettingsTab: View {
                                     Image(systemName: "checkmark.circle.fill")
                                         .font(.caption2)
                                         .foregroundStyle(DashboardTheme.success)
-                                    Text("Compatible avec votre version de macOS. Ajoutez le widget via le Centre de notifications (⊕ en bas à gauche).")
+                                    Text("Compatible avec cette version de macOS. Ajouter le widget depuis le Centre de notifications (⊕ en bas à gauche).")
                                         .font(.caption2)
                                         .foregroundStyle(DashboardTheme.textTertiary)
                                 }
@@ -141,9 +141,9 @@ struct GeneralSettingsTab: View {
                 }
 
                 SettingsCard("Développeur") {
-                    Toggle("Console de debug", isOn: $debugConsoleEnabled)
+                    Toggle("Afficher la console", isOn: $debugConsoleEnabled)
                         .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Affiche un panneau de logs en bas de la fenêtre principale pour suivre les commandes exécutées.")
+                    Text("Journal des commandes exécutées, en bas de la fenêtre principale.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
 
@@ -151,9 +151,9 @@ struct GeneralSettingsTab: View {
 
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Signaler un bug")
+                            Text("Rapport d’anomalie")
                                 .foregroundStyle(DashboardTheme.textPrimary)
-                            Text("Exporte un rapport contenant les informations système et les derniers logs.")
+                            Text("Informations système et derniers messages du journal.")
                                 .font(.caption)
                                 .foregroundStyle(DashboardTheme.textTertiary)
                         }
@@ -162,7 +162,7 @@ struct GeneralSettingsTab: View {
                             BugReporter.export(logs: debugConsole.entries)
                         }
                         .buttonStyle(DashboardSecondaryButtonStyle())
-                        .help("Générer un fichier .log à joindre à votre rapport de bug")
+                        .help("Enregistrer un fichier .log à joindre au signalement")
                     }
                 }
             }
@@ -211,7 +211,7 @@ struct AutoSwitchSettingsTab: View {
                         Text("Changement automatique de profil")
                             .font(.callout.bold())
                             .foregroundStyle(DashboardTheme.textPrimary)
-                        Text("Quand vous vous connectez à un réseau Wi-Fi, Reso peut automatiquement appliquer le profil associé à ce SSID. Configurez les SSIDs dans chaque profil.")
+                        Text("AutoSwitch applique un profil à la connexion au réseau Wi-Fi associé. Les noms de réseau (SSID) sont définis dans chaque profil.")
                             .font(.caption)
                             .foregroundStyle(DashboardTheme.textSecondary)
                     }
@@ -221,23 +221,23 @@ struct AutoSwitchSettingsTab: View {
                 LocationPermissionNotice()
 
                 SettingsCard("Configuration") {
-                    Toggle("AutoSwitch activé", isOn: $autoSwitchService.isEnabled)
+                    Toggle("Activer AutoSwitch", isOn: $autoSwitchService.isEnabled)
                         .foregroundStyle(DashboardTheme.textPrimary)
 
                     if autoSwitchService.isEnabled {
                         Toggle("Notifications", isOn: $autoSwitchService.notificationsEnabled)
                             .foregroundStyle(DashboardTheme.textPrimary)
-                        Text("Affiche une notification macOS lors d'un changement automatique.")
+                        Text("Notification macOS à chaque changement automatique.")
                             .font(.caption)
                             .foregroundStyle(DashboardTheme.textTertiary)
 
                         Stepper(
-                            "Cooldown : \(cooldown) s",
+                            "Délai minimal : \(cooldown) s",
                             value: $cooldown,
                             in: 1...60
                         )
                         .foregroundStyle(DashboardTheme.textPrimary)
-                        Text("Délai minimum entre deux applications automatiques de profil pour éviter les bascules rapides.")
+                        Text("Délai entre deux applications automatiques pour un même réseau Wi-Fi. Limite les changements trop rapprochés.")
                             .font(.caption)
                             .foregroundStyle(DashboardTheme.textTertiary)
                     }
@@ -245,7 +245,7 @@ struct AutoSwitchSettingsTab: View {
 
                 if let name = autoSwitchService.lastAutoSwitchedProfileName,
                    let date = autoSwitchService.lastAutoSwitchDate {
-                    SettingsCard("Dernier switch") {
+                    SettingsCard("Dernier changement automatique") {
                         HStack {
                             Image(systemName: "clock.arrow.circlepath")
                                 .foregroundStyle(DashboardTheme.accentText)
@@ -259,13 +259,13 @@ struct AutoSwitchSettingsTab: View {
                     }
                 }
 
-                SettingsCard("Profils configurés (\(autoSwitchProfiles.count))") {
+                SettingsCard("Profils configurés : \(autoSwitchProfiles.count)") {
                     if autoSwitchProfiles.isEmpty {
                         VStack(spacing: 8) {
-                            Text("Aucun profil avec AutoSwitch activé.")
+                            Text("Aucun profil avec AutoSwitch activé")
                                 .foregroundStyle(DashboardTheme.textTertiary)
                                 .font(.callout)
-                            Text("Pour activer l'AutoSwitch sur un profil, modifiez-le et activez « AutoSwitch » dans la section correspondante.")
+                            Text("Modifier un profil, puis activer AutoSwitch dans la section correspondante.")
                                 .font(.caption)
                                 .foregroundStyle(DashboardTheme.textTertiary)
                                 .multilineTextAlignment(.center)
@@ -281,7 +281,7 @@ struct AutoSwitchSettingsTab: View {
                                         Text(profile.name)
                                             .font(.callout.weight(.medium))
                                             .foregroundStyle(DashboardTheme.textPrimary)
-                                        PillBadge(text: "P\(profile.autoSwitchPriority)", color: DashboardTheme.textSecondary)
+                                        PillBadge(text: "Priorité \(profile.autoSwitchPriority)", color: DashboardTheme.textSecondary)
                                     }
                                     Text(profile.autoSwitchSSIDs.joined(separator: ", "))
                                         .font(.caption)
@@ -314,7 +314,7 @@ struct PrivilegesSettingsTab: View {
 
     private var title: String {
         switch privilegeVM.status {
-        case .notInstalled: return "Mot de passe demandé à chaque changement"
+        case .notInstalled: return "Mot de passe requis à chaque changement"
         case .outdated:     return "Accès rapide à mettre à jour"
         case .active:       return "Accès rapide actif"
         }
@@ -322,21 +322,21 @@ struct PrivilegesSettingsTab: View {
 
     /// `sudo` autorise un compte, pas une app : la règle ne peut pas être réservée à Reso.
     private static let sharedAccessWarning =
-        "Avec cette règle, tout programme de votre session peut changer adresses et DNS sans mot de passe, "
-        + "et donc détourner votre trafic."
+        "Avec cette règle, tout programme de la session peut modifier adresses et DNS sans mot de passe. "
+        + "Il peut donc détourner le trafic."
 
     private var explanation: String {
         switch privilegeVM.status {
         case .notInstalled:
-            return "macOS exige un mot de passe administrateur pour modifier le réseau. "
-                + "L'accès rapide, facultatif, évite de le saisir à chaque profil. " + Self.sharedAccessWarning
+            return "macOS exige un mot de passe administrateur pour modifier les réglages réseau. "
+                + "L’accès rapide, facultatif, évite cette saisie à chaque application de profil. " + Self.sharedAccessWarning
         case .outdated:
-            return "La règle installée par une ancienne version est trop large ou ne fonctionne plus. "
-                + "Reso ne l'utilise pas : mettez-la à jour ou supprimez-la. " + Self.sharedAccessWarning
+            return "La règle installée par une version antérieure est trop permissive ou ne fonctionne plus. "
+                + "Reso ne l’utilise pas. Mettre à jour ou désactiver l’accès rapide. " + Self.sharedAccessWarning
         case .active(let includesProxy):
             return (includesProxy
-                ? "Reso change adresses, DNS et proxys sans demander de mot de passe. "
-                : "Reso change adresses et DNS sans demander de mot de passe. Il est demandé pour activer un proxy. ")
+                ? "Adresses, DNS et proxys modifiables sans mot de passe. "
+                : "Adresses et DNS modifiables sans mot de passe. Mot de passe requis pour activer un proxy. ")
                 + Self.sharedAccessWarning
         }
     }
@@ -361,17 +361,17 @@ struct PrivilegesSettingsTab: View {
                         }
                     }
 
-                    Toggle("Inclure l'activation des proxys", isOn: $includesProxy)
+                    Toggle("Inclure l’activation des proxys", isOn: $includesProxy)
                         .tint(DashboardTheme.accent)
-                    Text("Tout programme de votre session pourrait alors rediriger votre trafic web "
-                         + "sans mot de passe. À n'activer que si vous changez souvent de proxy.")
+                    Text("Risque : tout programme de la session peut alors rediriger le trafic web "
+                         + "sans mot de passe. Option réservée aux changements de proxy fréquents.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 10) {
                         if privilegeVM.status != .active(includesProxy: includesProxy) {
-                            Button(privilegeVM.status == .notInstalled ? "Activer l'accès rapide" : "Mettre à jour") {
+                            Button(privilegeVM.status == .notInstalled ? "Activer l’accès rapide" : "Mettre à jour") {
                                 Task { await privilegeVM.install(includesProxy: includesProxy) }
                             }
                             .buttonStyle(DashboardPrimaryButtonStyle())
@@ -400,13 +400,13 @@ struct PrivilegesSettingsTab: View {
                         TechnicalDetailRow(
                             icon: "doc.text", title: "Fichier créé", value: QuickAccessInstaller.filePath)
                         TechnicalDetailRow(
-                            icon: "terminal", title: "Règles autorisées pour votre utilisateur",
+                            icon: "terminal", title: "Règles sudoers pour cet utilisateur",
                             value: QuickAccessRules.lines(uid: getuid(), includesProxy: includesProxy)
                                 .dropFirst().joined(separator: "\n"))
                         TechnicalDetailRow(
-                            icon: "eye", title: "Vérifier", value: "sudo cat \(QuickAccessInstaller.filePath)")
+                            icon: "eye", title: "Vérification", value: "sudo cat \(QuickAccessInstaller.filePath)")
                         TechnicalDetailRow(
-                            icon: "trash", title: "Supprimer à la main", value: "sudo rm \(QuickAccessInstaller.filePath)")
+                            icon: "trash", title: "Suppression manuelle", value: "sudo rm \(QuickAccessInstaller.filePath)")
                     }
                     .padding(.top, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -425,7 +425,7 @@ struct PrivilegesSettingsTab: View {
         .onChange(of: privilegeVM.status) { syncToggle($0) }
         .onAppear { syncToggle(privilegeVM.status) }
         .confirmationDialog(
-            "Désactiver l'accès rapide ?",
+            "Désactiver l’accès rapide ?",
             isPresented: $showUninstallConfirmation,
             titleVisibility: .visible
         ) {
@@ -434,7 +434,7 @@ struct PrivilegesSettingsTab: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Votre mot de passe administrateur sera demandé à chaque application de profil.")
+            Text("Le mot de passe administrateur sera demandé à chaque application de profil.")
         }
     }
 

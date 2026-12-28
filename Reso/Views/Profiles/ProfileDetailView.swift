@@ -48,7 +48,7 @@ struct ProfileDetailView: View {
                             DetailRow(label: "SOCKS", value: "\(profile.proxy.socksHost):\(profile.proxy.socksPort)", mono: true)
                         }
                         if profile.proxy.hasPAC {
-                            DetailRow(label: "PAC URL", value: profile.proxy.pacURL, mono: true)
+                            DetailRow(label: "URL PAC", value: profile.proxy.pacURL, mono: true)
                         }
                         if profile.proxy.hasBypass {
                             DetailRow(label: "Contournement", value: profile.proxy.bypassDomains)
@@ -58,7 +58,7 @@ struct ProfileDetailView: View {
 
                 DetailSection(title: "Informations") {
                     DetailRow(label: "Interface", value: profile.interfaceDisplayName, copyable: false)
-                    DetailRow(label: "BSD Name", value: profile.interfaceName, mono: true)
+                    DetailRow(label: "Nom BSD", value: profile.interfaceName, mono: true)
                     DetailRow(label: "IPv6", value: profile.ipv6Mode.rawValue, copyable: false)
                     if profile.ipv6Mode == .manual {
                         DetailRow(label: "Adresse IPv6", value: profile.ipv6Address, mono: true)
@@ -154,7 +154,7 @@ struct ProfileActionsView: View {
             }
             .buttonStyle(DashboardPrimaryButtonStyle())
             .disabled(profileVM.isApplying)
-            .help("Applique ce profil à l'interface \(profile.interfaceName)")
+            .help("Appliquer ce profil à l’interface \(profile.interfaceName)")
 
             Button {
                 profileVM.editProfile(profile)
@@ -162,7 +162,7 @@ struct ProfileActionsView: View {
                 Label("Modifier", systemImage: "pencil")
             }
             .buttonStyle(DashboardSecondaryButtonStyle())
-            .help("Ouvrir le formulaire de modification de ce profil")
+            .help("Modifier ce profil")
 
             Button {
                 profileVM.duplicateProfile(profile)
@@ -191,7 +191,7 @@ struct ProfileActionsView: View {
             .help("Supprimer définitivement ce profil")
         }
         .confirmationDialog(
-            "Supprimer « \(profile.name) » ?",
+            "Supprimer « \(profile.name) » ?",
             isPresented: $showDeleteConfirmation,
             titleVisibility: .visible
         ) {
@@ -200,7 +200,7 @@ struct ProfileActionsView: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Cette action est irréversible.")
+            Text("Le profil sera supprimé définitivement.")
         }
     }
 }

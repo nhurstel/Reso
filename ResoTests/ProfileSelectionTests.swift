@@ -177,7 +177,7 @@ final class ProfileImportTests: XCTestCase {
         sample.proxy.bypassDomains = "banque.example.com, 192.0.2.0/24"
         let details = ProfileImport.details(of: sample).joined(separator: "\n")
         sample.ipv6Mode = .disabled
-        XCTAssertTrue(ProfileImport.details(of: sample).contains("IPv6 : désactivé"))
+        XCTAssertTrue(ProfileImport.details(of: sample).contains("IPv6\u{a0}: désactivé"))
         for value in ["Wi-Fi (en0)", "255.255.254.0", "banque.example.com", "192.0.2.0/24", "192.0.2.20", "192.0.2.1", "198.51.100.7", "proxy.example.com:8080", "http://pac.example.com/p.pac"] {
             XCTAssertTrue(details.contains(value), value)
         }

@@ -27,7 +27,7 @@ enum DiagnosticService {
             return output.message.isEmpty ? "Aucun résultat" : output.message
         } catch {
             ResoLogger.diagnostic.error("DNS lookup échoué : \(error.localizedDescription)")
-            return "Erreur : \(error.localizedDescription)"
+            return "Erreur : \(error.localizedDescription)"
         }
     }
 
@@ -38,7 +38,7 @@ enum DiagnosticService {
         ResoLogger.diagnostic.info("Récupération de l'IP externe")
 
         guard let url = URL(string: "https://api.ipify.org?format=json") else {
-            return "Erreur : URL invalide"
+            return "Erreur : URL invalide"
         }
 
         do {
@@ -47,17 +47,17 @@ enum DiagnosticService {
                   httpResponse.statusCode == 200 else {
                 let code = (response as? HTTPURLResponse)?.statusCode ?? 0
                 ResoLogger.diagnostic.error("IP externe : HTTP \(code)")
-                return "Erreur HTTP : \(code)"
+                return "Erreur HTTP : \(code)"
             }
             if let json = try? JSONSerialization.jsonObject(with: data) as? [String: String],
                let ip = json["ip"] {
                 ResoLogger.diagnostic.info("IP externe : \(ip)")
                 return ip
             }
-            return String(data: data, encoding: .utf8) ?? "Erreur de décodage"
+            return String(data: data, encoding: .utf8) ?? "Erreur : réponse illisible"
         } catch {
             ResoLogger.diagnostic.error("IP externe échoué : \(error.localizedDescription)")
-            return "Erreur : \(error.localizedDescription)"
+            return "Erreur : \(error.localizedDescription)"
         }
     }
 

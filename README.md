@@ -1,56 +1,54 @@
-# Reso — Gestionnaire de configurations réseau macOS
+# Reso
 
-**Reso** est une app macOS native qui centralise la gestion de vos configurations réseau : profils IP/DNS/Proxy, monitoring en temps réel, diagnostic, Wake-on-LAN, scanner LAN et widgets.
+Gestion des profils réseau sur Mac.
+
+Reso est une application macOS native de gestion des profils réseau : adresses IP, DNS et proxy. Elle comprend aussi la supervision, le diagnostic, l’analyse du réseau local, le Wake-on-LAN et un widget.
 
 ---
 
-## Fonctionnalités
+## Fonctions
 
-| Catégorie | Ce que ça fait |
+| Fonction | Description |
 |---|---|
-| **Profils réseau** | Créez, appliquez et basculez entre des configurations IP/DNS/Proxy en un clic |
-| **AutoSwitch** | Changement automatique de profil selon le réseau Wi-Fi connecté (par SSID) |
-| **Monitoring** | Débit entrant/sortant, latence, gigue, fiabilité — courbes en temps réel |
-| **Diagnostic** | Ping, DNS lookup, IP externe, traceroute intégrés |
-| **Speed Test** | Mesure latence + débit via Cloudflare (speed.cloudflare.com) |
-| **Scanner LAN** | Découverte des appareils via Ping, ARP, DNS inverse et Bonjour |
-| **Port Scanner** | Scan des ports courants sur n'importe quel hôte du réseau local |
-| **Wake-on-LAN** | Réveil d'appareils par magic packet UDP |
-| **Widget** | Interface active, IP et débits dans le Centre de notifications (macOS 14+) |
-| **Historique** | Journal daté de chaque application de profil |
+| **Profils réseau** | Création, application et changement de configurations IP, DNS et proxy |
+| **AutoSwitch** | Changement automatique de profil selon le réseau Wi-Fi connecté (SSID) |
+| **Supervision** | Débits entrant et sortant, latence, gigue (variation de la latence) et fiabilité, en temps réel |
+| **Diagnostic** | Ping, résolution DNS, adresse IP publique, traceroute |
+| **Débit** | Mesure de la latence et du débit avec Cloudflare (speed.cloudflare.com) |
+| **Réseau local** | Détection des équipements par ping, ARP, DNS inverse et Bonjour |
+| **Analyse des ports** | Analyse des ports courants d’un hôte du réseau local |
+| **Wake-on-LAN** | Réveil d’équipements par paquet UDP |
+| **Widget** | Interface active, adresse IP et débits dans le Centre de notifications (macOS 14 ou version ultérieure) |
+| **Historique** | Journal daté des applications de profil |
 
 ---
 
 ## Prérequis
 
-- macOS **13.0 Ventura** ou supérieur (widget : macOS 14 Sonoma)
+- macOS **13.0 Ventura** ou version ultérieure (widget : macOS 14 Sonoma)
 - Mac Intel ou Apple Silicon
 
 ---
 
 ## Installation
 
-1. Téléchargez le fichier `.dmg` depuis la [page Releases](https://github.com/nhurstel/Reso/releases)
-2. Ouvrez le DMG et faites glisser **Reso.app** dans votre dossier Applications
+1. Télécharger le fichier `.dmg` depuis la [page Releases](https://github.com/nhurstel/Reso/releases).
+2. Ouvrir le fichier `.dmg`, puis glisser **Reso.app** dans le dossier Applications.
 
-### ⚠️ Premier lancement — Gatekeeper
+### Premier lancement (Gatekeeper)
 
-Reso est distribué sans Developer ID Apple (signature ad-hoc). macOS bloquera le premier lancement avec le message *"Reso ne peut pas être ouvert"*.
+Reso est distribué sans Developer ID Apple (signature ad hoc). macOS bloque le premier lancement avec le message « Reso ne peut pas être ouvert ».
 
-**Solution :**
+1. **Ne pas** double-cliquer sur l’application au premier lancement.
+2. Faire un clic droit (ou Contrôle + clic) sur `Reso.app`.
+3. Sélectionner « Ouvrir » dans le menu contextuel.
+4. Cliquer sur « Ouvrir » dans la boîte de dialogue.
 
-```
-1. Ne double-cliquez PAS sur l'app au premier lancement
-2. Faites un clic droit (ou Control+clic) sur Reso.app
-3. Sélectionnez « Ouvrir » dans le menu contextuel
-4. Cliquez « Ouvrir » dans la boîte de dialogue
-```
+Depuis macOS 15 Sequoia, le clic droit ne suffit plus. Après le premier refus, ouvrir **Réglages Système → Confidentialité et sécurité**, puis cliquer sur **Ouvrir quand même**.
 
-Depuis macOS 15 Sequoia, le clic droit ne suffit plus : après le premier refus, ouvrez **Réglages Système → Confidentialité et sécurité** et cliquez **Ouvrir quand même**.
+Cette procédure n’est nécessaire qu’**une seule fois**.
 
-Cette procédure n'est nécessaire qu'**une seule fois**. Les lancements suivants fonctionneront normalement.
-
-Alternativement, via le Terminal :
+Autre méthode, dans le Terminal :
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Reso.app
@@ -60,22 +58,24 @@ xattr -dr com.apple.quarantine /Applications/Reso.app
 
 ## Accès administrateur
 
-Reso utilise `networksetup` (outil système macOS) pour modifier les configurations réseau. Cela requiert des droits administrateur.
+Reso utilise `networksetup`, l’outil système de macOS, pour modifier les réglages réseau. Cette commande requiert des droits d’administrateur.
 
-**Deux modes :**
+| Mode | Fonctionnement |
+|---|---|
+| **Standard** | Mot de passe demandé par macOS à chaque application de profil |
+| **Accès rapide** (facultatif) | Configuration de `sudo` en une seule fois, puis modification des adresses et des DNS sans mot de passe |
 
-- **Mode standard** : macOS demande le mot de passe à chaque application de profil
-- **Accès rapide** (facultatif) : Reso configure `sudo` une seule fois — plus de popup
+L’accès rapide crée le fichier `/etc/sudoers.d/reso`. Ce fichier autorise l’utilisateur à modifier les adresses et les DNS sans mot de passe, ce qui suffit pour détourner du trafic. L’activation d’un proxy est une option distincte, inactive par défaut : elle permet de détourner le trafic web.
 
-L'accès rapide crée le fichier `/etc/sudoers.d/reso`, qui autorise votre utilisateur à changer les adresses et les DNS sans mot de passe, ce qui suffit pour détourner du trafic. L'activation d'un proxy n'est incluse que si vous le demandez : elle permet de détourner le trafic web. **Tout programme lancé avec votre compte profite de cette autorisation** ; restez en mode standard si cela vous gêne.
+**Tout programme lancé avec ce compte dispose de cette autorisation.** Le mode standard évite ce risque.
 
-Vous pouvez désinstaller l'accès rapide à tout moment dans **Préférences → Privilèges**.
+Désactivation de l’accès rapide, possible à tout moment : **Réglages → Accès administrateur**.
 
 ---
 
 ## Autorisation de localisation (AutoSwitch)
 
-Depuis macOS 14, une app ne peut lire le nom du réseau Wi-Fi qu'avec l'autorisation de localisation. Reso ne la demande que pour AutoSwitch et n'utilise pas votre position.
+Depuis macOS 14, la lecture du nom du réseau Wi-Fi requiert l’autorisation de localisation. Reso la demande uniquement pour AutoSwitch et n’utilise pas la position.
 
 ---
 
@@ -95,11 +95,11 @@ Shared/                     # Code partagé app ↔ widget
 ResoTests/                  # Tests unitaires
 ```
 
-**Stack :**
+**Composants :**
 - Swift 5.9, SwiftUI
-- MVVM + ServiceContainer (injection de dépendances)
-- Chiffrement AES-256-GCM via CryptoKit + Keychain
-- Zéro dépendance externe (sauf Sparkle pour les mises à jour)
+- MVVM et ServiceContainer (injection de dépendances)
+- Chiffrement AES-256-GCM avec CryptoKit et le trousseau macOS
+- Dépendance externe unique : Sparkle, pour les mises à jour
 
 ---
 
@@ -133,7 +133,7 @@ xcodebuild test \
 
 ---
 
-## Créer une release
+## Publication d’une version
 
 ```bash
 # Prérequis
@@ -143,17 +143,16 @@ brew install create-dmg
 ./scripts/release.sh
 ```
 
-Avant chaque release, augmentez `CURRENT_PROJECT_VERSION` dans `project.yml` puis lancez `xcodegen generate` : Sparkle ne propose une mise à jour que si ce numéro augmente.
+Avant chaque publication, augmenter `CURRENT_PROJECT_VERSION` dans `project.yml`, puis lancer `xcodegen generate`. Sparkle ne propose une mise à jour que si ce numéro augmente.
 
-Le script : build Release → crée le DMG → signe avec EdDSA → génère `docs/appcast.xml`.
+Étapes du script : compilation Release, création du fichier `.dmg`, signature EdDSA, génération de `docs/appcast.xml`.
 
 ---
 
-## Signaler un bug
+## Signalement d’une anomalie
 
-Depuis l'app : **menu Aide → Signaler un bug…** (génère un rapport `.log`)
-
-Via GitHub : [Ouvrir une issue](https://github.com/nhurstel/Reso/issues/new)
+- Dans l’application : menu **Aide → Exporter un rapport d’anomalie…** (fichier `.log`).
+- Sur GitHub : [créer une issue](https://github.com/nhurstel/Reso/issues/new).
 
 ---
 

@@ -18,7 +18,7 @@ struct ProfileListView: View {
         }
         .background(DashboardTheme.background)
         .confirmationDialog(
-            "Supprimer « \(profileToDelete?.name ?? "") » ?",
+            "Supprimer « \(profileToDelete?.name ?? "") » ?",
             isPresented: Binding(
                 get: { profileToDelete != nil },
                 set: { if !$0 { profileToDelete = nil } }
@@ -35,10 +35,10 @@ struct ProfileListView: View {
                 profileToDelete = nil
             }
         } message: {
-            Text("Cette action est irréversible.")
+            Text("Le profil sera supprimé définitivement.")
         }
         .confirmationDialog(
-            "Supprimer \(profileVM.selectedProfiles.count) profils ?",
+            "Supprimer \(profileVM.selectedProfiles.count) profils ?",
             isPresented: $showBatchDeleteConfirmation,
             titleVisibility: .visible
         ) {
@@ -47,15 +47,15 @@ struct ProfileListView: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Cette action est irréversible. Tous les profils sélectionnés seront supprimés.")
+            Text("Les profils sélectionnés seront supprimés définitivement.")
         }
         .alert("Exporter les profils", isPresented: $showExportWarning) {
-            Button("Exporter quand même") {
+            Button("Exporter sans chiffrement") {
                 profileVM.exportAllProfiles()
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Les profils seront exportés en clair (JSON). Vos données de configuration réseau (DNS, proxy, SSID) seront visibles dans le fichier.")
+            Text("Le fichier JSON n’est pas chiffré. Les données de configuration réseau (DNS, proxy, SSID) y sont lisibles.")
         }
     }
 
@@ -147,7 +147,7 @@ struct ProfileListView: View {
             .foregroundStyle(DashboardTheme.textSecondary)
             .frame(width: 28, height: 28)
             .background(DashboardTheme.hoverFill, in: RoundedRectangle(cornerRadius: 6))
-            .help("Capturer la configuration de l'interface active en profil")
+            .help("Capturer la configuration de l’interface active dans un nouveau profil")
 
             Button { profileVM.addProfile() } label: {
                 Image(systemName: "plus")
@@ -157,7 +157,7 @@ struct ProfileListView: View {
             .buttonStyle(.plain)
             .frame(width: 28, height: 28)
             .background(DashboardTheme.accent, in: RoundedRectangle(cornerRadius: 6))
-            .help("Créer un nouveau profil réseau")
+            .help("Créer un profil réseau")
         }
     }
 
@@ -183,7 +183,7 @@ struct ProfileListView: View {
                 Text("Aucun profil")
                     .font(.headline)
                     .foregroundStyle(DashboardTheme.textPrimary)
-                Text("Créez votre premier profil réseau pour commencer.")
+                Text("Créer un profil réseau ou en importer un.")
                     .foregroundStyle(DashboardTheme.textSecondary)
                     .multilineTextAlignment(.center)
                     .font(.caption)
@@ -220,9 +220,9 @@ struct ProfileListView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             PlaceholderView(
-                title: "Sélectionner un profil",
+                title: "Aucun profil sélectionné",
                 icon: "rectangle.stack",
-                description: "Choisissez un profil ou créez-en un nouveau."
+                description: "Sélectionner un profil dans la liste ou en créer un."
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

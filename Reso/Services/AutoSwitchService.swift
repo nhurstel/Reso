@@ -262,11 +262,11 @@ final class AutoSwitchService: ObservableObject {
                 // Remplacé par un changement plus récent avant d'avoir commencé : rien n'a été modifié.
                 ResoLogger.autoswitch.debug("« \(profile.name) » remplacé avant application")
             } catch {
-                historyStore?.record(profile: profile, success: false, errorMessage: "AutoSwitch: \(error.localizedDescription)")
+                historyStore?.record(profile: profile, success: false, errorMessage: "AutoSwitch : \(error.localizedDescription)")
                 recordEvent(profileName: profile.name, ssid: ssid, success: false, error: error.localizedDescription)
 
                 if notificationsEnabled {
-                    await notifier.send("AutoSwitch échoué", "\(profile.name) — \(error.localizedDescription)")
+                    await notifier.send("Échec du changement automatique", "\(profile.name) — \(error.localizedDescription)")
                 }
 
                 ResoLogger.autoswitch.error("AutoSwitch échoué : \(error.localizedDescription)")

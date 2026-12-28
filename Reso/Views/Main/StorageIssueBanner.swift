@@ -31,31 +31,31 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
             .glassCard(padding: 12)
             .padding(.horizontal, 20)
             .padding(.top, 8)
-            .confirmationDialog("Repartir d'une liste vide ?", isPresented: $confirmsStartOver) {
-                Button("Repartir de zéro", role: .destructive) { store.startOver() }
+            .confirmationDialog("Créer une liste vide ?", isPresented: $confirmsStartOver) {
+                Button("Créer une liste vide", role: .destructive) { store.startOver() }
                 Button("Annuler", role: .cancel) {}
             } message: {
-                Text("Le fichier illisible est conservé à côté du nouveau.")
+                Text("Le fichier illisible est conservé dans le même dossier.")
             }
         }
     }
 
     private func headline(_ issue: StorageIssue) -> String {
         switch issue {
-        case .unreadable:  return "\(title) : fichier illisible"
-        case .recovered:   return "\(title) : copie de sauvegarde restaurée"
-        case .writeFailed: return "\(title) : enregistrement impossible"
+        case .unreadable:  return "\(title) : fichier illisible"
+        case .recovered:   return "\(title) : copie de sauvegarde restaurée"
+        case .writeFailed: return "\(title) : enregistrement impossible"
         }
     }
 
     private func detail(_ issue: StorageIssue) -> String {
         switch issue {
         case .unreadable(let reason):
-            return "\(reason). Le fichier n'a pas été modifié ; rien ne sera enregistré tant que le problème persiste."
+            return "\(reason). Le fichier n’a pas été modifié. Aucun enregistrement n’est possible tant que le problème persiste."
         case .recovered:
-            return "Le fichier principal était illisible. Vérifiez que vos dernières modifications sont présentes."
+            return "Le fichier principal était illisible. Vérifier la présence des dernières modifications."
         case .writeFailed(let reason):
-            return "\(reason). Vos modifications seraient perdues en quittant Reso."
+            return "\(reason). Les modifications non enregistrées seront perdues à la fermeture de Reso."
         }
     }
 
@@ -67,10 +67,10 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
                 Button("Réessayer") { store.reload() }
                     .buttonStyle(DashboardPrimaryButtonStyle())
                 showInFinder
-                Button("Repartir de zéro…") { confirmsStartOver = true }
+                Button("Créer une liste vide…") { confirmsStartOver = true }
                     .buttonStyle(DashboardSecondaryButtonStyle())
             case .recovered:
-                Button("Compris") { store.dismissIssue() }
+                Button("Fermer") { store.dismissIssue() }
                     .buttonStyle(DashboardPrimaryButtonStyle())
                 showInFinder
             case .writeFailed:

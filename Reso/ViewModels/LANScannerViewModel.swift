@@ -28,8 +28,8 @@ final class LANScannerViewModel: ObservableObject {
 
     enum SortOrder: String, CaseIterable, Identifiable {
         case byIP = "Adresse IP"
-        case byHostname = "Nom d'hôte"
-        case byResponseTime = "Temps de réponse"
+        case byHostname = "Nom d’hôte"
+        case byResponseTime = "Latence"
 
         var id: String { rawValue }
     }
@@ -112,13 +112,13 @@ final class LANScannerViewModel: ObservableObject {
         guard let iface = selectedInterface,
               let ip = iface.ipv4Address,
               let mask = iface.subnetMask else {
-            errorMessage = "Aucune interface active sélectionnée"
+            errorMessage = "Aucune interface active. Sélectionner une interface connectée."
             return
         }
 
         let ips = LANScannerService.calculateIPRange(ip: ip, mask: mask)
         guard !ips.isEmpty else {
-            errorMessage = "Sous-réseau trop large ou invalide (maximum /22)"
+            errorMessage = "Sous-réseau invalide ou trop étendu. Limite de l’analyse : /22."
             return
         }
 
@@ -270,13 +270,13 @@ final class LANScannerViewModel: ObservableObject {
         let broadcast = computeBroadcastAddress()
         do {
             try WoLService.wake(macAddress: mac, broadcastAddress: broadcast)
-            wolMessage = "Magic packet envoyé à \(host.displayName)"
+            wolMessage = "Paquet Wake-on-LAN envoyé à \(host.displayName)"
             Task {
                 try? await Task.sleep(for: .seconds(3))
                 wolMessage = nil
             }
         } catch {
-            wolMessage = "Erreur WoL : \(error.localizedDescription)"
+            wolMessage = "Échec du réveil : \(error.localizedDescription)"
         }
     }
 
@@ -284,13 +284,13 @@ final class LANScannerViewModel: ObservableObject {
         do {
             try WoLService.wake(macAddress: device.macAddress, broadcastAddress: device.broadcastAddress)
             wolStore.recordWake(device)
-            wolMessage = "Magic packet envoyé à \(device.name)"
+            wolMessage = "Paquet Wake-on-LAN envoyé à \(device.name)"
             Task {
                 try? await Task.sleep(for: .seconds(3))
                 wolMessage = nil
             }
         } catch {
-            wolMessage = "Erreur WoL : \(error.localizedDescription)"
+            wolMessage = "Échec du réveil : \(error.localizedDescription)"
         }
     }
 
@@ -303,7 +303,7 @@ final class LANScannerViewModel: ObservableObject {
             broadcastAddress: computeBroadcastAddress()
         )
         wolStore.add(device)
-        wolMessage = "\(host.displayName) sauvegardé pour WoL"
+        wolMessage = "\(host.displayName) enregistré pour Wake-on-LAN"
         Task {
             try? await Task.sleep(for: .seconds(2))
             wolMessage = nil

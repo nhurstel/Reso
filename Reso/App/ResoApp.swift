@@ -164,7 +164,7 @@ struct ResoCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: [.command])
 
-            Button("Snapshot interface active") {
+            Button("Capturer la configuration active") {
                 viewModel.profileVM.snapshotCurrentInterface(viewModel.selectedInterface)
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
@@ -183,7 +183,7 @@ struct ResoCommands: Commands {
 
             Divider()
 
-            Button("Actualiser interfaces") {
+            Button("Actualiser les interfaces") {
                 viewModel.networkService.refresh()
             }
             .keyboardShortcut("r", modifiers: [.command])
@@ -195,7 +195,7 @@ struct ResoCommands: Commands {
 
         // Menu Aide — remplace le groupe Help par défaut d'Apple
         CommandGroup(replacing: .help) {
-            Button("Signaler un bug…") {
+            Button("Exporter un rapport d’anomalie…") {
                 Task { @MainActor in
                     BugReporter.export(logs: debugConsole.entries)
                 }
@@ -210,7 +210,7 @@ struct ResoCommands: Commands {
                 }
             }
 
-            Button("Signaler un problème sur GitHub") {
+            Button("Signaler une anomalie sur GitHub") {
                 if let url = URL(string: "https://github.com/nhurstel/Reso/issues/new") {
                     NSWorkspace.shared.open(url)
                 }

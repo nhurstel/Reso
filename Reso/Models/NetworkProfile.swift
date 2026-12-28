@@ -61,7 +61,7 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     var summary: String {
         switch ipMode {
         case .dhcp:     return "DHCP"
-        case .staticIP: return ipAddress.isEmpty ? "Statique" : ipAddress
+        case .staticIP: return ipAddress.isEmpty ? "Manuel" : ipAddress
         }
     }
 

@@ -68,29 +68,29 @@ enum ProfileValidator {
             if profile.ipAddress.isEmpty {
                 problems.append("Adresse IP requise en mode manuel")
             } else if !IPValidator.isValidIPv4(profile.ipAddress) {
-                problems.append("Adresse IP invalide : \(profile.ipAddress)")
+                problems.append("Adresse IP invalide : \(profile.ipAddress)")
             }
             if !IPValidator.isValidSubnetMask(profile.subnetMask) {
-                problems.append("Masque de sous-réseau invalide : \(profile.subnetMask)")
+                problems.append("Masque de sous-réseau invalide : \(profile.subnetMask)")
             }
             if !profile.gateway.isEmpty, !IPValidator.isValidIPv4(profile.gateway) {
-                problems.append("Passerelle invalide : \(profile.gateway)")
+                problems.append("Passerelle invalide : \(profile.gateway)")
             }
         }
 
         for server in profile.dnsServers where !IPValidator.isValidIP(server) {
-            problems.append("Serveur DNS invalide : \(server)")
+            problems.append("Serveur DNS invalide : \(server)")
         }
         for domain in profile.searchDomains where !isValidDomain(domain) {
-            problems.append("Domaine de recherche invalide : \(domain)")
+            problems.append("Domaine de recherche invalide : \(domain)")
         }
 
         if profile.ipv6Mode == .manual {
             if !IPValidator.isValidIPv6(profile.ipv6Address) {
-                problems.append("Adresse IPv6 invalide : \(profile.ipv6Address)")
+                problems.append("Adresse IPv6 invalide : \(profile.ipv6Address)")
             }
             if !IPValidator.isValidPrefixLength(profile.ipv6PrefixLength) {
-                problems.append("Longueur de préfixe IPv6 invalide : \(profile.ipv6PrefixLength)")
+                problems.append("Longueur de préfixe IPv6 invalide : \(profile.ipv6PrefixLength)")
             }
         }
 
@@ -103,9 +103,9 @@ enum ProfileValidator {
         var problems: [String] = []
 
         func check(_ label: String, _ host: String, _ port: String) {
-            if !isValidHost(host) { problems.append("Hôte du proxy \(label) invalide : \(host)") }
+            if !isValidHost(host) { problems.append("Hôte du proxy \(label) invalide : \(host)") }
             if !IPValidator.isValidPort(port.trimmingCharacters(in: .whitespaces)) {
-                problems.append("Port du proxy \(label) requis (1-65535)")
+                problems.append("Port du proxy \(label) requis (1 à 65535)")
             }
         }
         if proxy.hasHTTP { check("HTTP", proxy.httpHost, proxy.httpPort) }
@@ -113,10 +113,10 @@ enum ProfileValidator {
         if proxy.hasSOCKS { check("SOCKS", proxy.socksHost, proxy.socksPort) }
 
         if proxy.hasPAC, !isValidPACURL(proxy.pacURL) {
-            problems.append("URL PAC invalide : adresse http ou https sans espace, accent ni guillemet requise")
+            problems.append("URL PAC invalide. Format requis : adresse http ou https, sans espace, accent ni guillemet.")
         }
         for domain in proxy.bypassList where !isValidBypassDomain(domain) {
-            problems.append("Domaine de contournement invalide : \(domain)")
+            problems.append("Domaine de contournement invalide : \(domain)")
         }
         return problems
     }

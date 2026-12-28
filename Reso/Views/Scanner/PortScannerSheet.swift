@@ -43,7 +43,7 @@ struct PortScannerSheet: View {
                     .symbolRenderingMode(.hierarchical)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Scanner de ports")
+                Text("Analyse des ports")
                     .font(.headline)
                     .foregroundStyle(DashboardTheme.textPrimary)
                 Text("\(host.displayName) · \(host.ipAddress)")
@@ -84,10 +84,10 @@ struct PortScannerSheet: View {
                 .font(.system(size: 44))
                 .foregroundStyle(DashboardTheme.accent.opacity(0.45))
                 .symbolRenderingMode(.hierarchical)
-            Text("Teste \(total) ports courants")
+            Text("Ports courants à analyser : \(total)")
                 .font(.title3.bold())
                 .foregroundStyle(DashboardTheme.textPrimary)
-            Text("FTP, SSH, HTTP, HTTPS, SMB, RDP, VNC et plus encore.")
+            Text("FTP, SSH, HTTP, HTTPS, SMB, RDP, VNC, etc.")
                 .font(.callout)
                 .foregroundStyle(DashboardTheme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -103,7 +103,7 @@ struct PortScannerSheet: View {
             ProgressView(value: Double(scannedCount), total: Double(total))
                 .tint(DashboardTheme.accent)
                 .padding(.horizontal, 48)
-            Text("Analyse \(scannedCount)/\(total) ports…")
+            Text("Analyse : \(scannedCount) sur \(total)")
                 .font(.callout)
                 .foregroundStyle(DashboardTheme.textSecondary)
             Spacer()
@@ -134,7 +134,7 @@ struct PortScannerSheet: View {
                         .frame(width: 7, height: 7)
                     Text(openPorts.isEmpty
                          ? "Aucun port ouvert"
-                         : "\(openPorts.count) port\(openPorts.count > 1 ? "s" : "") ouvert\(openPorts.count > 1 ? "s" : "")")
+                         : "Ports ouverts : \(openPorts.count)")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
                 }
@@ -149,7 +149,7 @@ struct PortScannerSheet: View {
                 }
                 .buttonStyle(DashboardSecondaryButtonStyle())
             } else {
-                Button(results.isEmpty ? "Lancer le scan" : "Rescanner") {
+                Button(results.isEmpty ? "Lancer l’analyse" : "Relancer l’analyse") {
                     startScan()
                 }
                 .buttonStyle(DashboardPrimaryButtonStyle())

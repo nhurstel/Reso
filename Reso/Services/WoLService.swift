@@ -24,7 +24,7 @@ enum WoLService {
         let cleaned = mac.replacingOccurrences(of: "-", with: ":")
         let parts = cleaned.split(separator: ":").compactMap { UInt8($0, radix: 16) }
         guard parts.count == 6 else {
-            throw AppError.scannerError("Adresse MAC invalide : \(mac)")
+            throw AppError.scannerError("Adresse MAC invalide : \(mac)")
         }
         return parts
     }
@@ -42,14 +42,14 @@ enum WoLService {
     private static func sendUDPBroadcast(packet: [UInt8], broadcastAddress: String, port: UInt16) throws {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else {
-            throw AppError.networkApplyError("Impossible de créer le socket UDP")
+            throw AppError.networkApplyError("création du socket UDP impossible")
         }
         defer { close(fd) }
 
         // Activer le broadcast
         var broadcast: Int32 = 1
         guard setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &broadcast, socklen_t(MemoryLayout<Int32>.size)) == 0 else {
-            throw AppError.networkApplyError("Impossible d'activer SO_BROADCAST")
+            throw AppError.networkApplyError("activation de SO_BROADCAST impossible")
         }
 
         // Adresse de destination
@@ -69,7 +69,7 @@ enum WoLService {
         }
 
         guard result >= 0 else {
-            throw AppError.networkApplyError("Échec d'envoi du magic packet (errno: \(errno))")
+            throw AppError.networkApplyError("envoi du paquet Wake-on-LAN impossible (errno : \(errno))")
         }
     }
 }

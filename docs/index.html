@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reso — Gestionnaire réseau macOS</title>
-  <meta name="description" content="Reso centralise vos configurations réseau macOS : profils IP/DNS/Proxy, monitoring en temps réel, scanner LAN, Wake-on-LAN et widgets." />
+  <title>Reso — Gestion des profils réseau sur Mac</title>
+  <meta name="description" content="Gestion des profils réseau sur Mac : adresses IP, DNS et proxy. Supervision, diagnostic, analyse du réseau local, Wake-on-LAN et widgets." />
   <style>
     :root {
       --corail: #FF9A76;
@@ -275,8 +275,8 @@
 
       <h1>reso</h1>
       <p class="tagline">
-        Gérez vos configurations réseau macOS en un clic —
-        profils IP/DNS/Proxy, monitoring temps réel, scanner LAN et bien plus.
+        Gestion des profils réseau sur Mac : adresses IP, DNS et proxy.
+        Supervision, diagnostic, analyse du réseau local, Wake-on-LAN et widgets.
       </p>
 
       <div class="btn-group">
@@ -288,61 +288,61 @@
         </a>
       </div>
 
-      <p class="req">macOS 13 Ventura ou supérieur · Gratuit · Code source consultable sur GitHub</p>
+      <p class="req">macOS 13 Ventura ou version ultérieure · Gratuit · Code source consultable sur GitHub</p>
     </div>
   </section>
 
   <!-- ── Features ── -->
   <section class="section">
     <div class="container">
-      <h2 class="section-title">Tout ce dont vous avez besoin</h2>
-      <p class="section-sub">Une app native, sans abonnement, sans collecte de données.</p>
+      <h2 class="section-title">Fonctions</h2>
+      <p class="section-sub">Application native, sans abonnement, sans collecte de données.</p>
 
       <div class="grid">
         <div class="card">
           <div class="card-icon">🗂</div>
           <h3>Profils réseau</h3>
-          <p>Enregistrez et basculez entre plusieurs configurations IPv4, IPv6, DNS et Proxy en un clic.</p>
+          <p>Enregistrement et application de plusieurs configurations IPv4, IPv6, DNS et proxy.</p>
         </div>
         <div class="card">
           <div class="card-icon">⚡</div>
           <h3>AutoSwitch</h3>
-          <p>Reso détecte votre réseau Wi-Fi et applique automatiquement le bon profil par SSID.</p>
+          <p>Application automatique du profil associé au réseau Wi-Fi connecté (SSID).</p>
         </div>
         <div class="card">
           <div class="card-icon">📊</div>
-          <h3>Monitoring temps réel</h3>
+          <h3>Supervision en temps réel</h3>
           <p>Débit, latence, gigue et fiabilité — courbes en direct, exportables.</p>
         </div>
         <div class="card">
           <div class="card-icon">🔍</div>
-          <h3>Diagnostic intégré</h3>
-          <p>Ping, DNS lookup, IP externe, traceroute — sans quitter l'app.</p>
+          <h3>Diagnostic</h3>
+          <p>Ping, résolution DNS, adresse IP publique et traceroute.</p>
         </div>
         <div class="card">
           <div class="card-icon">🚀</div>
-          <h3>Speed Test</h3>
-          <p>Mesure la latence et les débits descendant/montant via Cloudflare.</p>
+          <h3>Débit</h3>
+          <p>Mesure de la latence et des débits descendant et montant avec Cloudflare.</p>
         </div>
         <div class="card">
           <div class="card-icon">📡</div>
-          <h3>Scanner LAN</h3>
-          <p>Découvrez les appareils connectés via Ping, ARP, DNS inverse et Bonjour.</p>
+          <h3>Réseau local</h3>
+          <p>Détection des équipements connectés par ping, ARP, DNS inverse et Bonjour.</p>
         </div>
         <div class="card">
           <div class="card-icon">🔓</div>
-          <h3>Port Scanner</h3>
-          <p>Vérifiez les ports ouverts sur n'importe quel hôte du réseau local.</p>
+          <h3>Analyse des ports</h3>
+          <p>Recherche des ports ouverts sur un hôte du réseau local.</p>
         </div>
         <div class="card">
           <div class="card-icon">💤</div>
           <h3>Wake-on-LAN</h3>
-          <p>Réveillez vos appareils réseau à distance par magic packet UDP.</p>
+          <p>Réveil à distance des équipements par paquet UDP.</p>
         </div>
         <div class="card">
           <div class="card-icon">🧩</div>
           <h3>Widget macOS 14+</h3>
-          <p>Interface active, IP et débits dans le Centre de notifications en 3 tailles.</p>
+          <p>Interface active, adresse IP et débits dans le Centre de notifications. Trois tailles.</p>
         </div>
       </div>
     </div>
@@ -352,35 +352,35 @@
   <section class="section" style="padding-top: 0;">
     <div class="container">
       <div class="gatekeeper">
-        <h2>⚠️ Premier lancement — Gatekeeper</h2>
+        <h2>⚠️ Premier lancement (Gatekeeper)</h2>
         <p>
-          Reso est distribué sans Developer ID Apple (signature ad-hoc).
-          macOS bloquera le premier lancement avec le message <em>"Reso ne peut pas être ouvert"</em>.
-          C'est normal — suivez ces étapes :
+          Reso est distribué sans Developer ID Apple (signature ad hoc).
+          macOS bloque le premier lancement avec le message <em>« Reso ne peut pas être ouvert »</em>.
+          Ce blocage est normal. Procédure :
         </p>
 
         <ol class="steps">
           <li>
             <span class="step-num">1</span>
-            <span>Ne double-cliquez <strong>pas</strong> sur l'app au premier lancement.</span>
+            <span>Ne <strong>pas</strong> double-cliquer sur l’application au premier lancement.</span>
           </li>
           <li>
             <span class="step-num">2</span>
-            <span>Faites un <strong>clic droit</strong> (ou <code>Control+clic</code>) sur <code>Reso.app</code>.</span>
+            <span>Faire un <strong>clic droit</strong> (ou <code>Contrôle + clic</code>) sur <code>Reso.app</code>.</span>
           </li>
           <li>
             <span class="step-num">3</span>
-            <span>Sélectionnez <strong>« Ouvrir »</strong> dans le menu contextuel.</span>
+            <span>Sélectionner <strong>« Ouvrir »</strong> dans le menu contextuel.</span>
           </li>
           <li>
             <span class="step-num">4</span>
-            <span>Cliquez <strong>« Ouvrir »</strong> dans la boîte de dialogue de confirmation.</span>
+            <span>Cliquer sur <strong>« Ouvrir »</strong> dans la boîte de dialogue de confirmation.</span>
           </li>
         </ol>
 
         <p style="margin-top: 16px; margin-bottom: 0;">
-          Cette procédure n'est nécessaire qu'<strong>une seule fois</strong>.<br/>
-          Vous pouvez aussi supprimer l'attribut de quarantaine via le Terminal :
+          Cette procédure n’est nécessaire qu’<strong>une seule fois</strong>.<br/>
+          Autre méthode : supprimer l’attribut de quarantaine dans le Terminal.
         </p>
         <div class="terminal">xattr -dr com.apple.quarantine /Applications/Reso.app</div>
       </div>
@@ -393,7 +393,7 @@
       <p>
         Reso · © Nathan HURSTEL ·
         <a href="https://github.com/nhurstel/Reso">GitHub</a> ·
-        <a href="https://github.com/nhurstel/Reso/issues/new">Signaler un bug</a>
+        <a href="https://github.com/nhurstel/Reso/issues/new">Signaler une anomalie</a>
       </p>
     </div>
   </footer>

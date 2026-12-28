@@ -87,11 +87,11 @@ struct WelcomeSheet: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text("Bienvenue dans Reso")
+                Text("Reso")
                     .font(.largeTitle.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
 
-                Text("Gérez vos configurations réseau en un clic.\nProfils, DNS, proxy, IPv6 — tout est sous contrôle.")
+                Text("Gestion des profils réseau sur Mac.\nRéglages IPv4, IPv6, DNS et proxy.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(DashboardTheme.textSecondary)
                     .frame(maxWidth: 380)
@@ -118,11 +118,11 @@ struct WelcomeSheet: View {
             }
 
             VStack(spacing: 8) {
-                Text("Privilèges administrateur")
+                Text("Accès administrateur")
                     .font(.title.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
 
-                Text("macOS demande votre mot de passe pour chaque changement réseau. L'accès rapide, facultatif, l'évite pour les adresses et les DNS, mais tout programme de votre session en profite aussi.")
+                Text("macOS demande le mot de passe administrateur à chaque modification réseau. L’accès rapide, facultatif, supprime cette demande pour les adresses et les DNS. Tout programme de la session peut alors les modifier sans mot de passe.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(DashboardTheme.textSecondary)
                     .frame(maxWidth: 380)
@@ -135,7 +135,7 @@ struct WelcomeSheet: View {
                 Button {
                     Task { await privilegeVM.install(includesProxy: false) }
                 } label: {
-                    Label("Activer l'accès rapide", systemImage: "lock.open")
+                    Label("Activer l’accès rapide", systemImage: "lock.open")
                 }
                 .buttonStyle(DashboardSecondaryButtonStyle())
                 .disabled(privilegeVM.isWorking)
@@ -147,7 +147,7 @@ struct WelcomeSheet: View {
                     .foregroundStyle(DashboardTheme.destructive)
             }
 
-            Text("Vous pourrez aussi le faire plus tard dans Préférences → Privilèges.")
+            Text("Activation possible ultérieurement dans Réglages → Accès administrateur.")
                 .font(.caption)
                 .foregroundStyle(DashboardTheme.textTertiary)
                 .multilineTextAlignment(.center)
@@ -173,11 +173,11 @@ struct WelcomeSheet: View {
             }
 
             VStack(spacing: 8) {
-                Text("Créez votre premier profil")
+                Text("Création du premier profil")
                     .font(.title.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
 
-                Text("Un profil réseau enregistre vos réglages IP, DNS et proxy. Basculez d'un environnement à l'autre instantanément.")
+                Text("Un profil réseau enregistre les réglages IP, DNS et proxy d’un environnement. Le changement de profil applique l’ensemble de ces réglages.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(DashboardTheme.textSecondary)
                     .frame(maxWidth: 380)

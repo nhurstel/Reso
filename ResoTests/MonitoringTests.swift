@@ -6,28 +6,28 @@ import XCTest
 final class MonitoringSampleTests: XCTestCase {
 
     func testFormatThroughputBytes() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(0), "0 B/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(512), "512 B/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(0), "0 o/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(512), "512 o/s")
     }
 
     func testFormatThroughputKB() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(1024), "1.0 KB/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(10240), "10.0 KB/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1024), "1.0 Ko/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(10240), "10.0 Ko/s")
     }
 
     func testFormatThroughputMB() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(1_048_576), "1.0 MB/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_048_576), "1.0 Mo/s")
     }
 
     func testFormatThroughputGB() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(1_073_741_824), "1.00 GB/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_073_741_824), "1.00 Go/s")
     }
 
     func testFormatDataVolume() {
-        XCTAssertEqual(MonitoringSample.formatDataVolume(0), "0 B")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1024), "1.0 KB")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1_048_576), "1.0 MB")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1_073_741_824), "1.00 GB")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(0), "0 o")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1024), "1.0 Ko")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_048_576), "1.0 Mo")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_073_741_824), "1.00 Go")
     }
 
     func testFormatLatency() {

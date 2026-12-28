@@ -91,13 +91,13 @@ struct MenuBarView: View {
                 MenuBarAction(title: "Vider le cache DNS", icon: "arrow.clockwise.icloud") {
                     profileVM.flushDNS()
                 }
-                .help("Purger le cache DNS local (dscacheutil -flushcache)")
+                .help("Vider le cache DNS local (dscacheutil -flushcache)")
                 MenuBarAction(title: "Actualiser les interfaces", icon: "arrow.clockwise") {
                     networkService.refresh()
                 }
-                .help("Rafraîchir la liste des interfaces réseau")
+                .help("Actualiser la liste des interfaces réseau")
                 MenuBarAction(
-                    title: autoSwitchService.isEnabled ? "AutoSwitch : Actif" : "AutoSwitch : Inactif",
+                    title: autoSwitchService.isEnabled ? "AutoSwitch : actif" : "AutoSwitch : inactif",
                     icon: autoSwitchService.isEnabled ? "arrow.triangle.2.circlepath.circle.fill" : "arrow.triangle.2.circlepath.circle"
                 ) {
                     autoSwitchService.isEnabled.toggle()
@@ -182,9 +182,9 @@ private struct MenuBarThroughputRow: View {
 
     private func formatBps(_ bps: Double) -> String {
         switch bps {
-        case ..<1_000:          return String(format: "%.0f B/s", bps)
-        case ..<1_000_000:      return String(format: "%.1f KB/s", bps / 1_000)
-        default:                return String(format: "%.1f MB/s", bps / 1_000_000)
+        case ..<1_000:          return String(format: "%.0f o/s", bps)
+        case ..<1_000_000:      return String(format: "%.1f Ko/s", bps / 1_000)
+        default:                return String(format: "%.1f Mo/s", bps / 1_000_000)
         }
     }
 }

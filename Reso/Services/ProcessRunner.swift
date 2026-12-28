@@ -26,8 +26,8 @@ enum ProcessRunnerError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .launchFailed(let reason): return "Lancement impossible : \(reason)"
-        case .timedOut(let seconds):    return "La commande n'a pas répondu en \(Int(seconds)) secondes"
+        case .launchFailed(let reason): return "Lancement impossible : \(reason)"
+        case .timedOut(let seconds):    return "La commande n’a pas répondu en \(Int(seconds)) secondes"
         }
     }
 }
@@ -84,7 +84,7 @@ enum ProcessRunner {
             do {
                 try process.run()
             } catch {
-                continuation.yield(.line("Erreur : \(error.localizedDescription)"))
+                continuation.yield(.line("Erreur : \(error.localizedDescription)"))
                 continuation.yield(.exit(-1))
                 continuation.finish()
                 return

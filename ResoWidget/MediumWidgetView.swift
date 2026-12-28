@@ -76,11 +76,11 @@ struct MediumWidgetView: View {
                 HStack(spacing: 8) {
                     HStack(spacing: 2) {
                         Circle().fill(Color(hex: "#FF9A76")).frame(width: 4, height: 4)
-                        Text("IN").font(.system(size: 8, weight: .medium)).foregroundStyle(Color(hex: "#6B6165"))
+                        Text("Entrant").font(.system(size: 8, weight: .medium)).foregroundStyle(Color(hex: "#6B6165"))
                     }
                     HStack(spacing: 2) {
                         Circle().fill(Color(hex: "#FFDBC1")).frame(width: 4, height: 4)
-                        Text("OUT").font(.system(size: 8, weight: .medium)).foregroundStyle(Color(hex: "#6B6165"))
+                        Text("Sortant").font(.system(size: 8, weight: .medium)).foregroundStyle(Color(hex: "#6B6165"))
                     }
                 }
             }

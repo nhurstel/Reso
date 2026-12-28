@@ -64,7 +64,7 @@ struct SpeedTestView: View {
                 .foregroundStyle(DashboardTheme.accentText)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Mesure la latence, le débit descendant (25 Mo) et montant (10 Mo) via les serveurs publics Cloudflare.")
+                Text("Mesure de la latence et des débits descendant (25 Mo) et montant (10 Mo) avec les serveurs publics de Cloudflare.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)
                 HStack(spacing: 4) {
@@ -120,16 +120,16 @@ struct SpeedTestView: View {
                 isActive: vm.phase == .measuringLatency
             )
             SpeedMetricCard(
-                title: "Téléchargement",
+                title: "Débit descendant",
                 value: vm.downloadMbps.map { String(format: "%.1f", $0) } ?? "—",
-                unit: "Mbps",
+                unit: "Mbit/s",
                 icon: "arrow.down.circle",
                 isActive: vm.phase == .measuringDownload
             )
             SpeedMetricCard(
-                title: "Envoi",
+                title: "Débit montant",
                 value: vm.uploadMbps.map { String(format: "%.1f", $0) } ?? "—",
-                unit: "Mbps",
+                unit: "Mbit/s",
                 icon: "arrow.up.circle",
                 isActive: vm.phase == .measuringUpload
             )
@@ -193,7 +193,7 @@ struct SpeedGauge: View {
                     Text(String(format: "%.1f", value))
                         .font(.system(size: 32, weight: .bold, design: .monospaced))
                         .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Mbps")
+                    Text("Mbit/s")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(DashboardTheme.textTertiary)
                 } else if phase == .measuringLatency || phase == .measuringUpload {

@@ -13,13 +13,13 @@ struct LocationPermissionNotice: View {
                     .foregroundStyle(DashboardTheme.warning)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("AutoSwitch ne peut pas lire le nom du réseau Wi-Fi")
+                    Text("Nom du réseau Wi-Fi inaccessible")
                         .font(.callout.bold())
                         .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Depuis macOS 14, le nom du réseau n'est visible qu'avec l'autorisation de localisation. Reso n'utilise pas votre position.")
+                    Text("Depuis macOS 14, la lecture de ce nom par AutoSwitch nécessite l’autorisation de localisation. La position n’est pas utilisée.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
-                    Button(permission.status == .denied ? "Ouvrir les Réglages…" : "Autoriser…") {
+                    Button(permission.status == .denied ? "Ouvrir Réglages Système…" : "Autoriser…") {
                         permission.request()
                     }
                     .buttonStyle(DashboardSecondaryButtonStyle())

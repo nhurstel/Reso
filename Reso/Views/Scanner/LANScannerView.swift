@@ -69,7 +69,7 @@ struct LANScannerView: View {
                 ]
             )
         }
-        .alert("Scanner LAN", isPresented: Binding(
+        .alert("Réseau local", isPresented: Binding(
             get: { vm.errorMessage != nil },
             set: { if !$0 { vm.errorMessage = nil } }
         )) {
@@ -88,7 +88,7 @@ struct ScannerControlBar: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 12) {
-                Text("Scanner LAN")
+                Text("Réseau local")
                     .font(.title3.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
                     .fixedSize()
@@ -104,7 +104,7 @@ struct ScannerControlBar: View {
                     }
                 }
                 .frame(width: 240)
-                .help("Interface réseau à utiliser pour le scan")
+                .help("Interface utilisée pour l’analyse")
 
                 // Tri
                 Picker("Tri", selection: $vm.sortOrder) {
@@ -114,23 +114,23 @@ struct ScannerControlBar: View {
                 }
                 .frame(width: 160)
                 .help("Ordre de tri des résultats")
-                .accessibilityLabel("Trier les hôtes par")
+                .accessibilityLabel("Ordre de tri des équipements")
 
                 // Bouton scan
                 if vm.isScanning {
                     Button("Arrêter") { vm.stopScan() }
                         .buttonStyle(DashboardDestructiveButtonStyle())
-                        .help("Arrêter le scan en cours")
+                        .help("Arrêter l’analyse")
                 } else {
                     Button {
                         vm.startScan()
                     } label: {
-                        Label("Scanner", systemImage: "antenna.radiowaves.left.and.right")
+                        Label("Analyser", systemImage: "antenna.radiowaves.left.and.right")
                     }
                     .buttonStyle(DashboardPrimaryButtonStyle())
                     .fixedSize()
                     .disabled(vm.selectedInterface == nil)
-                    .help("Lancer un scan du réseau local")
+                    .help("Analyser le réseau local")
                 }
             }
 
@@ -140,7 +140,7 @@ struct ScannerControlBar: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.destructive)
-                    Text("Sous-réseau \(vm.subnetRangeDisplay) trop large pour le scan (limite /22 = 1 024 hôtes max).")
+                    Text("Sous-réseau \(vm.subnetRangeDisplay) trop étendu. Limite de l’analyse : /22, soit 1 024 adresses.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
                     Spacer()
@@ -150,7 +150,7 @@ struct ScannerControlBar: View {
                     Image(systemName: "info.circle")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.accentText)
-                    Text("Découvre les appareils connectés à votre réseau local via Ping, ARP, résolution DNS inverse et Bonjour.")
+                    Text("Détection des équipements du réseau local par ping, ARP, résolution DNS inverse et Bonjour.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
                     Spacer()
@@ -184,7 +184,7 @@ struct ScannerStatsBar: View {
                     Image(systemName: "desktopcomputer")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.accentText)
-                    Text("\(vm.reachableCount) hôte(s) trouvé(s)")
+                    Text("Équipements détectés : \(vm.reachableCount)")
                         .font(.callout)
                         .foregroundStyle(DashboardTheme.textSecondary)
                 }
@@ -193,7 +193,7 @@ struct ScannerStatsBar: View {
 
                 if vm.isScanning {
                     MonoText(
-                        text: "\(vm.scannedCount) / \(vm.totalCount)",
+                        text: "Analyse : \(vm.scannedCount) sur \(vm.totalCount)",
                         color: DashboardTheme.textSecondary,
                         size: 11
                     )
@@ -215,9 +215,9 @@ struct ScannerStatsBar: View {
 struct ScannerEmptyState: View {
     var body: some View {
         PlaceholderView(
-            title: "Scanner LAN",
+            title: "Aucun équipement détecté",
             icon: "antenna.radiowaves.left.and.right",
-            description: "Sélectionnez une interface et lancez le scan.\nDécouverte par Ping, ARP, DNS et Bonjour."
+            description: "Sélectionner une interface, puis lancer l’analyse."
         )
     }
 }
@@ -247,7 +247,7 @@ struct ScannerResultsList: View {
                         ProgressView()
                             .scaleEffect(0.7)
                             .tint(DashboardTheme.accent)
-                        Text("Scan en cours…")
+                        Text("Analyse en cours…")
                             .font(.callout)
                             .foregroundStyle(DashboardTheme.textSecondary)
                     }
@@ -268,11 +268,11 @@ struct ScannerListHeader: View {
                 .frame(width: 24)
             Text("Adresse IP")
                 .frame(width: 140, alignment: .leading)
-            Text("Nom d'hôte")
+            Text("Nom d’hôte")
                 .frame(minWidth: 160, alignment: .leading)
-            Text("MAC")
+            Text("Adresse MAC")
                 .frame(width: 150, alignment: .leading)
-            Text("RTT")
+            Text("Latence")
                 .frame(width: 80, alignment: .trailing)
             Text("Services")
                 .frame(minWidth: 100, alignment: .leading)
@@ -354,16 +354,16 @@ struct LANHostRow: View {
         .animation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
         .onHover { isHovered = $0 }
         .contextMenu {
-            Button("Copier l'adresse IP") {
+            Button("Copier l’adresse IP") {
                 host.ipAddress.copyToPasteboard()
             }
             if let mac = host.macAddress {
-                Button("Copier l'adresse MAC") {
+                Button("Copier l’adresse MAC") {
                     mac.copyToPasteboard()
                 }
             }
             if let hostname = host.hostname {
-                Button("Copier le nom d'hôte") {
+                Button("Copier le nom d’hôte") {
                     hostname.copyToPasteboard()
                 }
             }
@@ -377,17 +377,17 @@ struct LANHostRow: View {
                 Button {
                     onSaveWoL?()
                 } label: {
-                    Label("Sauvegarder pour WoL", systemImage: "heart")
+                    Label("Enregistrer pour Wake-on-LAN", systemImage: "heart")
                 }
             }
             Divider()
-            Button("Copier toutes les infos") {
+            Button("Copier toutes les informations") {
                 let info = [
-                    "IP: \(host.ipAddress)",
-                    host.hostname.map { "Hostname: \($0)" },
-                    host.macAddress.map { "MAC: \($0)" },
-                    host.responseTime.map { "RTT: \(String(format: "%.1f", $0)) ms" },
-                    host.bonjourServices.isEmpty ? nil : "Services: \(host.bonjourServices.joined(separator: ", "))"
+                    "Adresse IP : \(host.ipAddress)",
+                    host.hostname.map { "Nom d’hôte : \($0)" },
+                    host.macAddress.map { "Adresse MAC : \($0)" },
+                    host.responseTime.map { "Latence : \(String(format: "%.1f", $0)) ms" },
+                    host.bonjourServices.isEmpty ? nil : "Services : \(host.bonjourServices.joined(separator: ", "))"
                 ].compactMap { $0 }.joined(separator: "\n")
 
                 info.copyToPasteboard()
@@ -396,7 +396,7 @@ struct LANHostRow: View {
             Button {
                 showPortScanner = true
             } label: {
-                Label("Scanner les ports", systemImage: "checkerboard.shield")
+                Label("Analyser les ports", systemImage: "checkerboard.shield")
             }
         }
         .sheet(isPresented: $showPortScanner) {
@@ -416,7 +416,7 @@ struct LANHostRow: View {
         case "_http._tcp":     return "HTTP"
         case "_ssh._tcp":      return "SSH"
         case "_smb._tcp":      return "SMB"
-        case "_printer._tcp":  return "Print"
+        case "_printer._tcp":  return "Impression"
         case "_ipp._tcp":      return "IPP"
         case "_airplay._tcp":  return "AirPlay"
         case "_raop._tcp":     return "AirPlay"
@@ -445,7 +445,7 @@ struct WoLSavedDevicesSection: View {
                     Image(systemName: "bolt.fill")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.accentText)
-                    Text("Appareils sauvegardés")
+                    Text("Équipements enregistrés")
                         .font(.caption.bold())
                         .foregroundStyle(DashboardTheme.textSecondary)
                     PillBadge(text: "\(vm.wolStore.devices.count)")
@@ -511,7 +511,7 @@ struct WoLDeviceRow: View {
                     .background(DashboardTheme.accent, in: Circle())
             }
             .buttonStyle(.plain)
-            .help("Envoyer un magic packet Wake-on-LAN")
+            .help("Envoyer un paquet Wake-on-LAN")
             .accessibilityLabel("Réveiller \(device.name)")
 
             Button {
@@ -523,9 +523,9 @@ struct WoLDeviceRow: View {
                     .padding(6)
             }
             .buttonStyle(.plain)
-            .help("Supprimer cet appareil")
+            .help("Supprimer cet équipement")
             .accessibilityLabel("Supprimer \(device.name)")
-            .confirmationDialog("Supprimer \(device.name) ?", isPresented: $confirmsDeletion) {
+            .confirmationDialog("Supprimer \(device.name) ?", isPresented: $confirmsDeletion) {
                 Button("Supprimer", role: .destructive) { vm.wolStore.delete(device) }
                 Button("Annuler", role: .cancel) {}
             }

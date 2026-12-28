@@ -45,7 +45,7 @@ final class SpeedTestViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
 
             if latencyMs == nil {
-                errorMessage = "Serveur Cloudflare inaccessible. Vérifiez votre connexion internet."
+                errorMessage = "Serveur Cloudflare inaccessible. Vérifier la connexion à Internet."
                 phase = .idle
                 return
             }
@@ -61,7 +61,7 @@ final class SpeedTestViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
 
             if downloadMbps == nil {
-                errorMessage = "Mesure du débit échouée. Connexion instable ou timeout."
+                errorMessage = "Échec de la mesure du débit descendant : connexion instable ou délai dépassé. Relancer le test."
                 phase = .idle
                 return
             }
@@ -71,7 +71,7 @@ final class SpeedTestViewModel: ObservableObject {
             uploadMbps = await SpeedTestService.measureUpload()
             guard !Task.isCancelled else { return }
 
-            if uploadMbps == nil { errorMessage = "Mesure du débit montant échouée." }
+            if uploadMbps == nil { errorMessage = "Échec de la mesure du débit montant. Relancer le test." }
             phase = .done
         }
     }

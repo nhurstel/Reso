@@ -33,9 +33,9 @@ struct NetworkInterface: Identifiable, Hashable {
     enum InterfaceType: String, Hashable {
         case wifi        = "Wi-Fi"
         case ethernet    = "Ethernet"
-        case thunderbolt = "Thunderbolt Bridge"
+        case thunderbolt = "Pont Thunderbolt"
         case vpn         = "VPN"
-        case loopback    = "Loopback"
+        case loopback    = "Boucle locale"
         case other       = "Autre"
 
         var icon: String {

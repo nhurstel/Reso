@@ -9,7 +9,7 @@ struct HistoryListView: View {
     @State private var viewMode: HistoryViewMode = .timeline
 
     enum HistoryViewMode: String, CaseIterable {
-        case timeline = "Timeline"
+        case timeline = "Chronologie"
         case list = "Liste"
 
         var icon: String {
@@ -47,7 +47,7 @@ struct HistoryListView: View {
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 160)
-                    .accessibilityLabel("Mode d'affichage")
+                    .accessibilityLabel("Mode d’affichage")
                 }
 
                 Button {
@@ -58,7 +58,7 @@ struct HistoryListView: View {
                 }
                 .buttonStyle(DashboardDestructiveButtonStyle())
                 .disabled(historyStore.snapshots.isEmpty)
-                .help("Effacer tout l'historique")
+                .help("Effacer tout l’historique")
             }
             .padding(.horizontal, DashboardTheme.contentPadding)
             .padding(.vertical, 12)
@@ -69,7 +69,7 @@ struct HistoryListView: View {
                 PlaceholderView(
                     title: "Aucun historique",
                     icon: "clock.arrow.circlepath",
-                    description: "Les configurations appliquées apparaîtront ici au fur et à mesure."
+                    description: "Chaque application de profil est enregistrée dans l’historique."
                 )
             } else {
                 switch viewMode {
@@ -90,7 +90,7 @@ struct HistoryListView: View {
         }
         .background(DashboardTheme.background)
         .confirmationDialog(
-            "Effacer tout l'historique ?",
+            "Effacer tout l’historique ?",
             isPresented: $showClearConfirmation,
             titleVisibility: .visible
         ) {
@@ -99,7 +99,7 @@ struct HistoryListView: View {
             }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("Toutes les entrées d'historique seront supprimées. Cette action est irréversible.")
+            Text("Toutes les entrées seront supprimées définitivement.")
         }
     }
 }
@@ -141,7 +141,7 @@ struct HistoryRowView: View {
                 }
 
                 if !snapshot.dnsServers.isEmpty {
-                    Text("DNS : \(snapshot.dnsServers.joined(separator: ", "))")
+                    Text("DNS : \(snapshot.dnsServers.joined(separator: ", "))")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
                         .lineLimit(1)

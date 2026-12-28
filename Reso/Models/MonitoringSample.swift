@@ -19,26 +19,26 @@ struct MonitoringSample: Identifiable {
 
     static func formatThroughput(_ bytesPerSec: Double) -> String {
         if bytesPerSec < 1024 {
-            return String(format: "%.0f B/s", bytesPerSec)
+            return String(format: "%.0f o/s", bytesPerSec)
         } else if bytesPerSec < 1024 * 1024 {
-            return String(format: "%.1f KB/s", bytesPerSec / 1024)
+            return String(format: "%.1f Ko/s", bytesPerSec / 1024)
         } else if bytesPerSec < 1024 * 1024 * 1024 {
-            return String(format: "%.1f MB/s", bytesPerSec / (1024 * 1024))
+            return String(format: "%.1f Mo/s", bytesPerSec / (1024 * 1024))
         } else {
-            return String(format: "%.2f GB/s", bytesPerSec / (1024 * 1024 * 1024))
+            return String(format: "%.2f Go/s", bytesPerSec / (1024 * 1024 * 1024))
         }
     }
 
     static func formatDataVolume(_ bytes: UInt64) -> String {
         let b = Double(bytes)
         if b < 1024 {
-            return String(format: "%.0f B", b)
+            return String(format: "%.0f o", b)
         } else if b < 1024 * 1024 {
-            return String(format: "%.1f KB", b / 1024)
+            return String(format: "%.1f Ko", b / 1024)
         } else if b < 1024 * 1024 * 1024 {
-            return String(format: "%.1f MB", b / (1024 * 1024))
+            return String(format: "%.1f Mo", b / (1024 * 1024))
         } else {
-            return String(format: "%.2f GB", b / (1024 * 1024 * 1024))
+            return String(format: "%.2f Go", b / (1024 * 1024 * 1024))
         }
     }
 

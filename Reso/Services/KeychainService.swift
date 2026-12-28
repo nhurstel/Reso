@@ -36,7 +36,7 @@ enum KeychainService {
         switch result.status {
         case errSecSuccess:
             guard let data = result.data, data.count == keyLength else {
-                throw AppError.encryptionError("La clé du trousseau est invalide")
+                throw AppError.encryptionError("Clé du trousseau invalide")
             }
             return data
         case errSecItemNotFound:
@@ -57,7 +57,7 @@ enum KeychainService {
             return SecRandomCopyBytes(kSecRandomDefault, keyLength, baseAddress)
         }
         guard result == errSecSuccess else {
-            throw AppError.encryptionError("Génération de clé aléatoire échouée")
+            throw AppError.encryptionError("Génération de la clé aléatoire impossible")
         }
         return keyData
     }

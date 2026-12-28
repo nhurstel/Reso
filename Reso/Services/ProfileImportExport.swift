@@ -59,7 +59,7 @@ enum ProfileImport {
         guard proxy.isEnabled, proxy.hasPAC, let scheme = proxy.pacURL.range(of: "://") else { return nil }
         let server = proxy.pacURL[scheme.upperBound...].prefix { !"/?#".contains($0) }
         guard server.contains("@") else { return nil }
-        return "l'URL PAC contient un identifiant, qui peut masquer le vrai serveur"
+        return "URL PAC avec identifiant : le serveur réel peut être masqué. Retirer l’identifiant de l’adresse."
     }
 
     /// Accepte le format d'export (avec métadonnées) ou un simple tableau de profils.
@@ -76,21 +76,21 @@ enum ProfileImport {
         let interface = isKnown
             ? "\(profile.interfaceDisplayName) (\(profile.interfaceName))" : "\(profile.interfaceName), absente de ce Mac"
         var lines = ["\(interface) · \(profile.summary)"]
-        if profile.ipMode == .staticIP { lines.append("Masque : \(profile.subnetMask)") }
-        if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append("Passerelle : \(profile.gateway)") }
-        if profile.ipv6Mode == .disabled { lines.append("IPv6 : désactivé") }
-        if profile.ipv6Mode == .manual { lines.append("IPv6 : \(profile.ipv6Address)/\(profile.ipv6PrefixLength)") }
-        lines.append("DNS : \(profile.dnsServers.isEmpty ? "automatiques" : profile.dnsDisplay)")
+        if profile.ipMode == .staticIP { lines.append("Masque : \(profile.subnetMask)") }
+        if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append("Passerelle : \(profile.gateway)") }
+        if profile.ipv6Mode == .disabled { lines.append("IPv6 : désactivé") }
+        if profile.ipv6Mode == .manual { lines.append("IPv6 : \(profile.ipv6Address)/\(profile.ipv6PrefixLength)") }
+        lines.append("DNS : \(profile.dnsServers.isEmpty ? "automatique" : profile.dnsDisplay)")
         if !profile.searchDomains.isEmpty {
-            lines.append("Domaines de recherche : \(profile.searchDomains.joined(separator: ", "))")
+            lines.append("Domaines de recherche : \(profile.searchDomains.joined(separator: ", "))")
         }
         let proxy = profile.proxy
         guard proxy.isEnabled else { return lines }
-        if proxy.hasHTTP { lines.append("Proxy HTTP : \(proxy.httpHost):\(proxy.httpPort)") }
-        if proxy.hasHTTPS { lines.append("Proxy HTTPS : \(proxy.effectiveHTTPSHost):\(proxy.effectiveHTTPSPort)") }
-        if proxy.hasSOCKS { lines.append("Proxy SOCKS : \(proxy.socksHost):\(proxy.socksPort)") }
-        if proxy.hasPAC { lines.append("Proxy automatique (PAC) : \(proxy.pacURL)") }
-        if proxy.hasBypass { lines.append("Sans proxy : \(proxy.bypassList.joined(separator: ", "))") }
+        if proxy.hasHTTP { lines.append("Proxy HTTP : \(proxy.httpHost):\(proxy.httpPort)") }
+        if proxy.hasHTTPS { lines.append("Proxy HTTPS : \(proxy.effectiveHTTPSHost):\(proxy.effectiveHTTPSPort)") }
+        if proxy.hasSOCKS { lines.append("Proxy SOCKS : \(proxy.socksHost):\(proxy.socksPort)") }
+        if proxy.hasPAC { lines.append("Proxy automatique (URL PAC) : \(proxy.pacURL)") }
+        if proxy.hasBypass { lines.append("Contournement du proxy : \(proxy.bypassList.joined(separator: ", "))") }
         return lines
     }
 
@@ -135,8 +135,8 @@ enum ProfileImportExport {
     static func exportProfiles(_ profiles: [NetworkProfile]) throws -> Bool {
         let panel = NSSavePanel()
         panel.title = "Exporter les profils"
-        panel.nameFieldLabel = "Nom du fichier :"
-        panel.message = "Le fichier n'est pas chiffré : adresses, proxys et noms de réseaux Wi-Fi y seront lisibles."
+        panel.nameFieldLabel = "Nom du fichier :"
+        panel.message = "Le fichier n’est pas chiffré. Les adresses, les proxys et les noms de réseau Wi-Fi y sont lisibles."
         panel.canCreateDirectories = true
 
         // Nom par défaut basé sur le contenu
@@ -172,7 +172,7 @@ enum ProfileImportExport {
     static func chooseFile() throws -> Data? {
         let panel = NSOpenPanel()
         panel.title = "Importer des profils"
-        panel.message = "Sélectionnez un fichier .resoprofile ou .json"
+        panel.message = "Formats acceptés : .resoprofile, .json"
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.canChooseFiles = true

@@ -11,8 +11,8 @@ final class DiagnosticViewModel: ObservableObject {
     enum DiagnosticTab: String, CaseIterable, Identifiable {
         case ping = "Ping"
         case traceroute = "Traceroute"
-        case dns = "DNS Lookup"
-        case externalIP = "IP Externe"
+        case dns = "Résolution DNS"
+        case externalIP = "IP publique"
         case speedTest  = "Débit"
 
         var id: String { rawValue }
@@ -63,7 +63,7 @@ final class DiagnosticViewModel: ObservableObject {
 
     // MARK: - Ping actions
 
-    private static let invalidHost = "Hôte invalide : saisissez un nom de domaine ou une adresse IP."
+    private static let invalidHost = "Hôte invalide. Saisir un nom de domaine ou une adresse IP."
 
     func startPing() {
         guard !isPinging else { return }

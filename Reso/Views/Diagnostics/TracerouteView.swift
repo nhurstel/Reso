@@ -14,7 +14,7 @@ struct TracerouteView: View {
                 Image(systemName: "info.circle")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.accentText)
-                Text("Trace le chemin réseau vers un hôte en identifiant chaque routeur intermédiaire et sa latence.")
+                Text("Chemin réseau vers un hôte : routeurs intermédiaires et latence de chacun.")
                     .font(.caption)
                     .foregroundStyle(DashboardTheme.textSecondary)
                 Spacer()
@@ -23,19 +23,19 @@ struct TracerouteView: View {
 
             // Controls
             HStack(spacing: 8) {
-                DashboardTextField(placeholder: "Hôte ou IP (ex: google.com, 8.8.8.8)", text: $vm.tracerouteHost)
+                DashboardTextField(placeholder: "Nom d’hôte ou adresse IP (exemples : google.com, 8.8.8.8)", text: $vm.tracerouteHost)
                     .onSubmit { vm.startTraceroute() }
 
-                Stepper("Max \(vm.tracerouteMaxHops)", value: $vm.tracerouteMaxHops, in: 5...64)
+                Stepper("Sauts : \(vm.tracerouteMaxHops)", value: $vm.tracerouteMaxHops, in: 5...64)
                     .foregroundStyle(DashboardTheme.textSecondary)
                     .frame(width: 120)
-                    .help("Nombre maximum de sauts")
+                    .help("Nombre maximal de sauts (routeurs traversés)")
 
                 if vm.isTracing {
-                    Button("Stop") { vm.stopTraceroute() }
+                    Button("Arrêter") { vm.stopTraceroute() }
                         .buttonStyle(DashboardDestructiveButtonStyle())
                 } else {
-                    Button("Tracer") { vm.startTraceroute() }
+                    Button("Lancer") { vm.startTraceroute() }
                         .buttonStyle(DashboardPrimaryButtonStyle())
                         .disabled(vm.tracerouteHost.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -84,7 +84,7 @@ struct TracerouteView: View {
             VStack(spacing: 0) {
                 // Source
                 hopNode(
-                    label: "Vous",
+                    label: "Ce Mac",
                     sublabel: "Source",
                     icon: "desktopcomputer",
                     color: DashboardTheme.accent,
@@ -261,7 +261,7 @@ struct TracerouteView: View {
                     .font(.system(size: 32))
                     .foregroundStyle(DashboardTheme.accent.opacity(0.6))
             }
-            Text("Tracez le chemin réseau vers un hôte")
+            Text("Saisir un nom d’hôte ou une adresse IP, puis lancer le traceroute")
                 .foregroundStyle(DashboardTheme.textSecondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)

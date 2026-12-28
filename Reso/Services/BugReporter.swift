@@ -16,7 +16,7 @@ enum BugReporter {
         var lines: [String] = []
         let iso = ISO8601DateFormatter()
 
-        lines.append("=== Rapport de bug Reso ===")
+        lines.append("=== Rapport d’anomalie Reso ===")
         lines.append("Date    : \(iso.string(from: Date()))")
         lines.append("")
 
@@ -26,7 +26,7 @@ enum BugReporter {
         lines.append("Version : \(appVersion())")
         lines.append("")
 
-        lines.append("--- Logs (\(logs.count) entrées) ---")
+        lines.append("--- Journal (\(logs.count) entrées) ---")
         if logs.isEmpty {
             lines.append("(aucun message)")
         } else {
@@ -48,7 +48,7 @@ enum BugReporter {
         let report = generateReport(logs: logs)
 
         let panel = NSSavePanel()
-        panel.title = "Exporter le rapport de bug"
+        panel.title = "Exporter le rapport d’anomalie"
         panel.nameFieldStringValue = "reso_bug_\(dateStamp()).log"
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true

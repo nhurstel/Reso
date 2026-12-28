@@ -82,7 +82,7 @@ final class NetworkApplier {
     ) throws -> ServiceConfigurationReader.Result {
         guard let current = readConfiguration(bsdName) else {
             throw AppError.networkApplyError(
-                "l'interface \(displayName) (\(bsdName)) n'existe pas dans la configuration réseau de ce Mac.")
+                "l’interface \(displayName) (\(bsdName)) n’existe pas dans la configuration réseau de ce Mac.")
         }
         return current
     }

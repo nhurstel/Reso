@@ -36,11 +36,11 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© Nathan HURSTEL</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Reso recherche les appareils présents sur votre réseau local.</string>
+	<string>Détection des équipements présents sur le réseau local.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Reso lit le nom du réseau Wi-Fi pour appliquer automatiquement le bon profil. Votre position n'est ni lue ni enregistrée.</string>
+	<string>Le nom du réseau Wi-Fi est requis pour appliquer automatiquement le profil associé. La position n’est ni lue ni enregistrée.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Reso lit le nom du réseau Wi-Fi pour appliquer automatiquement le bon profil. Votre position n'est ni lue ni enregistrée.</string>
+	<string>Le nom du réseau Wi-Fi est requis pour appliquer automatiquement le profil associé. La position n’est ni lue ni enregistrée.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SUAutomaticallyUpdate</key>

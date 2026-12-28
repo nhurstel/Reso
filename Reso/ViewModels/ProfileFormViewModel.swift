@@ -71,23 +71,23 @@ final class ProfileFormViewModel: ObservableObject {
     // Erreurs sous les champs : seulement après une saisie, un champ vide n'est pas « faux ».
 
     var ipError: String? {
-        error("Adresse IP invalide", ipAddress, when: ipMode == .staticIP, IPValidator.isValidIPv4)
+        error("Adresse IP invalide. Saisir quatre valeurs de 0 à 255.", ipAddress, when: ipMode == .staticIP, IPValidator.isValidIPv4)
     }
     var maskError: String? {
-        error("Masque invalide", subnetMask, when: ipMode == .staticIP, IPValidator.isValidSubnetMask)
+        error("Masque invalide. Exemple : 255.255.255.0.", subnetMask, when: ipMode == .staticIP, IPValidator.isValidSubnetMask)
     }
     var gatewayError: String? {
-        error("Passerelle invalide", gateway, when: ipMode == .staticIP, IPValidator.isValidIPv4)
+        error("Passerelle invalide. Saisir quatre valeurs de 0 à 255.", gateway, when: ipMode == .staticIP, IPValidator.isValidIPv4)
     }
     func dnsError(at index: Int) -> String? {
         guard dnsServers.indices.contains(index) else { return nil }
         return error("Adresse IPv4 ou IPv6 attendue", dnsServers[index], IPValidator.isValidIP)
     }
     var ipv6Error: String? {
-        error("Adresse IPv6 invalide", ipv6Address, when: ipv6Mode == .manual, IPValidator.isValidIPv6)
+        error("Adresse IPv6 invalide. Exemple : 2001:db8::1.", ipv6Address, when: ipv6Mode == .manual, IPValidator.isValidIPv6)
     }
     var ipv6PrefixError: String? {
-        error("Préfixe invalide (1-128)", ipv6PrefixLength, when: ipv6Mode == .manual, IPValidator.isValidPrefixLength)
+        error("Préfixe invalide. Saisir une valeur de 1 à 128.", ipv6PrefixLength, when: ipv6Mode == .manual, IPValidator.isValidPrefixLength)
     }
     var proxyHTTPPortError: String? {
         error(Self.portMessage, proxyHTTPPort, when: proxyEnabled, IPValidator.isValidPort)
@@ -99,7 +99,7 @@ final class ProfileFormViewModel: ObservableObject {
         error(Self.portMessage, proxySOCKSPort, when: proxyEnabled, IPValidator.isValidPort)
     }
 
-    private static let portMessage = "Port invalide (1-65535)"
+    private static let portMessage = "Port invalide. Saisir une valeur de 1 à 65535."
 
     private func error(
         _ message: String, _ value: String, when applies: Bool = true, _ isValid: (String) -> Bool

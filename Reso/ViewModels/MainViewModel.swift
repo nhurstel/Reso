@@ -17,10 +17,10 @@ enum SidebarItem: Hashable {
         switch self {
         case .interfaces:   return "Interfaces"
         case .profiles:     return "Profils"
-        case .comparison:   return "Comparer"
+        case .comparison:   return "Comparaison"
         case .diagnostics:  return "Diagnostic"
-        case .scanner:      return "Scanner LAN"
-        case .monitoring:   return "Monitoring"
+        case .scanner:      return "Réseau local"
+        case .monitoring:   return "Supervision"
         case .logs:         return "Historique"
         }
     }

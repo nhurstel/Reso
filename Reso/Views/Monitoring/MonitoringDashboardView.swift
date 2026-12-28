@@ -62,7 +62,7 @@ struct MonitoringDashboardView: View {
                                     ("≥ 100 ms", DashboardTheme.destructive)
                                 ])
                             }
-                            chartSection("Gigue (jitter)", icon: "waveform.path", subtitle: "variation entre pings (ms)") {
+                            chartSection("Gigue", icon: "waveform.path", subtitle: "variation entre pings (ms)") {
                                 JitterChart(samples: displayedSamples, timeWindow: timeWindow.interval)
                                 chartColorLegend(items: [
                                     ("< 5 ms", DashboardTheme.success),
@@ -76,7 +76,7 @@ struct MonitoringDashboardView: View {
                         HStack(spacing: DashboardTheme.componentSpacing) {
                             chartSection("Résolution DNS", icon: "globe", subtitle: "apple.com (ms)") {
                                 DNSChart(samples: displayedSamples, timeWindow: timeWindow.interval)
-                                chartColorLegend(items: [("Temps résolution DNS", DashboardTheme.chartBlue)])
+                                chartColorLegend(items: [("Temps de résolution DNS", DashboardTheme.chartBlue)])
                             }
 
                             // Panneau fiabilité
@@ -86,7 +86,7 @@ struct MonitoringDashboardView: View {
                                 VStack(spacing: 12) {
                                     HStack(spacing: 20) {
                                         QualityGauge(score: displayedStats.qualityScore)
-                                            .help("Score 0-100 calculé sur : latence (40 pts), jitter (25 pts), perte de paquets (35 pts)")
+                                            .help("Score de 0 à 100 : latence (40 points), gigue (25 points), perte de paquets (35 points)")
                                         PacketLossIndicator(loss: monitoringService.currentPacketLoss)
                                             .help("Pourcentage de pings sans réponse vers \(monitoringService.pingTargetLabel) sur les 30 derniers échantillons")
                                     }
@@ -107,17 +107,17 @@ struct MonitoringDashboardView: View {
                 VStack(spacing: 16) {
                     ProgressView()
                         .scaleEffect(0.8)
-                    Text("Collecte des données en cours…")
+                    Text("Collecte des données…")
                         .foregroundStyle(DashboardTheme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 PlaceholderView(
-                    title: "Monitoring réseau",
+                    title: "Supervision réseau",
                     icon: "chart.xyaxis.line",
                     description: selectedInterface == nil
-                        ? "Choisissez une interface dans le sélecteur ci-dessus pour activer le monitoring."
-                        : "Lancez le monitoring pour visualiser débit, latence, jitter, DNS et perte de paquets en temps réel.",
+                        ? "Sélectionner une interface dans le menu ci-dessus pour démarrer la supervision."
+                        : "Démarrer la supervision pour afficher débit, latence, gigue, DNS et perte de paquets en temps réel.",
                     actionLabel: selectedInterface != nil ? "Démarrer" : nil,
                     action: selectedInterface != nil ? { startMonitoring() } : nil
                 )
@@ -136,7 +136,7 @@ struct MonitoringDashboardView: View {
     private var controlBar: some View {
         VStack(spacing: 8) {
             HStack(spacing: 12) {
-                Text("Monitoring")
+                Text("Supervision")
                     .font(.title3.bold())
                     .foregroundStyle(DashboardTheme.textPrimary)
 
@@ -164,12 +164,12 @@ struct MonitoringDashboardView: View {
                 .frame(width: 200)
 
                 TimeWindowPicker(selection: $timeWindow)
-                    .help("Fenêtre temporelle affichée sur les graphiques")
+                    .help("Période affichée sur les graphiques")
 
                 if monitoringService.isMonitoring {
                     Button("Arrêter") { monitoringService.stop() }
                         .buttonStyle(DashboardDestructiveButtonStyle())
-                        .help("Arrêter la collecte de métriques")
+                        .help("Arrêter la supervision")
                 } else {
                     Button {
                         startMonitoring()
@@ -178,7 +178,7 @@ struct MonitoringDashboardView: View {
                     }
                     .buttonStyle(DashboardPrimaryButtonStyle())
                     .disabled(selectedInterface == nil)
-                    .help(selectedInterface == nil ? "Sélectionnez d'abord une interface" : "Démarrer le monitoring en temps réel")
+                    .help(selectedInterface == nil ? "Sélectionner une interface au préalable" : "Démarrer la supervision")
                 }
             }
 
@@ -187,7 +187,7 @@ struct MonitoringDashboardView: View {
                     Image(systemName: "info.circle")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.accentText)
-                    Text("Mesure le débit, la latence, le jitter, la résolution DNS et les pertes de paquets en temps réel.")
+                    Text("Mesure en temps réel : débit, latence, gigue (variation de la latence), résolution DNS et perte de paquets.")
                         .font(.caption)
                         .foregroundStyle(DashboardTheme.textSecondary)
                     Spacer()
@@ -207,24 +207,24 @@ struct MonitoringDashboardView: View {
                 value: MonitoringSample.formatThroughput(monitoringService.currentThroughputIn),
                 icon: "arrow.down",
                 color: DashboardTheme.accent,
-                help: "Débit de réception actuel sur l'interface sélectionnée (bytes/s)"
+                help: "Débit de réception actuel de l’interface sélectionnée, en octets par seconde"
             )
             liveStatCard(
                 "Débit sortant",
                 value: MonitoringSample.formatThroughput(monitoringService.currentThroughputOut),
                 icon: "arrow.up",
                 color: DashboardTheme.brandPeach,
-                help: "Débit d'émission actuel sur l'interface sélectionnée (bytes/s)"
+                help: "Débit d’émission actuel de l’interface sélectionnée, en octets par seconde"
             )
             liveStatCard(
                 "Latence",
                 value: MonitoringSample.formatLatency(monitoringService.currentLatency),
                 icon: "clock",
                 color: latencyColor,
-                help: "Aller-retour ping vers \(monitoringService.pingTargetLabel) · vert < 20 ms · orange < 100 ms · rouge ≥ 100 ms"
+                help: "Durée aller-retour d’un ping vers \(monitoringService.pingTargetLabel) · vert < 20 ms · orange < 100 ms · rouge ≥ 100 ms"
             )
             liveStatCard(
-                "Jitter",
+                "Gigue",
                 value: MonitoringSample.formatLatency(monitoringService.currentJitter),
                 icon: "waveform.path",
                 color: jitterColor,
@@ -235,14 +235,14 @@ struct MonitoringDashboardView: View {
                 value: MonitoringSample.formatLatency(displayedSamples.last?.dnsResolutionTime),
                 icon: "globe",
                 color: DashboardTheme.chartBlue,
-                help: "Temps de résolution DNS pour apple.com (mesure la réactivité du résolveur DNS)"
+                help: "Temps de résolution DNS pour apple.com"
             )
             liveStatCard(
                 "Perte",
-                value: String(format: "%.1f%%", monitoringService.currentPacketLoss * 100),
+                value: String(format: "%.1f %%", monitoringService.currentPacketLoss * 100),
                 icon: "exclamationmark.triangle",
                 color: lossColor,
-                help: "Pourcentage de pings sans réponse sur les 30 derniers échantillons · vert < 1% · orange < 5% · rouge ≥ 5%"
+                help: "Pourcentage de pings sans réponse sur les 30 derniers échantillons · vert < 1 % · orange < 5 % · rouge ≥ 5 %"
             )
         }
     }
@@ -275,7 +275,7 @@ struct MonitoringDashboardView: View {
             HStack(spacing: 6) {
                 HStack(spacing: 4) {
                     Circle().fill(DashboardTheme.accent).frame(width: 6, height: 6)
-                    Text("IN")
+                    Text("Entrant")
                         .font(.caption2.bold())
                         .foregroundStyle(DashboardTheme.textTertiary)
                 }
@@ -287,7 +287,7 @@ struct MonitoringDashboardView: View {
             HStack(spacing: 6) {
                 HStack(spacing: 4) {
                     Circle().fill(DashboardTheme.brandPeach).frame(width: 6, height: 6)
-                    Text("OUT")
+                    Text("Sortant")
                         .font(.caption2.bold())
                         .foregroundStyle(DashboardTheme.textTertiary)
                 }
@@ -325,7 +325,7 @@ struct MonitoringDashboardView: View {
                     statsRow("Moyenne", MonitoringSample.formatLatency(displayedStats.avgLatency))
                     statsRow("Minimum", MonitoringSample.formatLatency(displayedStats.minLatency))
                     statsRow("Maximum", MonitoringSample.formatLatency(displayedStats.maxLatency))
-                    statsRow("Jitter moyen", MonitoringSample.formatLatency(displayedStats.avgJitter))
+                    statsRow("Gigue moyenne", MonitoringSample.formatLatency(displayedStats.avgJitter))
                 }
 
                 // Débit détaillé
@@ -346,9 +346,9 @@ struct MonitoringDashboardView: View {
 
                 // Fiabilité
                 statsCard("Fiabilité") {
-                    statsRow("Perte paquets", String(format: "%.1f%%", displayedStats.packetLoss * 100))
+                    statsRow("Perte de paquets", String(format: "%.1f %%", displayedStats.packetLoss * 100))
                     statsRow("Qualité", "\(displayedStats.qualityScore)/100")
-                    statsRow("Verdict", displayedStats.qualityLabel)
+                    statsRow("Appréciation", displayedStats.qualityLabel)
                     statsRow("Cible ping", monitoringService.pingTargetLabel)
                 }
             }

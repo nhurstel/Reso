@@ -188,7 +188,7 @@ struct JitterChart: View {
             ForEach(validSamples) { sample in
                 BarMark(
                     x: .value("Temps", sample.timestamp),
-                    y: .value("Jitter", sample.jitter ?? 0)
+                    y: .value("Gigue", sample.jitter ?? 0)
                 )
                 .foregroundStyle(jitterColor(sample.jitter ?? 0).opacity(0.7))
             }
@@ -299,7 +299,7 @@ struct PacketLossIndicator: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(String(format: "%.1f%%", loss * 100))
+            Text(String(format: "%.1f %%", loss * 100))
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .foregroundStyle(lossColor)
                 .contentTransition(.numericText())
@@ -377,8 +377,8 @@ struct TimeWindowPicker: View {
     @Binding var selection: TimeWindow
 
     enum TimeWindow: String, CaseIterable, Identifiable {
-        case oneMinute = "60s"
-        case fiveMinutes = "5min"
+        case oneMinute = "60 s"
+        case fiveMinutes = "5 min"
 
         var id: String { rawValue }
 
@@ -391,13 +391,13 @@ struct TimeWindowPicker: View {
     }
 
     var body: some View {
-        Picker("Fenêtre", selection: $selection) {
+        Picker("Période", selection: $selection) {
             ForEach(TimeWindow.allCases) { window in
                 Text(window.rawValue).tag(window)
             }
         }
         .pickerStyle(.segmented)
         .fixedSize()
-        .accessibilityLabel("Fenêtre temporelle de monitoring")
+        .accessibilityLabel("Période affichée sur les graphiques")
     }
 }

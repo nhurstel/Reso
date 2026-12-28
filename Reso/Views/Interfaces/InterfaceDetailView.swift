@@ -47,7 +47,7 @@ struct InterfaceDetailView: View {
 
                 // Matériel
                 DetailSection(title: "Matériel") {
-                    DetailRow(label: "BSD Name", value: interface.bsdName, mono: true)
+                    DetailRow(label: "Nom BSD", value: interface.bsdName, mono: true)
                     DetailRow(label: "Adresse MAC", value: interface.macAddress ?? "—", mono: true)
                     DetailRow(label: "Type", value: interface.type.rawValue)
                     if let ipv6 = interface.ipv6Address {
@@ -58,7 +58,7 @@ struct InterfaceDetailView: View {
                 // Profils associés
                 let relatedProfiles = profileStore.profilesForInterface(interface.bsdName)
                 if !relatedProfiles.isEmpty {
-                    DetailSection(title: "Profils associés (\(relatedProfiles.count))") {
+                    DetailSection(title: "Profils associés : \(relatedProfiles.count)") {
                         ForEach(relatedProfiles) { profile in
                             Button {
                                 vm.selectedSidebarItem = .profiles
@@ -88,17 +88,17 @@ struct InterfaceDetailView: View {
                         Button {
                             if usesManualAddress { confirmsDHCP = true } else { profileVM.renewDHCP(interface: interface) }
                         } label: {
-                            Label(usesManualAddress ? "Passer en DHCP…" : "Renouveler DHCP", systemImage: "arrow.clockwise")
+                            Label(usesManualAddress ? "Passer en DHCP…" : "Renouveler le bail", systemImage: "arrow.clockwise")
                         }
                         .buttonStyle(DashboardSecondaryButtonStyle())
                         .help(usesManualAddress
-                            ? "Remplacer l'adresse fixe par une adresse automatique"
-                            : "Forcer le renouvellement du bail DHCP sur cette interface")
-                        .confirmationDialog("Passer \(interface.displayName) en DHCP ?", isPresented: $confirmsDHCP) {
+                            ? "Remplacer l’adresse fixe par une adresse automatique"
+                            : "Renouveler le bail DHCP de cette interface")
+                        .confirmationDialog("Passer \(interface.displayName) en DHCP ?", isPresented: $confirmsDHCP) {
                             Button("Passer en DHCP", role: .destructive) { profileVM.renewDHCP(interface: interface) }
                             Button("Annuler", role: .cancel) {}
                         } message: {
-                            Text("L'adresse fixe \(interface.ipDisplay) sera remplacée. Créez un snapshot avant si vous voulez la retrouver.")
+                            Text("L’adresse fixe \(interface.ipDisplay) sera remplacée. Pour la conserver, capturer la configuration au préalable.")
                         }
                         .disabled(profileVM.isApplying)
                     }
@@ -107,10 +107,10 @@ struct InterfaceDetailView: View {
                         profileVM.snapshotCurrentInterface(interface)
                         vm.selectedSidebarItem = .profiles
                     } label: {
-                        Label("Snapshot", systemImage: "camera")
+                        Label("Capturer", systemImage: "camera")
                     }
                     .buttonStyle(DashboardSecondaryButtonStyle())
-                    .help("Capturer la configuration actuelle de cette interface en profil")
+                    .help("Capturer la configuration de cette interface dans un nouveau profil")
 
                     Button {
                         profileVM.profileToEdit = nil
@@ -119,7 +119,7 @@ struct InterfaceDetailView: View {
                         Label("Nouveau profil", systemImage: "plus")
                     }
                     .buttonStyle(DashboardPrimaryButtonStyle())
-                    .help("Créer un nouveau profil réseau vierge")
+                    .help("Créer un profil réseau vierge")
                 }
                 .padding(.horizontal, DashboardTheme.contentPadding)
             }
