@@ -2,151 +2,64 @@ import Foundation
 
 // MARK: - NetworkSetupExecutor
 
-/// Protocole injectable pour l'exécution des commandes networksetup.
-/// Permet de remplacer l'exécution système réelle par un mock dans les tests.
+/// Exécution injectable d'un lot de commandes privilégiées.
 protocol NetworkSetupExecutor: Sendable {
-    /// Exécute une commande networksetup avec les arguments donnés selon le mode d'exécution.
-    /// - Parameters:
-    ///   - command: La commande networksetup (ex: "-setdhcp", "-setmanual").
-    ///   - arguments: Les arguments positionnels (service name, adresses, etc.).
-    ///   - mode: Le mode d'exécution (sudo NOPASSWD ou osascript).
-    /// - Throws: `AppError.networkApplyError` ou `AppError.privilegeRequired` en cas d'échec.
-    func run(command: String, arguments: [String], mode: ExecutionMode) async throws
+    /// Exécute les commandes dans l'ordre et s'arrête à la première erreur.
+    /// En cas d'échec, `rollback` est exécuté, puis l'erreur d'origine est propagée.
+    func execute(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand], mode: ExecutionMode) async throws
 }
 
 // MARK: - RealNetworkSetupExecutor
 
-/// Implémentation de production : route vers sudo ou osascript selon le mode.
-final class RealNetworkSetupExecutor: NetworkSetupExecutor {
+struct RealNetworkSetupExecutor: NetworkSetupExecutor {
 
-    func run(command: String, arguments: [String], mode: ExecutionMode) async throws {
+    /// Préfixe d'exécution en mode accès rapide.
+    var sudo = ["/usr/bin/sudo", "-n"]
+
+    func execute(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand], mode: ExecutionMode) async throws {
+        try (commands + rollback).flatMap(\.arguments).forEach(ShellQuoting.validate)
+
         switch mode {
         case .sudo:
-            try await executeViaSudo(command: command, arguments: arguments)
-        case .osascript:
-            try await executeViaOsascript(command: command, arguments: arguments)
-        }
-    }
-
-    // MARK: - sudo execution
-
-    private func executeViaSudo(command: String, arguments: [String]) async throws {
-        try await runSudo(
-            executable: "/usr/sbin/networksetup",
-            arguments: [command] + arguments
-        )
-    }
-
-    /// Exécute un binaire via `sudo -n` (NOPASSWD, sans prompt).
-    private func runSudo(executable: String, arguments: [String]) async throws {
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            group.addTask {
-                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                    let process = Process()
-                    process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
-                    process.arguments = ["-n", executable] + arguments
-
-                    let pipe = Pipe()
-                    process.standardOutput = pipe
-                    process.standardError = pipe
-
-                    process.terminationHandler = { terminatedProcess in
-                        if terminatedProcess.terminationStatus != 0 {
-                            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                            let output = String(data: data, encoding: .utf8)?
-                                .trimmingCharacters(in: .whitespacesAndNewlines) ?? "Erreur inconnue"
-                            continuation.resume(throwing: AppError.networkApplyError(output))
-                        } else {
-                            continuation.resume()
-                        }
-                    }
-
-                    do {
-                        try process.run()
-                    } catch {
-                        continuation.resume(throwing: AppError.networkApplyError(error.localizedDescription))
-                    }
-                }
-            }
-
-            // Watchdog : timeout après 30 secondes
-            group.addTask {
-                try await Task.sleep(for: .seconds(30))
-                throw AppError.networkApplyError("Timeout : la commande n'a pas répondu en 30 secondes")
-            }
-
-            // Le premier à finir gagne, l'autre est annulé
-            try await group.next()
-            group.cancelAll()
-        }
-    }
-
-    // MARK: - osascript execution
-
-    /// Caractères interdits dans les arguments de commande (injection shell).
-    static let forbiddenChars: Set<Character> = [";", "|", "&", "`", "$", "(", ")", "{", "}", "<", ">", "\n", "\r"]
-
-    private func validateArgument(_ arg: String) throws {
-        if arg.contains(where: { Self.forbiddenChars.contains($0) }) {
-            throw AppError.networkApplyError("Caractère interdit détecté dans l'argument : \(arg)")
-        }
-    }
-
-    private func executeViaOsascript(command: String, arguments: [String]) async throws {
-        try validateArgument(command)
-        for arg in arguments {
-            try validateArgument(arg)
-        }
-
-        let allArgs = [command] + arguments
-        let escapedArgs = allArgs.map { escapeForShell($0) }
-        let shellCommand = "/usr/sbin/networksetup " + escapedArgs.joined(separator: " ")
-
-        try await runOsascript(shellCommand: shellCommand)
-    }
-
-    /// Exécute un script shell via osascript avec privilèges admin.
-    private func runOsascript(shellCommand: String) async throws {
-        let safeCommand = shellCommand
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-        let script = "do shell script \"\(safeCommand)\" with administrator privileges"
-
-        return try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            process.arguments = ["-e", script]
-
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = pipe
-
-            process.terminationHandler = { terminatedProcess in
-                if terminatedProcess.terminationStatus != 0 {
-                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                    let output = String(data: data, encoding: .utf8)?
-                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? "Erreur inconnue"
-
-                    if output.contains("User canceled") || output.contains("-128") {
-                        continuation.resume(throwing: AppError.privilegeRequired)
-                    } else {
-                        continuation.resume(throwing: AppError.networkApplyError(output))
-                    }
-                } else {
-                    continuation.resume()
-                }
-            }
-
             do {
-                try process.run()
+                for command in commands { try await run(command) }
             } catch {
-                continuation.resume(throwing: AppError.networkApplyError(error.localizedDescription))
+                for command in rollback { await undo(command) }
+                throw error
             }
+        case .osascript:
+            // Un seul script, donc une seule invite, retour arrière compris.
+            try await PrivilegedShell.run(Self.script(commands, rollback: rollback))
         }
     }
 
-    private func escapeForShell(_ arg: String) -> String {
-        let escaped = arg.replacingOccurrences(of: "'", with: "'\\''")
-        return "'\(escaped)'"
+    private func run(_ command: PrivilegedCommand) async throws {
+        let words = sudo + [command.executable] + command.arguments
+        let output: ProcessOutput
+        do {
+            output = try await ProcessRunner.run(words[0], Array(words.dropFirst()))
+        } catch {
+            throw AppError.networkApplyError(error.localizedDescription)
+        }
+        guard output.succeeded else { throw AppError.networkApplyError(output.message) }
+    }
+
+    private func undo(_ command: PrivilegedCommand) async {
+        do {
+            try await run(command)
+        } catch {
+            ResoLogger.apply.error("Retour arrière incomplet (\(command.subcommand)) : \(error.localizedDescription)")
+        }
+    }
+
+    /// `do shell script` ne remonte que stderr, alors que `networksetup` écrit ses erreurs
+    /// sur stdout : la sortie est redirigée, et celle du retour arrière ignorée.
+    static func script(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand]) -> String {
+        func line(_ command: PrivilegedCommand) -> String {
+            ([command.executable] + command.arguments).map(ShellQuoting.posix).joined(separator: " ")
+        }
+        let apply = commands.map(line).joined(separator: " && ")
+        let undo = rollback.map { "\(line($0)) >/dev/null 2>&1; " }.joined()
+        return "{ \(apply); } 1>&2 || { \(undo)exit 1; }"
     }
 }

@@ -1,439 +1,993 @@
+import AppKit
 import SwiftUI
 
-// MARK: - Glassmorphism Card Modifier
-
-/// Glassmorphism adaptatif : material blur + overlay lumineux + bordure glow + ombre chaude.
-/// S'adapte automatiquement au mode clair/sombre.
-struct GlassCardModifier: ViewModifier {
-    var padding: CGFloat = DashboardTheme.contentPadding
-    var cornerRadius: CGFloat = DashboardTheme.cardRadius
-    @Environment(\.colorScheme) private var colorScheme
-
-    func body(content: Content) -> some View {
-        content
-            .padding(padding)
-            .background {
-                if colorScheme == .dark {
-                    // Dark mode : glassmorphism classique
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(.ultraThinMaterial)
-                } else {
-                    // Light mode : fond solide blanc légèrement transparent + ombre douce
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(Color.white.opacity(0.85))
-                }
-            }
-            .overlay {
-                if colorScheme == .dark {
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.08), Color.white.opacity(0.02)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .allowsHitTesting(false)
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: colorScheme == .dark
-                                ? [Color.white.opacity(0.18), Color.white.opacity(0.04)]
-                                : [Color.black.opacity(0.06), Color.black.opacity(0.03)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: colorScheme == .dark ? 0.5 : 1
-                    )
-                    .allowsHitTesting(false)
-            }
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.06), radius: colorScheme == .dark ? 8 : 3, x: 0, y: colorScheme == .dark ? 4 : 2)
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.1 : 0.02), radius: 1, x: 0, y: 1)
-    }
-}
-
-/// Legacy compat — redirects to GlassCardModifier
-struct DashboardCardModifier: ViewModifier {
-    var padding: CGFloat = DashboardTheme.contentPadding
-
-    func body(content: Content) -> some View {
-        content
-            .modifier(GlassCardModifier(padding: padding))
-    }
-}
+// MARK: - Surface
 
 extension View {
-    func dashboardCard(padding: CGFloat = 24) -> some View {
-        modifier(GlassCardModifier(padding: padding))
-    }
-
-    func glassCard(padding: CGFloat = 24, cornerRadius: CGFloat = DashboardTheme.cardRadius) -> some View {
-        modifier(GlassCardModifier(padding: padding, cornerRadius: cornerRadius))
-    }
-
-    /// Surface de fond glass subtile (pour sidebar, panels).
-    func glassSurface() -> some View {
+    /// Police, encre et fond de la charte. À poser à la racine de chaque fenêtre et de chaque feuille.
+    func appSurface() -> some View {
         self
-            .background {
-                Rectangle()
-                    .fill(DashboardTheme.surfaceBase.opacity(0.8))
-                    .background(.ultraThinMaterial)
-            }
+            .font(DashboardTheme.bodyFont)
+            .lineSpacing(DashboardTheme.lineSpacing)
+            .foregroundStyle(DashboardTheme.ink)
+            .tint(DashboardTheme.ink)
+            .background(DashboardTheme.background.ignoresSafeArea())
+    }
+
+    /// Fond d'un bloc. Les composants placés dessus prennent l'encre correspondante.
+    func onSupport(_ support: Support, radius: CGFloat = DashboardTheme.radius) -> some View {
+        self
+            .foregroundStyle(support.ink)
+            .background { RoundedRectangle(cornerRadius: radius).fill(support.fill) }
+            .environment(\.support, support)
+    }
+
+    /// Légende, note ou donnée périmée.
+    func caption() -> some View {
+        self
+            .font(DashboardTheme.captionFont)
+            .foregroundStyle(DashboardTheme.secondary)
     }
 }
 
-// MARK: - Glow Accent Border
+// MARK: - Filet
 
-/// Bordure accent glow pour les éléments sélectionnés/actifs.
-struct GlowBorderModifier: ViewModifier {
-    var color: Color = DashboardTheme.accent
-    var cornerRadius: CGFloat = DashboardTheme.cardRadius
-    var lineWidth: CGFloat = 1
-
-    func body(content: Content) -> some View {
-        content
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .strokeBorder(color.opacity(0.4), lineWidth: lineWidth)
-            }
-            .shadow(color: color.opacity(0.15), radius: 8, x: 0, y: 0)
-    }
-}
-
-extension View {
-    func glowBorder(color: Color = DashboardTheme.accent, cornerRadius: CGFloat = DashboardTheme.cardRadius) -> some View {
-        modifier(GlowBorderModifier(color: color, cornerRadius: cornerRadius))
-    }
-}
-
-// MARK: - Dashboard TextField
-
-/// TextField avec fond glass et bordure subtile — adaptatif.
-struct DashboardTextField: View {
-    let placeholder: String
-    @Binding var text: String
-    var icon: String? = nil
-    @Environment(\.colorScheme) private var colorScheme
+/// Filet de séparation, adouci. À partir de 2 px, il porte une information et prend la couleur de l'encre.
+struct Rule: View {
+    var thickness: CGFloat = DashboardTheme.Stroke.normal
+    var axis: Axis = .horizontal
 
     var body: some View {
-        HStack(spacing: 8) {
-            if let icon {
-                Image(systemName: icon)
-                    .foregroundStyle(DashboardTheme.textTertiary)
-                    .font(.caption)
-            }
-            TextField(placeholder, text: $text)
-                .textFieldStyle(.plain)
-                .foregroundStyle(DashboardTheme.textPrimary)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background {
-            if colorScheme == .dark {
-                RoundedRectangle(cornerRadius: DashboardTheme.inputRadius)
-                    .fill(.ultraThinMaterial)
-            } else {
-                RoundedRectangle(cornerRadius: DashboardTheme.inputRadius)
-                    .fill(Color.white.opacity(0.9))
-            }
-        }
-        .overlay(
-            RoundedRectangle(cornerRadius: DashboardTheme.inputRadius)
-                .strokeBorder(DashboardTheme.subtleBorder, lineWidth: 0.5)
-        )
+        Rectangle()
+            .fill(thickness > DashboardTheme.Stroke.normal ? DashboardTheme.ink : DashboardTheme.separation)
+            .frame(width: axis == .vertical ? thickness : nil, height: axis == .horizontal ? thickness : nil)
+            .accessibilityHidden(true)
     }
 }
 
-// MARK: - Button Styles
+// MARK: - Graduations
 
-/// Bouton principal corail : fond gradient accent, texte blanc, glow subtil.
-struct DashboardPrimaryButtonStyle: ButtonStyle {
-    @State private var isHovered = false
+/// Traits de 1 px tous les 6 px, épaissis à 4 px jusqu'à la valeur atteinte.
+struct Graduations: View {
+    /// Nombre de traits épaissis.
+    let filled: Int
+    @Environment(\.support) private var support
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 9)
-            .background(
-                LinearGradient(
-                    colors: configuration.isPressed
-                        ? [DashboardTheme.accent.opacity(0.6), DashboardTheme.accent.opacity(0.5)]
-                        : (isHovered
-                            ? [DashboardTheme.accentHover, DashboardTheme.accent]
-                            : [DashboardTheme.accent, DashboardTheme.accent.opacity(0.85)]),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
-            )
-            .shadow(color: DashboardTheme.accent.opacity(isHovered ? 0.35 : 0.2), radius: isHovered ? 8 : 4, x: 0, y: 2)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-            .animation(.easeOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
-    }
-}
-
-/// Bouton secondaire glass : fond transparent glass, bordure accent.
-struct DashboardSecondaryButtonStyle: ButtonStyle {
-    @State private var isHovered = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.medium))
-            .foregroundStyle(DashboardTheme.accent)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 9)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
-                    .strokeBorder(
-                        DashboardTheme.accent.opacity(isHovered ? 0.5 : 0.25),
-                        lineWidth: 0.5
-                    )
-            )
-            .shadow(color: DashboardTheme.accent.opacity(isHovered ? 0.15 : 0), radius: 6, x: 0, y: 0)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-            .animation(.easeOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
-    }
-}
-
-/// Bouton destructif : fond rouge glass, texte rouge.
-struct DashboardDestructiveButtonStyle: ButtonStyle {
-    @State private var isHovered = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.medium))
-            .foregroundStyle(DashboardTheme.destructive)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 9)
-            .background(
-                DashboardTheme.destructive.opacity(isHovered ? 0.18 : 0.10),
-                in: RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
-                    .strokeBorder(DashboardTheme.destructive.opacity(0.3), lineWidth: 0.5)
-            )
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-            .animation(.easeOut(duration: 0.2), value: isHovered)
-            .onHover { isHovered = $0 }
-    }
-}
-
-// MARK: - Status Dot (animated glow)
-
-/// Point d'état réseau avec pulse glow.
-struct StatusDot: View {
-    let color: Color
-    var isActive: Bool = true
-    var size: CGFloat = 8
-    /// Nil = masqué de VoiceOver. Fournir un label uniquement aux call sites
-    /// qui portent une sémantique utile (ex: statut d'interface réseau).
-    var accessibilityLabel: String? = nil
-    /// Mettre à false dans les contextes MenuBarExtra : l'animation répétée
-    /// cause un drift de sizing du NSPanel et produit une oscillation visible.
-    var animated: Bool = true
-
-    @State private var glowPulse = false
+    static let step: CGFloat = 6
+    static let height: CGFloat = 14
 
     var body: some View {
-        let dot = Circle()
-            .fill(color)
-            .frame(width: size, height: size)
-            .shadow(color: isActive ? color.opacity(glowPulse ? 0.65 : 0.15) : .clear, radius: isActive ? 5 : 0)
-        Group {
-            if let label = accessibilityLabel {
-                dot.accessibilityLabel(label)
-            } else {
-                dot.accessibilityHidden(true)
+        Canvas { context, size in
+            let count = Int((size.width + 2) / Self.step)
+            for index in 0..<max(count, 0) {
+                let isFilled = index < filled
+                let bar = CGRect(
+                    x: CGFloat(index) * Self.step, y: 0,
+                    width: isFilled ? DashboardTheme.Stroke.filled : DashboardTheme.Stroke.normal,
+                    height: size.height)
+                context.fill(Path(bar), with: .color(isFilled ? support.ink : support.frame))
             }
         }
-        .onAppear {
-            guard isActive && animated && !DashboardTheme.prefersReducedMotion else { return }
-            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                glowPulse = true
-            }
-        }
+        .frame(height: Self.height)
+        .accessibilityHidden(true)
     }
 }
 
-// MARK: - Dashboard Divider
-
-/// Divider adaptatif — gradient subtil.
-struct DashboardDivider: View {
-    var vertical: Bool = false
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var colors: [Color] {
-        let base: Color = colorScheme == .dark ? .white : .black
-        let opacity = colorScheme == .dark ? 0.08 : 0.1
-        let edgeOpacity = colorScheme == .dark ? 0.02 : 0.03
-        return [base.opacity(edgeOpacity), base.opacity(opacity), base.opacity(edgeOpacity)]
-    }
+/// Avancement d'une action. Toujours accompagné d'un texte.
+struct ProgressLine: View {
+    let label: String
+    let value: Double
 
     var body: some View {
-        if vertical {
-            Rectangle()
-                .fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
-                .frame(width: 1)
-        } else {
-            Rectangle()
-                .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
-                .frame(height: 1)
+        GeometryReader { geometry in
+            let count = (geometry.size.width + 2) / Graduations.step
+            Graduations(filled: Int((count * min(max(value, 0), 1)).rounded(.down)))
         }
+        .frame(height: Graduations.height)
+        .accessibilityElement()
+        .accessibilityLabel(label)
+        .accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
     }
 }
 
-// MARK: - Section Header
+// MARK: - Action en cours
 
-/// Header de section en majuscules avec accent bar.
-struct SectionHeader: View {
+private struct BusyKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var isBusy: Bool {
+        get { self[BusyKey.self] }
+        set { self[BusyKey.self] = newValue }
+    }
+}
+
+/// Bouton d'une action qui dure. Pendant l'action, cinq graduations remplacent le texte,
+/// la largeur ne change pas et un second appui est sans effet, à la souris comme au clavier.
+struct ActionButton: View {
     let title: String
+    let isBusy: Bool
+    let action: () -> Void
 
-    init(_ title: String) {
+    init(_ title: String, isBusy: Bool, action: @escaping () -> Void) {
         self.title = title
+        self.isBusy = isBusy
+        self.action = action
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 1)
-                .fill(DashboardTheme.accent.opacity(0.5))
-                .frame(width: 2, height: 10)
-            Text(title.uppercased())
-                .font(.caption.weight(.bold))
-                .tracking(1.2)
-                .foregroundStyle(DashboardTheme.textTertiary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, DashboardTheme.componentSpacing)
-        .padding(.top, 20)
-        .padding(.bottom, 4)
+        Button(title, action: press)
+            .environment(\.isBusy, isBusy)
+            .accessibilityValue(isBusy ? "Action en cours" : "")
+    }
+
+    func press() {
+        guard !isBusy else { return }
+        action()
     }
 }
 
-// MARK: - Dashboard Search Bar
+struct BusyGraduations: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-/// Barre de recherche glass — adaptative.
-struct DashboardSearchBar: View {
-    @Binding var text: String
-    @FocusState private var isFocused: Bool
-    @Environment(\.colorScheme) private var colorScheme
+    /// Un passage dure 600 ms, en six pas. Fixe si le système réduit les animations.
+    static let interval = 0.1
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(isFocused ? DashboardTheme.accent : DashboardTheme.textTertiary)
-                .font(.caption)
-            TextField("Rechercher…", text: $text)
-                .textFieldStyle(.plain)
-                .foregroundStyle(DashboardTheme.textPrimary)
-                .focused($isFocused)
-            if !text.isEmpty {
-                Button {
-                    text = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                        .font(.caption)
+        Group {
+            if reduceMotion {
+                Graduations(filled: 3)
+            } else {
+                TimelineView(.periodic(from: .now, by: Self.interval)) { context in
+                    Graduations(filled: Int(context.date.timeIntervalSinceReferenceDate / Self.interval) % 6)
                 }
-                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DashboardTheme.inputRadius))
-        .overlay(
-            RoundedRectangle(cornerRadius: DashboardTheme.inputRadius)
-                .strokeBorder(
-                    isFocused
-                        ? DashboardTheme.accent.opacity(0.4)
-                        : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.08)),
-                    lineWidth: 0.5
-                )
-        )
-        .animation(.easeOut(duration: 0.2), value: isFocused)
+        .frame(width: 28)
     }
 }
 
-// MARK: - Reso Logo
+// MARK: - Boutons
 
-/// Logo RESO : trois cercles superposés (corail, pêche, rouge doux).
-struct ResoLogo: View {
-    var size: CGFloat = 32
+/// Cadre de 1 px, rempli au survol. `isProminent` : bouton principal, cadre de 2 px et texte en gras,
+/// un seul par écran. `isCompact` : action placée dans une ligne ou un en-tête.
+struct FramedButtonStyle: ButtonStyle {
+    var isProminent = false
+    var isCompact = false
 
-    private var radius: CGFloat { size * 0.23 }
+    func makeBody(configuration: Configuration) -> some View {
+        FramedButton(configuration: configuration, isProminent: isProminent, isCompact: isCompact)
+    }
 
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(DashboardTheme.brandCorail)
-                .opacity(0.85)
-                .frame(width: radius * 2, height: radius * 2)
-                .offset(x: -size * 0.115, y: -size * 0.105)
+    private struct FramedButton: View {
+        let configuration: Configuration
+        let isProminent: Bool
+        let isCompact: Bool
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.isBusy) private var isBusy
+        @Environment(\.support) private var support
+        @State private var isHovered = false
 
-            Circle()
-                .fill(DashboardTheme.brandPeach)
-                .opacity(0.9)
-                .frame(width: radius * 2, height: radius * 2)
-                .offset(x: size * 0.115, y: -size * 0.105)
+        private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DashboardTheme.radius) }
 
-            Circle()
-                .fill(DashboardTheme.brandRed)
-                .opacity(0.7)
-                .frame(width: radius * 2, height: radius * 2)
-                .offset(x: 0, y: size * 0.105)
+        var body: some View {
+            let isFilled = isEnabled && !isBusy && (isHovered || configuration.isPressed)
+            configuration.label
+                .font(isCompact ? DashboardTheme.captionFont : DashboardTheme.bodyFont)
+                .fontWeight(isProminent ? .bold : .regular)
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(isFilled ? support.fill : support.ink)
+                .opacity(isBusy ? 0 : 1)
+                .overlay { if isBusy { BusyGraduations() } }
+                .padding(.horizontal, isCompact ? 8 : 14)
+                .padding(.vertical, isCompact ? 2 : 6)
+                .background { shape.fill(isFilled ? support.ink : .clear) }
+                .overlay {
+                    shape.strokeBorder(
+                        isFilled || isProminent ? support.ink : support.frame,
+                        lineWidth: isProminent ? DashboardTheme.Stroke.focus : DashboardTheme.Stroke.normal)
+                }
+                .opacity(isEnabled ? 1 : DashboardTheme.disabledOpacity)
+                .contentShape(Rectangle())
+                .onHover { isHovered = $0 }
         }
-        .frame(width: size, height: size)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Logo Reso")
     }
 }
 
-// MARK: - Pill Badge
+/// Lien vers un autre écran : souligné de 1 px, 2 px au survol.
+struct TextLinkButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        LinkButton(configuration: configuration)
+    }
 
-/// Badge capsule glass.
-struct PillBadge: View {
-    let text: String
-    var color: Color = DashboardTheme.accent
+    private struct LinkButton: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.support) private var support
+        @State private var isHovered = false
 
-    var body: some View {
-        Text(text)
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.12), in: Capsule())
-            .overlay(Capsule().strokeBorder(color.opacity(0.2), lineWidth: 0.5))
+        var body: some View {
+            let isStrong = (isHovered || configuration.isPressed) && isEnabled
+            configuration.label
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.bottom, 3)
+                .overlay(alignment: .bottom) {
+                    // Le haut du trait est fixe : le survol l'épaissit vers le bas.
+                    Rectangle()
+                        .fill(support.ink)
+                        .frame(height: isStrong ? DashboardTheme.Stroke.focus : DashboardTheme.Stroke.normal)
+                        .frame(height: DashboardTheme.Stroke.focus, alignment: .top)
+                }
+                .opacity(isEnabled ? 1 : DashboardTheme.disabledOpacity)
+                .contentShape(Rectangle())
+                .onHover { isHovered = $0 }
+        }
     }
 }
 
-// MARK: - Mono Text (for technical data)
+extension ButtonStyle where Self == FramedButtonStyle {
+    static var framed: FramedButtonStyle { FramedButtonStyle() }
+    static var prominent: FramedButtonStyle { FramedButtonStyle(isProminent: true) }
+    static var compact: FramedButtonStyle { FramedButtonStyle(isCompact: true) }
+}
 
-/// Texte monospace pour IP, MAC, etc.
-struct MonoText: View {
-    let text: String
-    var color: Color = DashboardTheme.textPrimary
-    var size: CGFloat = 13
+extension ButtonStyle where Self == TextLinkButtonStyle {
+    static var textLink: TextLinkButtonStyle { TextLinkButtonStyle() }
+}
+
+// MARK: - Onglets
+
+/// L'onglet actif est en gras et souligné de 3 px. Un filet adouci signale le survol des autres.
+struct TabLinks<Value: Hashable>: View {
+    let label: String
+    let options: [Value]
+    @Binding var selection: Value
+    let title: (Value) -> String
 
     var body: some View {
-        Text(text)
-            .font(.system(size: size, design: .monospaced))
-            .foregroundStyle(color)
+        HStack(spacing: DashboardTheme.linkSpacing) {
+            ForEach(options, id: \.self) { option in
+                TabLink(title: title(option), isSelected: option == selection) { selection = option }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct TabLink: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            // Le texte gras masqué réserve la largeur : les onglets ne bougent pas.
+            ZStack(alignment: .leading) {
+                Text(title).bold().hidden()
+                Text(title).bold(isSelected)
+            }
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.vertical, 5)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(isSelected ? DashboardTheme.ink : DashboardTheme.separation)
+                    .frame(height: DashboardTheme.Stroke.strong)
+                    .opacity(isSelected || isHovered ? 1 : 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// MARK: - Champs
+
+/// Libellé au-dessus, erreur ou précision en dessous.
+struct Field<Content: View>: View {
+    let label: String
+    var error: String?
+    var hint: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+            content
+            if let error {
+                ErrorText(error)
+            } else if let hint {
+                Text(hint)
+                    .caption()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Erreur placée sous un champ ou un résultat.
+struct ErrorText: View {
+    let message: String
+
+    init(_ message: String) { self.message = message }
+
+    var body: some View {
+        StatusLabel(.critical, message)
+            .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
     }
 }
 
-// MARK: - NSPasteboard helper
+/// Ligne sous le texte : 1 px, 2 px au survol, 4 px pendant la saisie, 3 px critiques en erreur.
+struct FieldLine: ViewModifier {
+    let isFocused: Bool
+    var hasError = false
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    private var thickness: CGFloat {
+        if isFocused { return DashboardTheme.Stroke.filled }
+        if hasError { return DashboardTheme.Stroke.strong }
+        return isHovered && isEnabled ? DashboardTheme.Stroke.focus : DashboardTheme.Stroke.normal
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, 4)
+            .padding(.bottom, 7)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(hasError ? DashboardTheme.critical : DashboardTheme.ink)
+                    .frame(height: thickness)
+            }
+            .opacity(isEnabled ? 1 : DashboardTheme.disabledOpacity)
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .alignmentGuide(.fieldLine) { $0[.bottom] }
+    }
+}
+
+/// Aligne un bouton sur la ligne des champs voisins, même si une erreur s'affiche en dessous.
+extension VerticalAlignment {
+    private enum FieldLineAlignment: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.bottom] }
+    }
+
+    static let fieldLine = VerticalAlignment(FieldLineAlignment.self)
+}
+
+struct TextInput: View {
+    let label: String
+    @Binding var text: String
+    var example = ""
+    var error: String?
+    var hint: String?
+    /// Adresse, port ou autre donnée technique : police à chasse fixe.
+    var isData = false
+    var autofocus = false
+    var onSubmit: () -> Void = {}
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Field(label: label, error: error, hint: hint) {
+            TextField(label, text: $text, prompt: Text(example).foregroundColor(DashboardTheme.secondary))
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .font(isData ? DashboardTheme.dataFont : DashboardTheme.bodyFont)
+                .focused($isFocused)
+                .onSubmit(onSubmit)
+                .modifier(FieldLine(isFocused: isFocused, hasError: error != nil))
+                .accessibilityHint(error ?? hint ?? "")
+        }
+        .onAppear { if autofocus { isFocused = true } }
+    }
+}
+
+struct SearchField: View {
+    let label: String
+    /// Données parcourues par la recherche.
+    let hint: String
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Field(label: label) {
+            HStack(spacing: 6) {
+                TextField(label, text: $text, prompt: Text(hint).foregroundColor(DashboardTheme.secondary))
+                    .labelsHidden()
+                    .textFieldStyle(.plain)
+                    .focused($isFocused)
+                    .onExitCommand { text = "" }
+                if !text.isEmpty {
+                    Button("Effacer la recherche") { text = "" }.buttonStyle(.compact)
+                }
+            }
+            .modifier(FieldLine(isFocused: isFocused))
+        }
+    }
+}
+
+/// Menu déroulant natif, présenté comme un champ : libellé, valeur sur une ligne et chevron.
+struct SelectMenu<Value: Hashable>: View {
+    let label: String
+    let options: [Value]
+    @Binding var selection: Value
+    let title: (Value) -> String
+
+    var body: some View {
+        Field(label: label) {
+            Menu {
+                Picker(label, selection: $selection) {
+                    ForEach(options, id: \.self) { Text(title($0)).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                Text("\(title(selection))  ▾")
+            }
+            .menuStyle(.button)
+            .buttonStyle(SelectButtonStyle())
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(label)
+            .accessibilityValue(title(selection))
+        }
+    }
+}
+
+private struct SelectButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .lineLimit(1)
+            .fixedSize()
+            .modifier(FieldLine(isFocused: configuration.isPressed))
+    }
+}
+
+// MARK: - Choix
+
+/// Carré ou cercle de 1 px, 2 px au survol, plein une fois retenu.
+private struct ChoiceMark: View {
+    let isOn: Bool
+    let isRound: Bool
+    let isHovered: Bool
+
+    private static let size: CGFloat = 14
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: isRound ? Self.size / 2 : 3)
+        shape
+            .strokeBorder(
+                DashboardTheme.ink,
+                lineWidth: isHovered ? DashboardTheme.Stroke.focus : DashboardTheme.Stroke.normal)
+            .overlay {
+                if isOn {
+                    RoundedRectangle(cornerRadius: isRound ? Self.size / 2 : 1)
+                        .fill(DashboardTheme.ink)
+                        .padding(3)
+                }
+            }
+            .frame(width: Self.size, height: Self.size)
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+    }
+}
+
+struct CheckboxStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Checkbox(configuration: configuration)
+            .accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+            }
+    }
+
+    private struct Checkbox: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var isHovered = false
+
+        var body: some View {
+            Button {
+                configuration.isOn.toggle()
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    ChoiceMark(isOn: configuration.isOn, isRound: false, isHovered: isHovered && isEnabled)
+                    configuration.label
+                        .multilineTextAlignment(.leading)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .opacity(isEnabled ? 1 : DashboardTheme.disabledOpacity)
+            .onHover { isHovered = $0 }
+        }
+    }
+}
+
+extension ToggleStyle where Self == CheckboxStyle {
+    static var square: CheckboxStyle { CheckboxStyle() }
+}
+
+/// Choix exclusif entre deux ou trois valeurs.
+struct RadioGroup<Value: Hashable>: View {
+    let label: String
+    let options: [Value]
+    @Binding var selection: Value
+    let title: (Value) -> String
+    @State private var hovered: Value?
+
+    var body: some View {
+        HStack(spacing: DashboardTheme.linkSpacing) {
+            ForEach(options, id: \.self) { option in
+                Button {
+                    selection = option
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        ChoiceMark(isOn: option == selection, isRound: true, isHovered: option == hovered)
+                        Text(title(option))
+                    }
+                    .fixedSize()
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { hovered = $0 ? option : nil }
+            }
+        }
+        .accessibilityRepresentation {
+            Picker(label, selection: $selection) {
+                ForEach(options, id: \.self) { Text(title($0)).tag($0) }
+            }
+        }
+    }
+}
+
+// MARK: - Titres
+
+struct PageHeader<Actions: View>: View {
+    let title: String
+    var detail: String?
+    @ViewBuilder let actions: Actions
+
+    init(_ title: String, detail: String? = nil, @ViewBuilder actions: () -> Actions = { EmptyView() }) {
+        self.title = title
+        self.detail = detail
+        self.actions = actions()
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title)
+                .font(DashboardTheme.titleFont)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                Text(detail).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            actions
+        }
+        .padding(.horizontal, DashboardTheme.margin)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+    }
+}
+
+struct SectionTitle: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .bold()
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Liste vide : un constat, puis l'action possible.
+struct EmptyState: View {
+    let message: String
+    var detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DashboardTheme.titleSpacing) {
+            Text(message).bold()
+            if let detail {
+                Text(detail).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: DashboardTheme.textWidth, alignment: .leading)
+        .padding(DashboardTheme.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+// MARK: - Bandeau
+
+/// Message en haut de l'écran. Fond rouge : état critique. Fond neutre plein : connexion perdue.
+struct NoticeBar<Actions: View>: View {
+    /// Nil : information sans état, donc sans symbole.
+    let level: StatusLevel?
+    let title: String
+    var message: String?
+    @ViewBuilder let actions: Actions
+
+    private var support: Support {
+        switch level {
+        case .critical: return .critical
+        case .lost:     return .lost
+        default:        return .card
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                if let level { StatusLabel(level, title).bold() } else { Text(title).bold() }
+                if let message { Text(message).bold(support.isFilled) }
+            }
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            actions
+        }
+        .padding(.horizontal, DashboardTheme.margin - DashboardTheme.rowInset)
+        .padding(.vertical, 10)
+        .onSupport(support)
+        .padding(.horizontal, DashboardTheme.rowInset)
+        .padding(.top, DashboardTheme.rowInset)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Données
+
+struct MonoText: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(DashboardTheme.dataFont)
+            .textSelection(.enabled)
+    }
+}
+
+/// Intitulé et valeur. La copie est proposée au survol, au clavier, dans le menu contextuel
+/// et dans les actions de VoiceOver. Avec `onEdit`, la valeur est soulignée comme un champ
+/// et s'ouvre à la modification.
+struct DataRow: View {
+    let label: String
+    let value: String
+    var isData = true
+    var isCopyable = true
+    var onEdit: (() -> Void)?
+    @State private var isHovered = false
+    @FocusState private var isCopyFocused: Bool
+    @Environment(\.support) private var support
+
+    init(
+        _ label: String, _ value: String, isData: Bool = true, isCopyable: Bool = true, onEdit: (() -> Void)? = nil
+    ) {
+        self.label = label
+        self.value = value
+        self.isData = isData
+        self.isCopyable = isCopyable
+        self.onEdit = onEdit
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(label)
+                .foregroundStyle(DashboardTheme.secondary)
+                .frame(width: 140, alignment: .leading)
+            if let onEdit {
+                Button(action: onEdit) {
+                    Text(value)
+                        .font(DashboardTheme.dataFont)
+                        .modifier(FieldLine(isFocused: false))
+                }
+                .buttonStyle(.plain)
+                .help("Modifier : \(label.lowercased())")
+            } else {
+                Text(value)
+                    .font(isData ? DashboardTheme.dataFont : DashboardTheme.bodyFont)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 26)
+        // Posé sur la ligne : invisible, le bouton ne réduit pas la place de la valeur.
+        .overlay(alignment: .trailing) {
+            if isCopyable {
+                Button("Copier la valeur") { value.copyToPasteboard() }
+                    .buttonStyle(.compact)
+                    .background(support.fill)
+                    .focused($isCopyFocused)
+                    .opacity(isHovered || isCopyFocused ? 1 : 0)
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .contextMenu {
+            if let onEdit { Button("Modifier la valeur", action: onEdit) }
+            if isCopyable { Button("Copier la valeur") { value.copyToPasteboard() } }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+        .accessibilityAddTraits(onEdit == nil ? [] : .isButton)
+        .accessibilityAction { onEdit?() }
+        .accessibilityAction(named: "Copier la valeur") { if isCopyable { value.copyToPasteboard() } }
+    }
+}
+
+/// Carte de valeurs, une par sujet, sous un intertitre.
+struct DataSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(title)
+            VStack(alignment: .leading, spacing: 0) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .onSupport(.card, radius: DashboardTheme.blockRadius)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Sections d'une liste
+
+/// Intitulé d'une section, avec son nombre d'éléments.
+struct ListSectionTitle: View {
+    let title: String
+    let count: Int
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(title).bold()
+            Text("\(count)")
+        }
+        .caption()
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(count)")
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Flèche d'un contenu repliable.
+struct DisclosureMark: View {
+    let isExpanded: Bool
+
+    var body: some View {
+        Text(isExpanded ? "▾" : "▸")
+            .frame(width: 12, alignment: .leading)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Toute la ligne déplie le contenu. Le style de macOS ne réagit que sur la flèche.
+struct RowDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                configuration.isExpanded.toggle()
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    DisclosureMark(isExpanded: configuration.isExpanded)
+                    configuration.label
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(configuration.isExpanded ? "Déplié" : "Replié")
+            if configuration.isExpanded { configuration.content }
+        }
+    }
+}
+
+extension DisclosureGroupStyle where Self == RowDisclosureStyle {
+    static var row: RowDisclosureStyle { RowDisclosureStyle() }
+}
+
+/// Groupe de réglages sous un intertitre.
+struct FormSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                SectionTitle(title)
+                Rule()
+            }
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Tableaux
+
+/// Largeur et alignement d'une colonne, communs à l'en-tête et aux lignes.
+struct Column {
+    /// Nil : la colonne occupe la place restante.
+    var width: CGFloat?
+    var alignment: Alignment = .leading
+}
+
+extension View {
+    @ViewBuilder
+    func column(_ column: Column) -> some View {
+        if let width = column.width {
+            lineLimit(1).frame(width: width, alignment: column.alignment)
+        } else {
+            lineLimit(1).frame(maxWidth: .infinity, alignment: column.alignment)
+        }
+    }
+}
+
+/// En-tête de tableau, souligné de 3 px.
+struct TableHeader<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) { content }
+                .bold()
+                .padding(.horizontal, DashboardTheme.margin)
+                .padding(.vertical, 6)
+            Rule(thickness: DashboardTheme.Stroke.strong)
+        }
+    }
+}
+
+/// Titre de colonne qui trie le tableau. Une flèche indique le sens du tri actif.
+struct SortHeader: View {
+    let title: String
+    let isActive: Bool
+    var isAscending = true
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(isActive ? "\(title) \(isAscending ? "↑" : "↓")" : title)
+                .underline(isHovered)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel("Trier par \(title.lowercased())")
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
+/// Ligne de tableau ou de liste, séparée par un filet adouci. Sélection : surface teintée,
+/// barre de 5 px et gras. État critique : ligne entière sur fond rouge.
+struct RowStyle: ViewModifier {
+    var isSelected = false
+    var isHovered = false
+    var isCritical = false
+    var hasRule = true
+
+    private var support: Support {
+        if isCritical { return .critical }
+        return isSelected || isHovered ? .card : .page
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .fontWeight(isSelected || isCritical ? .bold : nil)
+            .padding(.horizontal, DashboardTheme.margin - DashboardTheme.rowInset)
+            .padding(.vertical, DashboardTheme.rowSpacing)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) {
+                if isSelected {
+                    Rectangle()
+                        .fill(support.ink)
+                        .frame(width: DashboardTheme.Stroke.selected)
+                        .padding(.vertical, 6)
+                        .padding(.leading, 3)
+                }
+            }
+            .onSupport(support)
+            .overlay(alignment: .bottom) { if hasRule && !isCritical && !isSelected { Rule() } }
+            .padding(.horizontal, DashboardTheme.rowInset)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Ligne sélectionnable. `hasRule` : filet sous la ligne, inutile dans une liste déjà coupée en sections.
+struct RowButtonStyle: ButtonStyle {
+    let isSelected: Bool
+    var hasRule = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        RowBody(label: configuration.label, isSelected: isSelected, hasRule: hasRule)
+    }
+
+    private struct RowBody: View {
+        let label: ButtonStyleConfiguration.Label
+        let isSelected: Bool
+        let hasRule: Bool
+        @State private var isHovered = false
+
+        var body: some View {
+            label
+                .modifier(RowStyle(isSelected: isSelected, isHovered: isHovered, hasRule: hasRule))
+                .onHover { isHovered = $0 }
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+    }
+}
+
+// MARK: - Sélection au clavier
+
+extension View {
+    /// Flèches haut et bas dans une liste. `move` reçoit -1 ou +1.
+    func arrowSelection(isFocused: FocusState<Bool>.Binding, move: @escaping (Int) -> Void) -> some View {
+        modifier(ArrowSelection(isFocused: isFocused, move: move))
+    }
+}
+
+private struct ArrowSelection: ViewModifier {
+    let isFocused: FocusState<Bool>.Binding
+    let move: (Int) -> Void
+
+    func body(content: Content) -> some View {
+        let list = content
+            .focusable()
+            .focused(isFocused)
+            .onMoveCommand { direction in
+                switch direction {
+                case .up:   move(-1)
+                case .down: move(1)
+                default:    break
+                }
+            }
+        // La barre de sélection indique déjà la position.
+        if #available(macOS 14.0, *) {
+            list.focusEffectDisabled()
+        } else {
+            list
+        }
+    }
+}
+
+extension Array where Element: Equatable {
+    /// Élément voisin de `current`, sans dépasser les extrémités.
+    func neighbor(of current: Element?, offset: Int) -> Element? {
+        guard let current, let index = firstIndex(of: current) else { return first }
+        return self[Swift.min(Swift.max(index + offset, 0), count - 1)]
+    }
+}
+
+// MARK: - Presse-papiers
 
 extension String {
     /// Copie cette chaîne dans le presse-papiers système.
@@ -443,16 +997,18 @@ extension String {
     }
 }
 
-// MARK: - Symbol replace transition (macOS 14+)
+// MARK: - VoiceOver
 
-/// Applique `.contentTransition(.symbolEffect(.replace))` sur macOS 14+,
-/// sans transition visible sur macOS 13.
-struct SymbolReplaceTransitionModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(macOS 14.0, *) {
-            content.contentTransition(.symbolEffect(.replace))
-        } else {
-            content
-        }
+enum Announcement {
+    /// Annonce un message affiché hors du focus de VoiceOver.
+    static func post(_ message: String) {
+        guard !message.isEmpty else { return }
+        NSAccessibility.post(
+            element: NSApp as AnyObject,
+            notification: .announcementRequested,
+            userInfo: [
+                .announcement: message,
+                .priority: NSAccessibilityPriorityLevel.high.rawValue
+            ])
     }
 }

@@ -5,18 +5,6 @@ import XCTest
 
 final class WoLStoreTests: XCTestCase {
 
-    private var tempURL: URL!
-
-    @MainActor
-    override func setUpWithError() throws {
-        tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: tempURL)
-    }
-
     private func makeDevice(
         name: String = "PC",
         mac: String = "AA:BB:CC:DD:EE:FF",
@@ -33,7 +21,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testAddDevice() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         let device = makeDevice()
         store.add(device)
         XCTAssertEqual(store.devices.count, 1)
@@ -42,7 +30,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testAddDuplicateMACRejected() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         store.add(makeDevice(name: "First", mac: "AA:BB:CC:DD:EE:FF"))
         store.add(makeDevice(name: "Second", mac: "AA:BB:CC:DD:EE:FF"))
         XCTAssertEqual(store.devices.count, 1)
@@ -51,7 +39,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testAddDuplicateMACCaseInsensitive() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         store.add(makeDevice(name: "Upper", mac: "AA:BB:CC:DD:EE:FF"))
         store.add(makeDevice(name: "Lower", mac: "aa:bb:cc:dd:ee:ff"))
         XCTAssertEqual(store.devices.count, 1)
@@ -59,7 +47,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testDeleteDevice() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         let device = makeDevice()
         store.add(device)
         XCTAssertEqual(store.devices.count, 1)
@@ -69,7 +57,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testUpdateName() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         let device = makeDevice(name: "OldName")
         store.add(device)
         store.updateName(device, name: "NewName")
@@ -78,7 +66,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testRecordWake() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         let device = makeDevice()
         store.add(device)
         XCTAssertNil(store.devices.first?.lastWakeAt)
@@ -88,7 +76,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testMultipleDevices() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         store.add(makeDevice(name: "PC1", mac: "11:22:33:44:55:66"))
         store.add(makeDevice(name: "PC2", mac: "AA:BB:CC:DD:EE:FF"))
         store.add(makeDevice(name: "PC3", mac: "00:11:22:33:44:55"))
@@ -97,7 +85,7 @@ final class WoLStoreTests: XCTestCase {
 
     @MainActor
     func testDeleteNonExistentDeviceNoOp() {
-        let store = WoLStore(storageURL: tempURL)
+        let store = WoLStore(storage: .ephemeral())
         store.add(makeDevice(name: "Exists", mac: "11:22:33:44:55:66"))
         let other = makeDevice(name: "Other", mac: "AA:BB:CC:DD:EE:FF")
         store.delete(other)

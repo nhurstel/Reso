@@ -183,4 +183,176 @@ BUILD SUCCEEDED.
   - Widget target : deploymentTarget macOS 14.0 déjà correct ✓
   - Aucun code spécifique arm64/x86_64 → Universal Binary natif ✓
   - Tests macOS 13/14/15 sur hardware réel : à valider manuellement
-- **Étapes manuelles Phase 1** : generate_keys, créer repo GitHub, remplacer `YOUR_GITHUB_USERNAME` et `REPLACE_WITH_GENERATED_KEY` dans project.yml et ResoApp.swift
+- ~~**Étapes manuelles Phase 1**~~ ✅ (2026-03-28) — repo GitHub, clé EdDSA, GitHub Pages, release v1.0
+
+---
+
+## Revue critique du 2026-12-28 — correctifs (points 1 à 5)
+
+Demande : résoudre tous les points de la revue. Règle : aucun point coché sans preuve d'exécution.
+
+### Lot 0 — Sécuriser les tests
+- [x] Les tests n'utilisent plus le vrai dossier de profils ni le vrai trousseau — banc isolé, `StorageLocation.ephemeral()`, `AppEnvironmentTests`
+
+### Lot 1 — Perte de données et crash
+- [x] `EncryptedFileStore` : écritures ordonnées, écriture bloquée après un échec de lecture, sauvegarde, identifiant stable — `EncryptedStoreTests`
+- [x] Erreurs de stockage visibles dans l'app — `StorageIssueBanner`, logique testée par `EncryptedStoreTests`
+- [x] Trousseau : ne créer une clé que si elle est réellement absente — `EncryptionTests`
+- [x] Formulaire : partir du profil original, DNS multiples IPv4/IPv6, priorité AutoSwitch — `ProfileFormViewModelTests`
+- [x] Formulaire conservé pendant les rafraîchissements (`@StateObject`) — par lecture du code, pas de test automatique
+- [x] Monitoring : débordement des compteurs 32 bits, interface disparue — `ThroughputMeterTests`, `MonitoringCollectionTests`
+
+### Lot 2 — Fonctions annoncées
+- [x] Accès rapide : détection, désinstallation réelle, mise à jour de la règle — `QuickAccessTests` (désinstallation réelle non jouée)
+- [x] Application : DNS, PAC et bypass remis à zéro — `NetworkCommandPlannerTests`
+- [x] Passerelle et DNS lus par service réseau — `NetworkStateTests`
+- [x] AutoSwitch : autorisation de localisation, état initial, boucle de déconnexion — `WiFiTransitionTests`, `AutoSwitchBehaviorTests`, avis affiché (rendu contrôlé), entitlement présent en Release
+- [x] Widget : sandbox et partage de données — `WidgetPublisherTests`, entitlements vérifiés en Release, lecture du domaine partagé prouvée par un programme sandboxé
+- [x] Sparkle : démarrage, numéro de build, appcast, script de release — framework embarqué, `release.sh` joué avec de faux outils (cas normal + 4 refus)
+
+### Lot 3 — Sécurité
+- [x] Règle sudoers écrite et validée entièrement en root — `QuickAccessTests` + `visudo -cf`
+- [x] Portée réduite : proxys exclus par défaut — `QuickAccessTests`
+- [x] Import filtré et confirmé — `ProfileImportTests`
+- [x] ResoHelper supprimé — plus aucune référence hors `tasks/`
+- [x] `get-task-allow` retiré en Release — `codesign -d --entitlements` sur le produit
+
+### Lot 4 — Autres bugs
+- [x] Plan validé avant exécution, une seule invite, retour arrière — `NetworkSetupExecutorTests`, `NetworkApplierTests`
+- [x] Proxy authentifié désactivé — `NetworkCommandPlannerTests`
+- [x] Timeout réel (`ProcessRunner`) — `ProcessRunnerTests`
+- [x] Validation du formulaire — `ProfileFormViewModelTests`
+- [x] Traceroute, scanner LAN, test de débit, ports — `DiagnosticParsingTests`
+- [x] Applications sérialisées — `NetworkApplierTests+Apply`
+- [x] Sélection par identifiant, profil actif DHCP — `ProfileSelectionTests`, `ActiveProfileTests`
+- [x] Icône de barre de menus — `AppEnvironmentTests`
+
+### Lot 5 — Qualité
+- [x] Un seul `ProcessRunner`, code mort supprimé — `Process()` n’apparaît que dans `ProcessRunner.swift`
+- [x] Tests — 407 dans Xcode, 0 échec ; 10 bugs réintroduits un par un, tous détectés. CI écrite, voir ci-dessous
+- [x] Contrastes, clavier, mouvement réduit — `ContrastTests`, aucun `onTapGesture` restant
+- [x] Documentation — README et CLAUDE.md alignés sur le code
+- [x] Mise en page : bandeau d'accès rapide qui masquait les boutons, en-têtes du scanner et du monitoring coupés — 22 captures (clair et sombre)
+- [x] Échappement shell et AppleScript contourné par un accent combinant — `ShellQuotingTests` (vus en échec, vrai `/bin/sh` et `osascript`)
+- [x] Import : DNS, passerelle, proxys et PAC affichés avant confirmation ; noms nettoyés, interface résolue sur ce Mac, URL PAC avec identifiant refusée — `ProfileImportTests`
+- [x] Identifiants d'une URL PAC absents des journaux — `ProfileValidatorTests`
+- [x] Risque de l'accès rapide annoncé dans les réglages, le bandeau et l'accueil — captures
+
+### Reste à vérifier en conditions réelles
+- [ ] Appliquer un profil statique puis DHCP sur une vraie interface, avec l'invite administrateur
+- [x] Installer la version Release dans /Applications — build 2, signature valide, 4 lancements sans erreur ni plantage
+- [x] Mettre à jour l'accès rapide — règle v2 en place le 2026-12-28 à 16:28 (`sudo -n -l` : aucune activation de proxy)
+- [ ] Désactiver l'accès rapide depuis Préférences → Privilèges
+- [ ] AutoSwitch après avoir accordé la localisation
+- [ ] Widget ajouté au bureau — macOS le reconnaît désormais (`pluginkit`), affichage à contrôler
+- [ ] Mise à jour Sparkle entre deux versions publiées
+- [ ] Premier passage de la CI sur GitHub
+
+---
+
+## Adaptation à la charte Nathan Hurstel, version 2 (2026-12-28)
+
+Demande : « lis cette charte, et adapte y Reso. Attention à tendre vers une UI/UX optimale orientée fonction/technique/professionnalisme et design ».
+Priorités de la charte : compréhension et rapidité, lisibilité, conventions de la plateforme, style.
+
+### Décisions
+- Icône : fichiers fournis par la charte (`icone.png`, `oeil-*.svg`). Aucun logo d'outil n'est créé (retirés de la charte à la demande de Nathan). Ailleurs : « Reso » en gras et descriptif.
+- Couleur : noir et blanc pour la décoration, couleur pour l'information essentielle, avec un symbole ou un texte. Mêmes sens que dans IP Worker : cyan pour une adresse IP, vert pour un état normal, jaune pour une alerte, rouge pour une défaillance. La couleur d'un profil colore uniquement son icône.
+- Traits : 1 px normal, 2 px focus, 3 px survol, 5 px sélection. Helvetica Neue 13, titres 18, Menlo 12 pour les données.
+- Composants natifs conservés : menus, alertes, stepper, onglets des préférences.
+- Aucune animation pour les valeurs et les états.
+- Avertissement d'export sur les trois chemins d'export (il manquait dans le menu et pour un profil seul).
+
+### Étapes
+- [x] 1. Thème et composants
+- [x] 2. Fenêtre principale, navigation, bandeaux, menus. Écran de démarrage supprimé
+- [x] 3. Interfaces, Profils (liste, détail, formulaire, comparaison). Retiré : « Nouveau profil » vierge dans le détail d'une interface (⌘N et écran Profils)
+- [x] Passe typographique finale : espaces insécables dans les textes affichés
+- [x] 4. Diagnostic, Scanner LAN, Ports
+- [x] 5. Monitoring, Historique (tableau par jour, la chronologie est supprimée)
+- [x] 6. Préférences, console, barre de menus, accueil
+- [x] 7. Icône d'application, icône de barre de menus, widget
+- [x] 8. Tests : contrastes, unités, avertissement d'export, comparaison, historique, navigation
+- [x] 9. Site, README, DEVELOPPEMENT.md, CLAUDE.md
+- [x] 10. Rendus en clair et en sombre à la taille par défaut, compilation, suite complète
+
+### Résultat (2026-12-29)
+428 tests sans échec, compilation Debug et Release (Intel et Apple Silicon) sans avertissement, 60 rendus.
+
+### Reste à contrôler à la main
+- [ ] Widget dans le Centre de notifications
+- [ ] Fenêtre Préférences et navigation au clavier dans l'app lancée
+- [ ] Affichage sur macOS 13, 14 et 15
+- [ ] Publier le site en même temps que la version : sa capture montre la nouvelle interface
+- [ ] Traduction anglaise : partielle, à compléter ou à retirer
+
+---
+
+## Adaptation à la charte de Nathan HURSTEL, version 4.7 (2026-12-29)
+
+Demande : « Applique ma charte /Users/nathan/Desktop/Coda/charte à Reso. » Ne pas modifier la charte, ni utiliser ses dossiers `archives`, `tasks` et `source`.
+Usage : application de bureau. Registres : Réglages (préférences, formulaires), Guide (README), textes d’interface.
+
+### États retenus
+| Gravité | État | Où |
+|---|---|---|
+| 1 | Critique | Fichier illisible, échec d’application, perte de paquets de 5 % ou plus |
+| 2 | Connexion perdue | Interface supervisée disparue ou sans lien |
+| 3 | Alerte | Accès rapide à mettre à jour, latence élevée, saut lent |
+| 4 | Périmé | Widget sans relevé depuis trois périodes |
+| 5 | Inconnu | Aucun cas dans l’app. Un profil dont l’interface est absente échoue à l’application, avec la cause |
+| 6 | Aucune donnée | Mesure non reçue, interface sans adresse |
+| 7 | OK | Interface connectée, mesure normale |
+
+### Décisions
+- Cyan des adresses IP retiré : l’intitulé et la chasse fixe suffisent. Rouge, orange, jaune et vert retirés des couleurs de profil : réservés aux états.
+- Pendant une action, le bouton affiche les graduations et ignore les clics. Une action longue ajoute un bouton « Arrêter… » à côté.
+- Supervision : état permanent, pas une action. Le bouton alterne « Démarrer » et « Arrêter ».
+- Icône : fichiers `icones/` de la charte. Barre de menus : `oeil-mini`. Signature : fenêtre « À propos », site.
+
+### Étapes
+- [x] 1. Thème, symboles, composants, action en cours
+- [x] 2. Formats (section 5) dans les modèles et les services
+- [x] 3. Vues, barre de menus, réglages, accueil, console
+- [x] 4. Widget et donnée périmée
+- [x] 5. Icônes
+- [x] 6. Tests adaptés et ajoutés
+- [x] 7. Site, README, DEVELOPPEMENT.md (dérogations), CLAUDE.md
+- [x] 8. Compilation Debug et Release, suite complète, rendus clair et sombre
+- [x] 9. Liste de contrôle de la section 15
+
+### Vérifications
+- 437 tests, 0 échec. Compilation Release universelle (Intel et Apple Silicon), signature valide.
+- 88 rendus : clair, sombre, contraste élevé, fenêtre de 980 pt, action en cours, erreur, connexion perdue, donnée périmée. Site à 1200 et 390 px.
+- Fichiers de la charte, profils et règle sudoers inchangés.
+
+### Reste à vérifier par une personne
+- [ ] Lecture des textes par une personne extérieure (section 15)
+- [ ] Parcours complet au clavier dans l’app ouverte
+- [ ] Widget ajouté au bureau, états « à jour » et « Périmé »
+- [ ] macOS 13, 14 et 15
+- [ ] Impression du site sur papier
+- [ ] Publier le site en même temps que la version : il décrit la Beta 1.2
+
+---
+
+## Retours d’utilisation : textes, lisibilité, groupes, logo (2026-12-29)
+
+### Décisions
+- Logo (choix de Nathan) : les trois cercles d’origine, redessinés en lignes horizontales noires. Œil : signature d’auteur dans « À propos » uniquement.
+- Affichage (choix de Nathan) : liste en sections, détail en cartes, une par sujet. Même principe pour Profils.
+- Groupes (choix de Nathan) : classement uniquement. Créer, renommer, supprimer, déplacer, replier.
+- « Capturer la configuration » : devient « Enregistrer sous profil » (Interfaces, menu). Bouton supprimé de la vue Profils.
+- IP et masque modifiables au clic. Entrée applique, Échap annule. Passerelle et DNS en cours conservés, retour arrière en cas d’échec.
+- Réglages et cases à cocher : verbe à l’infinitif (« Afficher… », « Masquer… »), plus de participe passé (« … affichées », « … masqués »).
+
+### Étapes
+- [x] 1. Textes : libellés demandés, puis relecture de toute l’interface
+- [x] 2. Suppressions : profil par défaut, interface principale, bouton de capture de la vue Profils
+- [x] 3. Interfaces : sections, cartes, adresse et masque modifiables
+- [x] 4. Profils : groupes, sections repliables, cartes, taille des boutons Importer et Exporter
+- [x] 5. « Détails techniques » : ligne entière cliquable
+- [x] 6. Logo : icône d’application et barre des menus
+- [x] 7. Tests, traductions, README, DEVELOPPEMENT.md, CLAUDE.md
+- [x] 8. Compilation, suite complète, rendus en clair et en sombre : 450 tests, 0 échec, Release compilée et signée
+- [ ] À vérifier par Nathan : modifier l’adresse d’une vraie interface

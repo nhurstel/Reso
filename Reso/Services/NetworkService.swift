@@ -2,7 +2,6 @@ import Foundation
 import SystemConfiguration
 import Network
 import Combine
-import WidgetKit
 
 #if canImport(CoreWLAN)
 import CoreWLAN
@@ -21,10 +20,17 @@ final class NetworkService: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private var debounceTask: Task<Void, Never>?
     private var fallbackTimer: Timer?
-    /// Clé d'état du widget précédemment publié — évite les rechargements inutiles.
-    private var lastPublishedWidgetKey: String = ""
+    private let read: @Sendable () -> [NetworkInterface]
 
-    init() {
+    /// - Parameters:
+    ///   - observesSystem: suivre les changements réseau (désactivé dans les tests).
+    ///   - read: lecture des interfaces, exécutée hors du thread principal.
+    init(
+        observesSystem: Bool = true,
+        read: @escaping @Sendable () -> [NetworkInterface] = { NetworkService.readInterfaces() }
+    ) {
+        self.read = read
+        guard observesSystem else { return }
         setupDynamicStoreObserver()
         // Différer le premier refresh pour ne pas publier pendant la construction des vues
         Task { @MainActor [weak self] in
@@ -49,66 +55,44 @@ final class NetworkService: ObservableObject {
 
     func refresh() {
         refreshTask?.cancel()
-        refreshTask = Task {
-            isRefreshing = true
-            let result = await Task.detached(priority: .userInitiated) {
-                Self.readInterfaces()
-            }.value
-            guard !Task.isCancelled else { return }
-            interfaces = result
-            isRefreshing = false
-            ResoLogger.network.debug("Interfaces actualisées : \(result.count)")
-            publishWidgetData()
-        }
+        refreshTask = Task { await reload() }
+    }
+
+    /// Relit les interfaces et attend le résultat.
+    func reload() async {
+        isRefreshing = true
+        let read = read
+        let result = await Task.detached(priority: .userInitiated) { read() }.value
+        guard !Task.isCancelled else { return }   // une lecture plus récente a pris le relais
+        interfaces = result
+        isRefreshing = false
+        ResoLogger.network.debug("Interfaces actualisées : \(result.count)")
     }
 
     func interface(named bsdName: String) -> NetworkInterface? {
         interfaces.first { $0.bsdName == bsdName }
     }
 
-    // MARK: - Widget Data
+    /// Présélection d'un écran tant que l'utilisateur n'a rien choisi : l'interface reliée
+    /// à Internet, à défaut la première active. Aucune n'est présentée comme « principale ».
+    var suggestedInterface: NetworkInterface? { Self.suggested(in: interfaces) }
 
-    /// Publie l'état réseau courant vers le widget via UserDefaults partagé.
-    func publishWidgetData() {
-        let active = interfaces.first { $0.isActive }
-        let typeStr: String? = active.map {
-            switch $0.type {
-            case .wifi: return "wifi"
-            case .ethernet: return "ethernet"
-            default: return "other"
-            }
-        }
-
-        // Comparer les champs affichés par le widget — ne recharger que si changement réel
-        let newKey = "\(active?.displayName ?? "")|\(active?.ipv4Address ?? "")|\(typeStr ?? "")|\(active?.ssid ?? "")|\(active != nil)"
-        guard newKey != lastPublishedWidgetKey else { return }
-        lastPublishedWidgetKey = newKey
-
-        let data = WidgetData(
-            activeInterfaceName: active?.displayName,
-            activeIP: active?.ipv4Address,
-            interfaceType: typeStr,
-            ssid: active?.ssid,
-            isConnected: active != nil,
-            lastUpdated: Date(),
-            throughputSamples: nil,
-            favoriteProfiles: nil
-        )
-        WidgetDataProvider.save(data)
-        WidgetCenter.shared.reloadAllTimelines()
+    nonisolated static func suggested(in interfaces: [NetworkInterface]) -> NetworkInterface? {
+        interfaces.first { $0.isActive && $0.hasDefaultRoute } ?? interfaces.first { $0.isActive }
     }
 
     // MARK: - Reading
 
     nonisolated static func readInterfaces() -> [NetworkInterface] {
         // 1. Récupère les infos IP via getifaddrs (Darwin)
-        var ipMap = readIPAddresses()
+        let ipMap = readIPAddresses()
 
         // 2. Récupère les métadonnées via SCNetworkInterface
         let scInterfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
         var result: [NetworkInterface] = []
 
-        let store = SCDynamicStoreCreate(nil, "Reso.read" as CFString, nil, nil)
+        // 3. Passerelle, DNS, lien et mode d'adressage, par service réseau
+        let state = NetworkState.read()
 
         for scIface in scInterfaces {
             guard
@@ -122,29 +106,7 @@ final class NetworkService: ObservableObject {
 
             let ipInfo = ipMap[bsdName]
 
-            // 3. Gateway & DNS depuis SCDynamicStore
-            var gateway: String?
-            var dns: [String] = []
-
-            if let store = store {
-                let ipv4Key = "State:/Network/Interface/\(bsdName)/IPv4" as CFString
-                if let dict = SCDynamicStoreCopyValue(store, ipv4Key) as? [String: Any] {
-                    gateway = dict["Router"] as? String
-                }
-
-                let dnsKey = "State:/Network/Interface/\(bsdName)/DNS" as CFString
-                if let dict = SCDynamicStoreCopyValue(store, dnsKey) as? [String: Any] {
-                    dns = dict["ServerAddresses"] as? [String] ?? []
-                }
-
-                // DNS global si l'interface n'en a pas
-                if dns.isEmpty {
-                    let globalDNSKey = "State:/Network/Global/DNS" as CFString
-                    if let dict = SCDynamicStoreCopyValue(store, globalDNSKey) as? [String: Any] {
-                        dns = dict["ServerAddresses"] as? [String] ?? []
-                    }
-                }
-            }
+            let details = state.details(for: bsdName)
 
             // 4. SSID Wi-Fi
             var ssid: String?
@@ -162,11 +124,15 @@ final class NetworkService: ObservableObject {
                 isActive: isActive,
                 ipv4Address: ipv4,
                 subnetMask: ipInfo?.mask,
-                gateway: gateway,
+                gateway: details.gateway,
                 macAddress: ipInfo?.mac,
-                dns: dns,
+                dns: details.dns,
                 ssid: ssid,
-                ipv6Address: ipInfo?.ipv6
+                ipv6Address: ipInfo?.ipv6,
+                isLinkActive: details.isLinkActive ?? isActive,
+                hasDefaultRoute: details.hasDefaultRoute,
+                ipv4Method: details.ipv4Method,
+                configuredDNS: details.configuredDNS
             )
             result.append(iface)
         }
@@ -315,16 +281,7 @@ final class NetworkService: ObservableObject {
 
         self.dynamicStore = store
 
-        // Patterns à surveiller : changement IP, IPv6, Link (câble), DNS global
-        let patterns: [CFString] = [
-            "State:/Network/Interface/.*/IPv4" as CFString,
-            "State:/Network/Interface/.*/IPv6" as CFString,
-            "State:/Network/Interface/.*/Link" as CFString,
-            "State:/Network/Global/DNS" as CFString,
-            "State:/Network/Global/IPv4" as CFString,
-        ]
-
-        SCDynamicStoreSetNotificationKeys(store, nil, patterns as CFArray)
+        SCDynamicStoreSetNotificationKeys(store, nil, NetworkState.watchedKeys as CFArray)
 
         guard let rls = SCDynamicStoreCreateRunLoopSource(nil, store, 0) else {
             ResoLogger.network.error("SCDynamicStoreCreateRunLoopSource échoué, fallback sur timer")
@@ -358,46 +315,5 @@ final class NetworkService: ObservableObject {
         RunLoop.main.add(timer, forMode: .common)
         fallbackTimer = timer
         ResoLogger.network.warning("Mode polling actif (30s) — SCDynamicStore indisponible")
-    }
-}
-
-// MARK: - IPValidator (utilitaire réseau)
-
-enum IPValidator {
-    static func isValidIPv4(_ string: String) -> Bool {
-        guard !string.isEmpty else { return false }
-        let parts = string.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count == 4 else { return false }
-        return parts.allSatisfy { part in
-            guard let n = Int(part), n >= 0, n <= 255 else { return false }
-            return true
-        }
-    }
-
-    static func isValidIPv6(_ string: String) -> Bool {
-        var sin6 = sockaddr_in6()
-        return inet_pton(AF_INET6, string, &sin6.sin6_addr) == 1
-    }
-
-    static func prefixLength(from mask: String) -> Int {
-        let parts = mask.split(separator: ".").compactMap { UInt8($0) }
-        guard parts.count == 4 else { return 0 }
-        let value = parts.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
-        return value.nonzeroBitCount
-    }
-
-    static func isValidPort(_ string: String) -> Bool {
-        guard let n = Int(string), n > 0, n <= 65535 else { return false }
-        return true
-    }
-
-    static func isInSameSubnet(_ ip1: String, _ ip2: String, mask: String) -> Bool {
-        func toUInt32(_ s: String) -> UInt32? {
-            let parts = s.split(separator: ".").compactMap { UInt32($0) }
-            guard parts.count == 4 else { return nil }
-            return (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]
-        }
-        guard let a = toUInt32(ip1), let b = toUInt32(ip2), let m = toUInt32(mask) else { return false }
-        return (a & m) == (b & m)
     }
 }

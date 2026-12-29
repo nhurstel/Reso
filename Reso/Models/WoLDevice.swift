@@ -13,13 +13,10 @@ struct WoLDevice: Identifiable, Codable, Hashable {
     var createdAt: Date = Date()
 
     var macDisplay: String {
-        macAddress.uppercased()
+        macAddress.lowercased()
     }
 
     var lastWakeDisplay: String {
-        guard let date = lastWakeAt else { return "Jamais" }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        return formatter.localizedString(for: date, relativeTo: Date())
+        lastWakeAt.map(Measure.tableDate) ?? Measure.absent
     }
 }

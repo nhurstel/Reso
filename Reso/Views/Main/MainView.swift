@@ -11,22 +11,28 @@ struct MainView: View {
     @State private var showOnboarding = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                DashboardSidebar()
+        HStack(spacing: 0) {
+            Sidebar()
+            Rule(axis: .vertical).ignoresSafeArea()
+            VStack(spacing: 0) {
+                // Dans la mise en page, pas en surimpression : ces bandeaux restent affichés
+                // jusqu'à une action et masqueraient les boutons d'en-tête.
+                // Triés par gravité : défaut d'enregistrement, puis accès rapide.
+                StorageIssueBanner(store: vm.services.profileStore, title: "Profils")
+                StorageIssueBanner(store: vm.services.historyStore, title: "Historique")
+                StorageIssueBanner(store: vm.services.wolStore, title: "Équipements enregistrés")
+                if privilegeVM.showsBanner { QuickAccessBanner() }
                 DetailContainer()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-
-            if debugConsoleEnabled {
-                DashboardDivider()
-                DebugConsoleView()
+                FeedbackBanner()
+                if debugConsoleEnabled {
+                    Rule()
+                    DebugConsoleView()
+                }
             }
         }
-        .background {
-            DashboardTheme.background
-                .ignoresSafeArea()
-        }
+        .frame(minWidth: 980, minHeight: 560)
+        .appSurface()
         .sheet(isPresented: $profileVM.showProfileForm) {
             ProfileFormView(
                 viewModel: ProfileFormViewModel(editing: profileVM.profileToEdit),
@@ -34,25 +40,12 @@ struct MainView: View {
                 onCancel: { profileVM.showProfileForm = false }
             )
         }
-        .alert("Reso", isPresented: $vm.showAlert) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(vm.alertMessage)
-        }
-        .overlay(alignment: .top) {
-            if privilegeVM.showSudoersSetupBanner {
-                SudoersSetupBanner()
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: privilegeVM.showSudoersSetupBanner)
-        .overlay(alignment: .bottom) {
-            FeedbackBanner()
-        }
+        .sheet(item: $profileVM.groupDraft) { GroupEditorView(draft: $0) }
+        .modifier(ImportConfirmation())
+        .modifier(ExportConfirmation())
+        .task { await privilegeVM.refresh() }
         .onAppear {
-            if !hasSeenOnboarding {
-                showOnboarding = true
-            }
+            if !hasSeenOnboarding { showOnboarding = true }
         }
         .sheet(isPresented: $showOnboarding) {
             WelcomeSheet()
@@ -60,375 +53,275 @@ struct MainView: View {
     }
 }
 
-// MARK: - Dashboard Sidebar
+// MARK: - Barre latérale
 
-struct DashboardSidebar: View {
+struct Sidebar: View {
     @EnvironmentObject var vm: MainViewModel
     @EnvironmentObject var networkService: NetworkService
+
+    private var version: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Measure.absent
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Logo header
-            HStack(spacing: 12) {
-                ResoLogo(size: 40)
-                    .shadow(color: DashboardTheme.brandCorail.opacity(0.45), radius: 12, x: 0, y: 0)
-                Text("reso")
-                    .font(.title2.weight(.semibold))
-                    .tracking(3)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [DashboardTheme.brandCorail, DashboardTheme.brandPeach],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                Spacer()
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Reso").font(DashboardTheme.titleFont)
+                Text("Gestion des profils réseau sur Mac")
+                    .font(DashboardTheme.captionFont)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .background(.ultraThinMaterial)
-            .overlay(alignment: .bottom) {
-                DashboardDivider()
-            }
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.top, 14)
+            .accessibilityElement(children: .combine)
 
-            // Navigation
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 2) {
-                    SectionHeader("Réseau")
-                    DashboardSidebarRow(item: .interfaces)
-                        .help("Voir et gérer les interfaces réseau de votre Mac")
-                    DashboardSidebarRow(item: .profiles)
-                        .help("Gérer vos profils de configuration réseau")
-                    DashboardSidebarRow(item: .comparison)
-                        .help("Comparer deux profils côte à côte")
-
-                    SectionHeader("Outils")
-                    DashboardSidebarRow(item: .diagnostics)
-                        .help("Outils de diagnostic : Ping, DNS Lookup, IP Externe")
-                    DashboardSidebarRow(item: .scanner)
-                        .help("Découvrir les appareils sur votre réseau local")
-                    DashboardSidebarRow(item: .monitoring)
-                        .help("Monitoring temps réel : débit, latence, perte de paquets")
-
-                    SectionHeader("Système")
-                    DashboardSidebarRow(item: .logs)
-                        .help("Historique des profils appliqués")
-                }
-                .padding(.bottom, 8)
-            }
-
-            Spacer()
-
-            // Network status + refresh
-            VStack(spacing: 6) {
-                networkStatusPill
-                    .frame(maxWidth: .infinity)
-
-                Button {
-                    networkService.refresh()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 11, weight: .medium))
-                            .rotationEffect(.degrees(networkService.isRefreshing ? 360 : 0))
-                            .animation(DashboardTheme.prefersReducedMotion ? nil : (networkService.isRefreshing ? .linear(duration: 1).repeatForever(autoreverses: false) : .default), value: networkService.isRefreshing)
-                        Text("Actualiser")
-                            .font(.caption.weight(.medium))
+                VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) {
+                    ForEach(SidebarItem.groups, id: \.self) { group in
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(group, id: \.self) { item in
+                                SidebarRow(item: item, isSelected: vm.selectedSidebarItem == item) {
+                                    vm.selectedSidebarItem = item
+                                }
+                            }
+                        }
                     }
-                    .foregroundStyle(DashboardTheme.accent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background(DashboardTheme.accentDim, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(DashboardTheme.accent.opacity(0.2), lineWidth: 0.5)
-                    )
                 }
-                .buttonStyle(.plain)
-                .help("Rafraîchir la liste des interfaces réseau")
+                .padding(.vertical, DashboardTheme.sectionSpacing)
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 6)
 
-            // Copyright — lu depuis Info.plist (source unique avec "À propos de Reso")
-            VStack(spacing: 2) {
-                Text("version : \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(DashboardTheme.textTertiary)
-                Text(Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String ?? "")
-                    .font(.system(size: 9, weight: .regular))
-                    .foregroundStyle(DashboardTheme.textTertiary.opacity(0.7))
+            VStack(alignment: .leading, spacing: 10) {
+                connectionStatus
+                ActionButton("Actualiser les interfaces", isBusy: networkService.isRefreshing) {
+                    networkService.refresh()
+                }
+                .buttonStyle(.compact)
+                .help("Actualiser la liste des interfaces (⌘R)")
+                Text("Version \(version)").caption()
             }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 8)
+            .font(DashboardTheme.captionFont)
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.bottom, 14)
         }
-        .frame(width: DashboardTheme.sidebarWidth)
-        .glassSurface()
+        .frame(width: DashboardTheme.sidebarWidth, alignment: .leading)
     }
 
-    private var networkStatusPill: some View {
-        let activeCount = networkService.interfaces.filter(\.isActive).count
+    private var connectionStatus: some View {
+        let active = networkService.interfaces.filter(\.isActive).count
         let total = networkService.interfaces.count
-        return HStack(spacing: 6) {
-            StatusDot(color: activeCount > 0 ? DashboardTheme.success : DashboardTheme.textTertiary, isActive: activeCount > 0, size: 6)
-            Text("\(activeCount)/\(total) interfaces actives")
-                .font(.caption2)
-                .foregroundStyle(DashboardTheme.textSecondary)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(DashboardTheme.inputFill, lineWidth: 0.5))
+        return StatusLabel(active > 0 ? .normal : .alert, "Interfaces : \(active) sur \(total)")
+            .accessibilityLabel("Interfaces actives : \(active) sur \(total)")
+            .help("Interfaces actives : \(active) sur \(total)")
     }
 }
 
-// MARK: - Sidebar Row
-
-struct DashboardSidebarRow: View {
+private struct SidebarRow: View {
     let item: SidebarItem
-    @EnvironmentObject var vm: MainViewModel
+    let isSelected: Bool
+    let action: () -> Void
     @State private var isHovered = false
 
-    private var isSelected: Bool {
-        vm.selectedSidebarItem == item
-    }
-
     var body: some View {
-        Button {
-            withAnimation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
-                vm.selectedSidebarItem = item
-            }
-        } label: {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(isSelected ? DashboardTheme.accent.opacity(0.15) : (isHovered ? DashboardTheme.subtleBorder : .clear))
-                        .frame(width: 30, height: 30)
-                    Image(systemName: item.icon)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(isSelected ? DashboardTheme.accent : DashboardTheme.textSecondary)
-                }
-
-                Text(item.title)
-                    .font(.callout.weight(isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? DashboardTheme.textPrimary : DashboardTheme.textSecondary)
-
-                Spacer()
-
-                if isSelected {
-                    Circle()
-                        .fill(DashboardTheme.accent)
-                        .frame(width: 5, height: 5)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? DashboardTheme.accent.opacity(0.08) : (isHovered ? DashboardTheme.hoverFill : .clear))
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+        Button(action: action) {
+            Text(item.title)
+                // Le gras est plus haut d’un point : sans hauteur fixe, la sélection décale la liste.
+                .frame(height: 16)
+                .modifier(RowStyle(isSelected: isSelected, isHovered: isHovered, hasRule: false))
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 8)
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
         .onHover { isHovered = $0 }
+        .help(item.summary)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-// MARK: - Detail container
+// MARK: - Contenu
 
-struct DetailContainer: View {
+private struct DetailContainer: View {
     @EnvironmentObject var vm: MainViewModel
     @EnvironmentObject var networkService: NetworkService
 
     var body: some View {
-        Group {
-            switch vm.selectedSidebarItem {
-            case .interfaces:
-                InterfaceListView()
-                    .transition(.opacity)
-            case .profiles:
-                ProfileListView()
-                    .transition(.opacity)
-            case .comparison:
-                ProfileComparisonView()
-                    .transition(.opacity)
-            case .diagnostics:
-                DiagnosticView()
-                    .transition(.opacity)
-            case .scanner:
-                LANScannerView(networkService: networkService, wolStore: vm.wolStore)
-                    .transition(.opacity)
-            case .monitoring:
-                MonitoringDashboardView()
-                    .transition(.opacity)
-            case .logs:
-                HistoryListView()
-                    .transition(.opacity)
-            }
+        switch vm.selectedSidebarItem {
+        case .interfaces:  InterfaceListView()
+        case .profiles:    ProfileListView()
+        case .comparison:  ProfileComparisonView()
+        case .diagnostics: DiagnosticView()
+        case .scanner:     LANScannerView(networkService: networkService, wolStore: vm.wolStore)
+        case .monitoring:  MonitoringDashboardView()
+        case .logs:        HistoryListView()
         }
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .easeInOut(duration: 0.2), value: vm.selectedSidebarItem)
-        .background(DashboardTheme.background)
     }
 }
 
-// MARK: - Placeholder
-
-struct PlaceholderView: View {
-    let title: String
-    let icon: String
-    let description: String
-    var actionLabel: String? = nil
-    var action: (() -> Void)? = nil
-
-    var body: some View {
-        VStack(spacing: 20) {
-            ZStack {
-                Circle()
-                    .fill(DashboardTheme.accent.opacity(0.08))
-                    .frame(width: 90, height: 90)
-                Image(systemName: icon)
-                    .font(.system(size: 36))
-                    .foregroundStyle(DashboardTheme.accent.opacity(0.6))
-                    .symbolRenderingMode(.hierarchical)
-            }
-            Text(title)
-                .font(.title3.bold())
-                .foregroundStyle(DashboardTheme.textPrimary)
-            Text(description)
-                .foregroundStyle(DashboardTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-                .font(.callout)
-            if let label = actionLabel, let act = action {
-                Button(label, action: act)
-                    .buttonStyle(DashboardPrimaryButtonStyle())
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DashboardTheme.background)
-        .transition(DashboardTheme.prefersReducedMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
-    }
-}
-
-// MARK: - Feedback banner (glass)
+// MARK: - Résultat d'une action
 
 struct FeedbackBanner: View {
     @EnvironmentObject var profileVM: ProfileViewModel
 
     var body: some View {
         Group {
-            if let msg = profileVM.applySuccess {
-                banner(msg, color: DashboardTheme.success, icon: "checkmark.circle.fill")
-            } else if let msg = profileVM.applyError {
-                banner(msg, color: DashboardTheme.destructive, icon: "xmark.circle.fill")
+            if let message = profileVM.applySuccess {
+                NoticeBar(level: .normal, title: message) {}
+                    .padding(.bottom, DashboardTheme.rowInset)
+            } else if let message = profileVM.applyError {
+                NoticeBar(level: .critical, title: message) {
+                    Button("Fermer le message") { profileVM.dismissFeedback() }
+                        .buttonStyle(.framed)
+                        .keyboardShortcut(.cancelAction)
+                }
+                .padding(.bottom, DashboardTheme.rowInset)
             }
         }
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: profileVM.applySuccess)
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: profileVM.applyError)
-        .onChange(of: profileVM.applySuccess) { newValue in
-            guard let msg = newValue, !msg.isEmpty else { return }
-            NSAccessibility.post(
-                element: NSApp as AnyObject,
-                notification: .announcementRequested,
-                userInfo: [
-                    NSAccessibility.NotificationUserInfoKey.announcement: msg,
-                    NSAccessibility.NotificationUserInfoKey.priority: NSAccessibilityPriorityLevel.high.rawValue
-                ]
-            )
-        }
-        .onChange(of: profileVM.applyError) { newValue in
-            guard let msg = newValue, !msg.isEmpty else { return }
-            NSAccessibility.post(
-                element: NSApp as AnyObject,
-                notification: .announcementRequested,
-                userInfo: [
-                    NSAccessibility.NotificationUserInfoKey.announcement: msg,
-                    NSAccessibility.NotificationUserInfoKey.priority: NSAccessibilityPriorityLevel.high.rawValue
-                ]
-            )
-        }
-    }
-
-    @ViewBuilder
-    private func banner(_ msg: String, color: Color, icon: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
-            Text(msg)
-                .font(.callout)
-                .foregroundStyle(DashboardTheme.textPrimary)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.updatesFrequently)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .glassCard(padding: 0, cornerRadius: 12)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .glowBorder(color: color, cornerRadius: 12)
-        .padding(.bottom, 16)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .onChange(of: profileVM.applySuccess) { Announcement.post($0 ?? "") }
+        .onChange(of: profileVM.applyError) { Announcement.post($0 ?? "") }
     }
 }
 
-// MARK: - Sudoers setup banner (glass)
+// MARK: - Import
 
-struct SudoersSetupBanner: View {
+/// Rien n'est ajouté avant que l'utilisateur ait vu le contenu du fichier.
+private struct ImportConfirmation: ViewModifier {
     @EnvironmentObject var profileVM: ProfileViewModel
-    @EnvironmentObject var privilegeVM: PrivilegeViewModel
+
+    private var isPresented: Binding<Bool> {
+        Binding(get: { profileVM.pendingImport != nil }, set: { if !$0 { profileVM.pendingImport = nil } })
+    }
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: isPresented) {
+            if let preview = profileVM.pendingImport {
+                ImportReview(
+                    preview: preview,
+                    onImport: { profileVM.confirmImport() },
+                    onCancel: { profileVM.pendingImport = nil })
+            }
+        }
+    }
+}
+
+struct ImportReview: View {
+    let preview: ProfileImport.Preview
+    let onImport: () -> Void
+    let onCancel: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(DashboardTheme.warning.opacity(0.15))
-                    .frame(width: 40, height: 40)
-                Image(systemName: "lock.shield")
-                    .font(.body)
-                    .foregroundStyle(DashboardTheme.warning)
-            }
+        VStack(alignment: .leading, spacing: DashboardTheme.paragraphSpacing) {
+            Text("Import de profils").font(DashboardTheme.titleFont)
+            Text("Un profil détermine le chemin du trafic réseau. N’importer que des adresses connues.")
+                .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Configuration recommandée")
-                    .font(.callout.bold())
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                Text("Ajoute Reso à sudoers pour exécuter networksetup sans invite de mot de passe à chaque profil.")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-            }
-
-            Spacer()
-
-            if privilegeVM.isSettingUpSudoers {
-                ProgressView()
-                    .scaleEffect(0.8)
-            } else {
-                Button("Configurer") {
-                    privilegeVM.setupSudoers(
-                        onSuccess: { profileVM.applySuccess = $0 },
-                        onError: { profileVM.applyError = $0 }
-                    )
+            VStack(spacing: 0) {
+                Rule()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Une entrée refusée passe en premier : elle demande une vérification.
+                        ForEach(Array(preview.rejected.enumerated()), id: \.offset) { _, rejected in
+                            entry(rejected.name, [rejected.reason], isRejected: true)
+                        }
+                        ForEach(preview.profiles) { profile in
+                            entry(profile.name, ProfileImport.details(of: profile))
+                        }
+                    }
                 }
-                .buttonStyle(DashboardPrimaryButtonStyle())
+                Rule()
             }
 
-            Button {
-                privilegeVM.dismissSudoersSetup()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textTertiary)
+            Text("L’application automatique est désactivée sur les profils importés.").caption()
+            HStack(spacing: 10) {
+                Spacer()
+                Button("Annuler l’import", action: onCancel)
+                    .buttonStyle(.framed)
+                    .keyboardShortcut(.cancelAction)
+                if !preview.profiles.isEmpty {
+                    Button("Importer les profils", action: onImport)
+                        .buttonStyle(.prominent)
+                }
             }
-            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .glassCard(padding: 0, cornerRadius: 14)
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(DashboardTheme.margin)
+        .frame(width: 520, height: 480)
+        .appSurface()
+    }
+
+    private func entry(_ title: String, _ details: [String], isRejected: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if isRejected {
+                StatusLabel(.alert, "\(title) : non importé").padding(.leading, 3)
+            } else {
+                Text(title).bold()
+            }
+            ForEach(Array(details.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(DashboardTheme.captionFont)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .bottom) { Rule() }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Export
+
+/// Même avertissement pour tous les exports : barre d'outils, menu et profil seul.
+private struct ExportConfirmation: ViewModifier {
+    @EnvironmentObject var profileVM: ProfileViewModel
+
+    private var isPresented: Binding<Bool> {
+        Binding(get: { profileVM.pendingExport != nil }, set: { if !$0 { profileVM.pendingExport = nil } })
+    }
+
+    func body(content: Content) -> some View {
+        content.alert("Export sans chiffrement", isPresented: isPresented) {
+            Button("Exporter sans chiffrement") { profileVM.confirmExport() }
+            Button("Annuler l’export", role: .cancel) {}
+        } message: {
+            Text("Les adresses, les serveurs DNS, les proxys et les noms de réseau Wi-Fi seront lisibles dans le fichier.")
+        }
+    }
+}
+
+// MARK: - Accès rapide
+
+struct QuickAccessBanner: View {
+    @EnvironmentObject var privilegeVM: PrivilegeViewModel
+
+    private var isOutdated: Bool { privilegeVM.status == .outdated }
+
+    private var level: StatusLevel? {
+        if privilegeVM.errorMessage != nil { return .critical }
+        return isOutdated ? .alert : nil
+    }
+
+    private var message: String {
+        if let error = privilegeVM.errorMessage { return error }
+        return isOutdated
+            ? "La règle installée par une version antérieure est trop permissive. Reso ne l’utilise plus."
+            : "Facultatif : adresses et DNS modifiables sans mot de passe, par Reso et par tout programme de la session."
+    }
+
+    var body: some View {
+        NoticeBar(
+            level: level,
+            title: isOutdated ? "Accès rapide à mettre à jour" : "Accès rapide désactivé",
+            message: message
+        ) {
+            ActionButton(
+                isOutdated ? "Mettre à jour l’accès rapide" : "Activer l’accès rapide", isBusy: privilegeVM.isWorking
+            ) {
+                Task { await privilegeVM.install(includesProxy: false) }
+            }
+            .buttonStyle(.framed)
+            if !isOutdated {
+                Button("Ne plus proposer") { privilegeVM.dismissBanner() }
+                    .buttonStyle(.framed)
+                    .help("L’accès rapide reste disponible dans les réglages")
+            }
+        }
     }
 }
 
@@ -437,9 +330,9 @@ struct SudoersSetupBanner: View {
 #Preview {
     MainView()
         .environmentObject(MainViewModel())
-        .environmentObject(ProfileViewModel(profileStore: ProfileStore(), historyStore: HistoryStore(), applier: NetworkApplier(), networkService: NetworkService()))
-        .environmentObject(PrivilegeViewModel(applier: NetworkApplier()))
-        .environmentObject(ProfileStore())
+        .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
+        .environmentObject(PrivilegeViewModel(quickAccess: .fixed(.notInstalled)))
+        .environmentObject(ProfileStore(storage: .ephemeral()))
         .environmentObject(NetworkService())
-        .frame(width: 960, height: 640)
+        .frame(width: 1000, height: 640)
 }

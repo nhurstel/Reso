@@ -4,203 +4,132 @@ import SwiftUI
 
 struct ProfileDetailView: View {
     let profile: NetworkProfile
+    let onDelete: () -> Void
     @EnvironmentObject var profileVM: ProfileViewModel
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                ProfileHeaderView(profile: profile)
-                    .glassCard(padding: 20, cornerRadius: 20)
-                    .padding(.horizontal, DashboardTheme.contentPadding)
-
-                DetailSection(title: "Configuration IPv4") {
-                    DetailRow(label: "Mode", value: profile.ipMode.rawValue, copyable: false)
-                    if profile.ipMode == .staticIP {
-                        DetailRow(label: "Adresse IP", value: profile.ipAddress, mono: true)
-                        DetailRow(label: "Masque", value: profile.subnetDisplay, mono: true)
-                        DetailRow(label: "Passerelle", value: profile.gateway.isEmpty ? "—" : profile.gateway, mono: true)
-                    }
-                }
-
-                DetailSection(title: "DNS") {
-                    if profile.dnsServers.isEmpty {
-                        DetailRow(label: "Serveurs", value: "Automatique (DHCP)", copyable: false)
-                    } else {
-                        ForEach(Array(profile.dnsServers.enumerated()), id: \.offset) { idx, server in
-                            DetailRow(label: idx == 0 ? "Primaire" : "Secondaire", value: server, mono: true)
-                        }
-                    }
-                    if !profile.searchDomains.isEmpty {
-                        DetailRow(label: "Domaines", value: profile.searchDomains.joined(separator: ", "))
-                    }
-                }
-
-                if profile.proxy.isEnabled {
-                    DetailSection(title: "Proxy") {
-                        DetailRow(label: "Statut", value: profile.proxyDisplay, copyable: false)
-                        if profile.proxy.hasHTTP {
-                            DetailRow(label: "HTTP", value: "\(profile.proxy.httpHost):\(profile.proxy.httpPort)", mono: true)
-                        }
-                        if profile.proxy.hasHTTPS {
-                            DetailRow(label: "HTTPS", value: "\(profile.proxy.effectiveHTTPSHost):\(profile.proxy.effectiveHTTPSPort)", mono: true)
-                        }
-                        if profile.proxy.hasSOCKS {
-                            DetailRow(label: "SOCKS", value: "\(profile.proxy.socksHost):\(profile.proxy.socksPort)", mono: true)
-                        }
-                        if profile.proxy.hasPAC {
-                            DetailRow(label: "PAC URL", value: profile.proxy.pacURL, mono: true)
-                        }
-                        if profile.proxy.hasBypass {
-                            DetailRow(label: "Contournement", value: profile.proxy.bypassDomains)
-                        }
-                    }
-                }
-
-                DetailSection(title: "Informations") {
-                    DetailRow(label: "Interface", value: profile.interfaceDisplayName, copyable: false)
-                    DetailRow(label: "BSD Name", value: profile.interfaceName, mono: true)
-                    DetailRow(label: "IPv6", value: profile.ipv6Mode.rawValue, copyable: false)
-                    if profile.ipv6Mode == .manual {
-                        DetailRow(label: "Adresse IPv6", value: profile.ipv6Address, mono: true)
-                        DetailRow(label: "Préfixe", value: "/\(profile.ipv6PrefixLength)", mono: true)
-                    }
-                    if !profile.groupName.isEmpty {
-                        DetailRow(label: "Groupe", value: profile.groupName, copyable: false)
-                    }
-                    if !profile.notes.isEmpty {
-                        DetailRow(label: "Notes", value: profile.notes, copyable: false)
-                    }
-                    DetailRow(label: "Créé le", value: profile.createdAt.formatted(date: .abbreviated, time: .shortened), copyable: false)
-                    DetailRow(label: "Modifié le", value: profile.updatedAt.formatted(date: .abbreviated, time: .shortened), copyable: false)
-                }
-
-                if profile.isAutoSwitchEnabled && !profile.autoSwitchSSIDs.isEmpty {
-                    DetailSection(title: "AutoSwitch") {
-                        DetailRow(label: "Statut", value: "Actif", copyable: false)
-                        ForEach(Array(profile.autoSwitchSSIDs.enumerated()), id: \.offset) { idx, ssid in
-                            DetailRow(label: idx == 0 ? "SSID" : "SSID \(idx + 1)", value: ssid)
-                        }
-                    }
-                }
-
-                ProfileActionsView(profile: profile)
-                    .padding(.horizontal, DashboardTheme.contentPadding)
-            }
-            .padding(.vertical, DashboardTheme.contentPadding)
-        }
-        .background(DashboardTheme.background)
-    }
-}
-
-// MARK: - Header
-
-struct ProfileHeaderView: View {
-    let profile: NetworkProfile
+    private var isActive: Bool { profileVM.activeProfileIDs.contains(profile.id) }
+    private var isBusy: Bool { profileVM.operation == .apply(profile.id) }
 
     var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(profile.profileColor.color.opacity(0.12))
-                    .frame(width: 56, height: 56)
-                Image(systemName: profile.icon)
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(profile.profileColor.color)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(profile.name)
-                        .font(.title3.bold())
-                        .foregroundStyle(DashboardTheme.textPrimary)
-                    if profile.isDefault {
-                        PillBadge(text: "Par défaut", color: DashboardTheme.brandPeach)
-                    }
-                    if profile.isAutoSwitchEnabled {
-                        PillBadge(text: "AutoSwitch", color: DashboardTheme.accent)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            Rule()
+            ScrollView {
+                VStack(alignment: .leading, spacing: DashboardTheme.margin) {
+                    ipv4
+                    dns
+                    if profile.ipv6Mode != .automatic { ipv6 }
+                    if profile.proxy.isEnabled { proxy }
+                    if profile.isAutoSwitchEnabled && !profile.autoSwitchSSIDs.isEmpty { autoSwitch }
+                    information
                 }
-                Text("\(profile.interfaceDisplayName) · \(profile.summary)")
-                    .font(.callout)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                if !profile.groupName.isEmpty {
-                    PillBadge(text: profile.groupName, color: DashboardTheme.textSecondary)
-                }
+                .padding(DashboardTheme.margin)
             }
-
-            Spacer()
         }
     }
-}
 
-// MARK: - Actions
+    // MARK: - En-tête
 
-struct ProfileActionsView: View {
-    let profile: NetworkProfile
-    @EnvironmentObject var profileVM: ProfileViewModel
-    @State private var showDeleteConfirmation = false
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(profile.name) {
+                if isActive { StatusLabel(.normal, "Actif") }
+            }
+            HStack(spacing: 10) {
+                ActionButton("Appliquer le profil", isBusy: isBusy) { profileVM.applyProfile(profile) }
+                    .buttonStyle(.prominent)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(profileVM.isApplying && !isBusy)
+                    .help("Appliquer ce profil à l’interface \(profile.interfaceDisplayName) (⌘↩)")
 
-    var body: some View {
-        HStack(spacing: 12) {
-            Button {
-                profileVM.applyProfile(profile)
-            } label: {
-                if profileVM.isApplying {
-                    ProgressView().controlSize(.small)
-                    Text("Application…")
-                } else {
-                    Label("Appliquer", systemImage: "bolt.fill")
+                Button("Modifier le profil…") { profileVM.editProfile(profile) }
+                    .buttonStyle(.framed)
+
+                Menu {
+                    ProfileSecondaryActions(profile: profile, onDelete: onDelete)
+                } label: {
+                    Text("Autres actions  ▾")
                 }
+                .menuStyle(.button)
+                .buttonStyle(.framed)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("Autres actions")
             }
-            .buttonStyle(DashboardPrimaryButtonStyle())
-            .disabled(profileVM.isApplying)
-            .help("Applique ce profil à l'interface \(profile.interfaceName)")
-
-            Button {
-                profileVM.editProfile(profile)
-            } label: {
-                Label("Modifier", systemImage: "pencil")
-            }
-            .buttonStyle(DashboardSecondaryButtonStyle())
-            .help("Ouvrir le formulaire de modification de ce profil")
-
-            Button {
-                profileVM.duplicateProfile(profile)
-            } label: {
-                Label("Dupliquer", systemImage: "doc.on.doc")
-            }
-            .buttonStyle(DashboardSecondaryButtonStyle())
-            .help("Créer une copie de ce profil")
-
-            Button {
-                profileVM.exportProfile(profile)
-            } label: {
-                Label("Exporter", systemImage: "square.and.arrow.up")
-            }
-            .buttonStyle(DashboardSecondaryButtonStyle())
-            .help("Exporter ce profil en fichier JSON")
-
-            Spacer()
-
-            Button {
-                showDeleteConfirmation = true
-            } label: {
-                Label("Supprimer", systemImage: "trash")
-            }
-            .buttonStyle(DashboardDestructiveButtonStyle())
-            .help("Supprimer définitivement ce profil")
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.bottom, 14)
         }
-        .confirmationDialog(
-            "Supprimer « \(profile.name) » ?",
-            isPresented: $showDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Supprimer", role: .destructive) {
-                profileVM.deleteProfile(profile)
+    }
+
+    // MARK: - Réglages
+
+    private var ipv4: some View {
+        DataSection("Adresse") {
+            DataRow("Interface", "\(profile.interfaceDisplayName) (\(profile.interfaceName))", isData: false, isCopyable: false)
+            DataRow("Mode", profile.ipMode.rawValue, isData: false, isCopyable: false)
+            if profile.ipMode == .staticIP {
+                DataRow("Adresse IP", profile.ipAddress)
+                DataRow("Masque", profile.subnetDisplay)
+                DataRow(
+                    "Passerelle", profile.gateway.isEmpty ? Measure.absent : profile.gateway,
+                    isCopyable: !profile.gateway.isEmpty)
             }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("Cette action est irréversible.")
+        }
+    }
+
+    private var dns: some View {
+        DataSection("DNS") {
+            if profile.dnsServers.isEmpty {
+                DataRow("Serveurs DNS", "Automatique (DHCP)", isData: false, isCopyable: false)
+            }
+            ForEach(Array(profile.dnsServers.enumerated()), id: \.offset) { index, server in
+                DataRow(index == 0 ? "DNS primaire" : "DNS secondaire \(index)", server)
+            }
+            if !profile.searchDomains.isEmpty {
+                DataRow("Domaines de recherche", profile.searchDomains.joined(separator: ", "))
+            }
+        }
+    }
+
+    private var ipv6: some View {
+        DataSection("IPv6") {
+            DataRow("Mode", profile.ipv6Mode.rawValue, isData: false, isCopyable: false)
+            if profile.ipv6Mode == .manual {
+                DataRow("Adresse IPv6", profile.ipv6Address)
+                DataRow("Préfixe", "/\(profile.ipv6PrefixLength)")
+            }
+        }
+    }
+
+    private var proxy: some View {
+        DataSection("Proxy") {
+            if profile.proxy.hasHTTP {
+                DataRow("HTTP", "\(profile.proxy.httpHost):\(profile.proxy.httpPort)")
+            }
+            if profile.proxy.hasHTTPS {
+                DataRow("HTTPS", "\(profile.proxy.effectiveHTTPSHost):\(profile.proxy.effectiveHTTPSPort)")
+            }
+            if profile.proxy.hasSOCKS {
+                DataRow("SOCKS", "\(profile.proxy.socksHost):\(profile.proxy.socksPort)")
+            }
+            if profile.proxy.hasPAC { DataRow("URL PAC", profile.proxy.pacURL) }
+            if profile.proxy.hasBypass { DataRow("Contournement", profile.proxy.bypassDomains) }
+        }
+    }
+
+    private var autoSwitch: some View {
+        DataSection("Application automatique") {
+            DataRow("Réseaux Wi-Fi (SSID)", profile.autoSwitchSSIDs.joined(separator: ", "), isData: false)
+            DataRow("Priorité", "\(profile.autoSwitchPriority)", isCopyable: false)
+        }
+    }
+
+    private var information: some View {
+        DataSection("Informations") {
+            if !profile.groupName.isEmpty { DataRow("Groupe", profile.groupName, isData: false, isCopyable: false) }
+            if !profile.notes.isEmpty { DataRow("Notes", profile.notes, isData: false) }
+            DataRow("Création", Measure.dayAndTime(profile.createdAt), isData: false, isCopyable: false)
+            DataRow("Modification", Measure.dayAndTime(profile.updatedAt), isData: false, isCopyable: false)
         }
     }
 }
@@ -209,8 +138,10 @@ struct ProfileActionsView: View {
 
 #Preview {
     ProfileDetailView(
-        profile: NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-    )
-    .environmentObject(ProfileViewModel(profileStore: ProfileStore(), historyStore: HistoryStore(), applier: NetworkApplier(), networkService: NetworkService()))
-    .frame(width: 600, height: 700)
+        profile: NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
+        onDelete: {})
+        .environmentObject(ProfileStore(storage: .ephemeral()))
+        .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
+        .appSurface()
+        .frame(width: 600, height: 700)
 }

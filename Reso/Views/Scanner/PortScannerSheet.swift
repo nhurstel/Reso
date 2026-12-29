@@ -1,6 +1,7 @@
 import SwiftUI
 
 // MARK: - PortScannerSheet
+// Ports TCP courants d'un équipement. L'analyse démarre à l'ouverture.
 
 struct PortScannerSheet: View {
     let host: LANHost
@@ -13,205 +14,115 @@ struct PortScannerSheet: View {
 
     private let total = PortScannerService.knownPorts.count
 
-    private var openPorts: [PortScannerService.PortResult] {
-        results.filter { $0.isOpen }
+    private static let portColumn = Column(width: 60, alignment: .trailing)
+    private static let serviceColumn = Column()
+    private static let stateColumn = Column(width: 90)
+
+    private var openPorts: [PortScannerService.PortResult] { results.filter(\.isOpen) }
+
+    private var summary: String {
+        if isScanning { return "Analyse : \(scannedCount) sur \(total) ports" }
+        return results.isEmpty ? "Analyse arrêtée" : "Ports ouverts : \(openPorts.count) sur \(total)"
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            DashboardDivider()
-            content
-            DashboardDivider()
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader("Analyse des ports", detail: host.displayName)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(summary).monospacedDigit()
+                    Spacer()
+                    MonoText(host.ipAddress)
+                }
+                ProgressLine(label: "Avancement de l’analyse", value: Double(scannedCount) / Double(total))
+                    .opacity(isScanning ? 1 : 0)
+                    .accessibilityHidden(!isScanning)
+            }
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.bottom, 6)
+            table
+            Rule()
             footer
         }
-        .frame(width: 460, height: 500)
-        .background(DashboardTheme.background)
+        .frame(width: 500, height: 500)
+        .appSurface()
+        .onAppear(perform: startScan)
+        .onDisappear { scanTask?.cancel() }
     }
 
-    // MARK: - Header
+    // MARK: - Tableau
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(DashboardTheme.accent.opacity(0.1))
-                    .frame(width: 44, height: 44)
-                Image(systemName: "checkerboard.shield")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(DashboardTheme.accent)
-                    .symbolRenderingMode(.hierarchical)
+    private var table: some View {
+        VStack(spacing: 0) {
+            TableHeader {
+                Text("Port").column(Self.portColumn)
+                Text("Service").column(Self.serviceColumn)
+                Text("État").column(Self.stateColumn)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Scanner de ports")
-                    .font(.headline)
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                Text("\(host.displayName) · \(host.ipAddress)")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-            }
-            Spacer()
-            Button {
-                scanTask?.cancel()
-                dismiss()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(DashboardTheme.textTertiary)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(20)
-    }
-
-    // MARK: - Content
-
-    @ViewBuilder
-    private var content: some View {
-        if results.isEmpty && !isScanning {
-            idleState
-        } else if isScanning {
-            scanningState
-        } else {
-            resultsList
-        }
-    }
-
-    private var idleState: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Image(systemName: "checkerboard.shield")
-                .font(.system(size: 44))
-                .foregroundStyle(DashboardTheme.accent.opacity(0.45))
-                .symbolRenderingMode(.hierarchical)
-            Text("Teste \(total) ports courants")
-                .font(.title3.bold())
-                .foregroundStyle(DashboardTheme.textPrimary)
-            Text("FTP, SSH, HTTP, HTTPS, SMB, RDP, VNC et plus encore.")
-                .font(.callout)
-                .foregroundStyle(DashboardTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var scanningState: some View {
-        VStack(spacing: 20) {
-            Spacer()
-            ProgressView(value: Double(scannedCount), total: Double(total))
-                .tint(DashboardTheme.accent)
-                .padding(.horizontal, 48)
-            Text("Analyse \(scannedCount)/\(total) ports…")
-                .font(.callout)
-                .foregroundStyle(DashboardTheme.textSecondary)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var resultsList: some View {
-        ScrollView(showsIndicators: false) {
-            LazyVStack(spacing: 1) {
-                ForEach(results) { result in
-                    PortResultRow(result: result)
+            if results.isEmpty {
+                EmptyState(
+                    message: isScanning ? "Analyse en cours" : "Aucun résultat",
+                    detail: isScanning ? nil : "Analyser les ports pour obtenir un résultat.")
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        // Les ports ouverts répondent à la question posée : ils passent en premier.
+                        ForEach(openPorts + results.filter { !$0.isOpen }) { result in
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(String(result.port)).font(DashboardTheme.dataFont).column(Self.portColumn)
+                                Text(result.serviceName).column(Self.serviceColumn)
+                                // Ouvert ou fermé : un constat, ni défaut ni bon fonctionnement.
+                                Text(result.isOpen ? "Ouvert" : "Fermé").bold(result.isOpen).column(Self.stateColumn)
+                            }
+                            .modifier(RowStyle())
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
         }
     }
 
-    // MARK: - Footer
+    // MARK: - Pied
 
     private var footer: some View {
-        HStack {
-            if !results.isEmpty && !isScanning {
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(openPorts.isEmpty ? DashboardTheme.textTertiary : DashboardTheme.success)
-                        .frame(width: 7, height: 7)
-                    Text(openPorts.isEmpty
-                         ? "Aucun port ouvert"
-                         : "\(openPorts.count) port\(openPorts.count > 1 ? "s" : "") ouvert\(openPorts.count > 1 ? "s" : "")")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                }
-            } else {
-                Spacer()
-            }
+        HStack(spacing: 10) {
+            Button("Fermer la fenêtre") { dismiss() }
+                .buttonStyle(.framed)
+                .keyboardShortcut(.cancelAction)
             Spacer()
             if isScanning {
-                Button("Annuler") {
-                    scanTask?.cancel()
-                    isScanning = false
-                }
-                .buttonStyle(DashboardSecondaryButtonStyle())
-            } else {
-                Button(results.isEmpty ? "Lancer le scan" : "Rescanner") {
-                    startScan()
-                }
-                .buttonStyle(DashboardPrimaryButtonStyle())
+                Button("Arrêter l’analyse", action: stopScan).buttonStyle(.framed)
             }
+            ActionButton("Analyser les ports", isBusy: isScanning, action: startScan).buttonStyle(.prominent)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, DashboardTheme.margin)
         .padding(.vertical, 12)
     }
 
-    // MARK: - Scan
+    // MARK: - Analyse
+
+    private func stopScan() {
+        scanTask?.cancel()
+        isScanning = false
+    }
 
     private func startScan() {
+        guard !isScanning else { return }
         results = []
         scannedCount = 0
         isScanning = true
 
         scanTask = Task {
-            let r = await PortScannerService.scan(
+            let found = await PortScannerService.scan(
                 host: host.ipAddress,
                 onProgress: { done, _ in
                     Task { @MainActor in scannedCount = done }
                 }
             )
             guard !Task.isCancelled else { return }
-            results = r
+            results = found
             isScanning = false
         }
-    }
-}
-
-// MARK: - PortResultRow
-
-struct PortResultRow: View {
-    let result: PortScannerService.PortResult
-    @State private var isHovered = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(result.isOpen ? DashboardTheme.success : DashboardTheme.textTertiary.opacity(0.25))
-                .frame(width: 8, height: 8)
-
-            MonoText(text: String(result.port), color: DashboardTheme.textSecondary, size: 12)
-                .frame(width: 44, alignment: .leading)
-
-            Text(result.serviceName)
-                .font(.callout)
-                .foregroundStyle(result.isOpen ? DashboardTheme.textPrimary : DashboardTheme.textTertiary)
-
-            Spacer()
-
-            if result.isOpen {
-                PillBadge(text: "Ouvert", color: DashboardTheme.success)
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(isHovered ? DashboardTheme.hoverFill : .clear)
-        )
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
-        .onHover { isHovered = $0 }
     }
 }

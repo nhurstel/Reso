@@ -1,311 +1,223 @@
 import XCTest
 @testable import Reso
 
-// MARK: - NetworkApplier Tests
+// MARK: - ShellQuoting Tests
+// Vérifié par un aller-retour dans un vrai /bin/sh : c'est l'argument reçu qui compte,
+// pas la forme de l'échappement.
 
-final class NetworkApplierTests: XCTestCase {
+final class ShellQuotingTests: XCTestCase {
 
-    // MARK: - escapeForShell
-
-    @MainActor
-    func testEscapeSimpleString() {
-        let applier = NetworkApplier()
-        XCTAssertEqual(applier.escapeForShell("hello"), "'hello'")
-    }
-
-    @MainActor
-    func testEscapeStringWithSpaces() {
-        let applier = NetworkApplier()
-        XCTAssertEqual(applier.escapeForShell("hello world"), "'hello world'")
-    }
-
-    @MainActor
-    func testEscapeStringWithSingleQuote() {
-        let applier = NetworkApplier()
-        XCTAssertEqual(applier.escapeForShell("it's"), "'it'\\''s'")
-    }
-
-    @MainActor
-    func testEscapeEmptyString() {
-        let applier = NetworkApplier()
-        XCTAssertEqual(applier.escapeForShell(""), "''")
-    }
-
-    @MainActor
-    func testEscapeStringWithSpecialChars() {
-        let applier = NetworkApplier()
-        // Special chars inside single quotes are literal — they should pass through
-        XCTAssertEqual(applier.escapeForShell("$HOME"), "'$HOME'")
-        XCTAssertEqual(applier.escapeForShell("a;b"), "'a;b'")
-    }
-
-    @MainActor
-    func testEscapeStringWithMultipleSingleQuotes() {
-        let applier = NetworkApplier()
-        XCTAssertEqual(applier.escapeForShell("a'b'c"), "'a'\\''b'\\''c'")
-    }
-
-    // MARK: - validateArgument
-
-    @MainActor
-    func testValidateCleanArgument() {
-        let applier = NetworkApplier()
-        XCTAssertNoThrow(try applier.validateArgument("192.168.1.1"))
-        XCTAssertNoThrow(try applier.validateArgument("Wi-Fi"))
-        XCTAssertNoThrow(try applier.validateArgument("en0"))
-        XCTAssertNoThrow(try applier.validateArgument("255.255.255.0"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsSemicolon() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("a;b"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsPipe() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("a|b"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsAmpersand() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("a&b"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsBacktick() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("`cmd`"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsDollar() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("$HOME"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsParentheses() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("$(cmd)"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsNewline() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("a\nb"))
-        XCTAssertThrowsError(try applier.validateArgument("a\rb"))
-    }
-
-    @MainActor
-    func testValidateArgumentRejectsAngleBrackets() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateArgument("a>b"))
-        XCTAssertThrowsError(try applier.validateArgument("a<b"))
-    }
-
-    @MainActor
-    func testValidateArgumentAcceptsUnicode() {
-        let applier = NetworkApplier()
-        XCTAssertNoThrow(try applier.validateArgument("Réseau-Café"))
-        XCTAssertNoThrow(try applier.validateArgument("日本語ネットワーク"))
-    }
-
-    // MARK: - forbiddenChars coverage
-
-    @MainActor
-    func testAllForbiddenCharsRejected() {
-        let applier = NetworkApplier()
-        for char in NetworkApplier.forbiddenChars {
-            XCTAssertThrowsError(
-                try applier.validateArgument("test\(char)arg"),
-                "Should reject character: \(char)"
-            )
+    func testArgumentsSurviveARealShell() async throws {
+        for argument in [
+            "hello", "hello world", "it's", "a'b'c", "", "$HOME", "`id`", "$(id)", "a;b|c&d", "<x>", "*",
+            "USB 10/100/1000 LAN (2)", "Réseau-Café", "日本語", "\"guillemets\"", "\\",
+        ] {
+            let output = try await ProcessRunner.run("/bin/sh", ["-c", "printf '%s' \(ShellQuoting.posix(argument))"])
+            XCTAssertEqual(output.stdout, argument)
         }
     }
 
-    // MARK: - resolveNetworkServiceName
+    /// Un accent combinant se colle au caractère précédent : Swift voit alors un autre
+    /// caractère que `'`, mais le shell et AppleScript y voient toujours un délimiteur.
+    private let disguisedDelimiters = [
+        "'\u{301}", "'\u{301};echo INJECTE;'\u{301}", "\"\u{301}", "\"\u{301} & \"x", "\\\u{301}", "\\\u{301}\"",
+    ]
 
-    func testResolveNetworkServiceNameForUnknownBSD() {
-        // Unknown interface should return nil
-        let name = NetworkApplier.resolveNetworkServiceName(forBSD: "zz999")
-        XCTAssertNil(name, "Une interface BSD inconnue doit retourner nil")
+    func testDisguisedDelimitersSurviveARealShell() async throws {
+        for argument in disguisedDelimiters {
+            let output = try await ProcessRunner.run("/bin/sh", ["-c", "printf '%s' \(ShellQuoting.posix(argument))"])
+            XCTAssertEqual(Array(output.stdout.utf8), Array(argument.utf8), argument)
+        }
+    }
+
+    func testDisguisedDelimitersSurviveARealAppleScript() async throws {
+        for argument in disguisedDelimiters {
+            let output = try await ProcessRunner.run(
+                "/usr/bin/osascript", ["-e", "return \"\(ShellQuoting.appleScript(argument))\""])
+            XCTAssertEqual(Array(output.stdout.utf8), Array("\(argument)\n".utf8), argument)
+        }
+    }
+
+    func testControlCharactersAreRefused() {
+        for argument in ["a\nb", "a\rb", "a\0b", "\u{1B}[0m"] {
+            XCTAssertThrowsError(try ShellQuoting.validate(argument))
+        }
+        XCTAssertNoThrow(try ShellQuoting.validate("USB LAN (2) & Réseau"))
+    }
+
+    func testAppleScriptErrorIsReadable() {
+        XCTAssertEqual(
+            PrivilegedShell.cleanedMessage("0:52: execution error: Wi-Fi is not a recognized network service. (4)\n"),
+            "Wi-Fi is not a recognized network service.")
+    }
+}
+
+// MARK: - Validation Tests
+
+final class ProfileValidatorTests: XCTestCase {
+
+    func testPACURLAcceptsOnlyPlainAddresses() {
+        for url in ["http://proxy.example.com/proxy.pac", "https://192.0.2.1:8080/p.pac?site=a&x=1"] {
+            XCTAssertTrue(ProfileValidator.isValidPACURL(url), url)
+        }
+        for url in ["http://x.test/'", "http://x.test/'\u{301}", "http://x.test/\"", "http://x.test/a b", "http://x.test/\\",
+                    "http://x.test/é", "ftp://x.test/p.pac", "file:///etc/hosts"] {
+            XCTAssertFalse(ProfileValidator.isValidPACURL(url), url)
+        }
+    }
+
+    func testPACSecretsStayOutOfMessagesAndLogs() {
+        var proxy = ProxyConfig()
+        proxy.isEnabled = true
+        proxy.pacURL = "ftp://alice:secret@x.test/p.pac?token=abc"
+        let messages = ProfileValidator.problems(in: proxy)
+        XCTAssertEqual(messages.count, 1)
+        XCTAssertFalse(messages.joined().contains("secret"))
+
+        let logged = PrivilegedCommand.networksetup(
+            "-setautoproxyurl", ["Wi-Fi", "https://alice:secret@x.test/p.pac?token=abc"]).logDescription
+        XCTAssertEqual(logged, "-setautoproxyurl Wi-Fi https://x.test/p.pac")
+        XCTAssertEqual(
+            PrivilegedCommand.networksetup("-setdnsservers", ["Wi-Fi", "1.1.1.1"]).logDescription,
+            "-setdnsservers Wi-Fi 1.1.1.1")
+    }
+
+    func testSubnetMasks() {
+        for mask in ["255.255.255.0", "255.255.255.255", "128.0.0.0", "255.255.254.0"] {
+            XCTAssertTrue(IPValidator.isValidSubnetMask(mask), mask)
+        }
+        for mask in ["0.0.0.0", "255.0.255.0", "192.168.1.1", "0.255.255.255", "24", ""] {
+            XCTAssertFalse(IPValidator.isValidSubnetMask(mask), mask)
+        }
+    }
+
+    func testStrictIPv4() {
+        for ip in ["+1.2.3.4", "1.2.3.4 ", "1.2.3", "1.2.3.4.5"] {
+            XCTAssertFalse(IPValidator.isValidIPv4(ip), ip)
+        }
     }
 
     // MARK: - validateProxySettings — pacURL
 
-    @MainActor
     func testValidatePACURLAcceptsHTTP() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.pacURL = "http://pac.example.com/proxy.pac"
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 
-    @MainActor
     func testValidatePACURLAcceptsHTTPS() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.pacURL = "https://pac.corp.local/proxy.pac"
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 
-    @MainActor
     func testValidatePACURLRejectsFileScheme() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.pacURL = "file:///etc/proxy.pac"
-        XCTAssertThrowsError(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy).count, 1)
     }
 
-    @MainActor
     func testValidatePACURLRejectsJavascriptScheme() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.pacURL = "javascript:alert(1)"
-        XCTAssertThrowsError(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy).count, 1)
     }
 
-    @MainActor
     func testValidatePACURLRejectsFTPScheme() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.pacURL = "ftp://proxy.example.com/file.pac"
-        XCTAssertThrowsError(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy).count, 1)
     }
 
-    @MainActor
     func testValidatePACURLRejectsMalformedURL() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.pacURL = "not a url"
-        XCTAssertThrowsError(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy).count, 1)
     }
 
-    @MainActor
     func testValidatePACURLEmptyIsSkipped() {
         // Empty pacURL means hasPAC == false → no validation, no throw
-        let applier = NetworkApplier()
-        let proxy = ProxyConfig()
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        let proxy = ProxyConfig(isEnabled: true)
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 
     // MARK: - validateSearchDomains
 
-    @MainActor
     func testValidateSearchDomainsAcceptsValidDomains() {
-        let applier = NetworkApplier()
-        XCTAssertNoThrow(try applier.validateSearchDomains(["example.com", "corp.local", "192.168.1.0"]))
+        XCTAssertTrue(["example.com", "corp.local", "192.168.1.0"].allSatisfy(ProfileValidator.isValidDomain))
     }
 
-    @MainActor
     func testValidateSearchDomainsAcceptsSingleLabel() {
-        let applier = NetworkApplier()
-        XCTAssertNoThrow(try applier.validateSearchDomains(["localhost", "internal"]))
+        XCTAssertTrue(["localhost", "internal"].allSatisfy(ProfileValidator.isValidDomain))
     }
 
-    @MainActor
     func testValidateSearchDomainsRejectsPathTraversal() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateSearchDomains(["../etc"]))
+        XCTAssertFalse(ProfileValidator.isValidDomain("../etc"))
     }
 
-    @MainActor
     func testValidateSearchDomainsRejectsShellInjection() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateSearchDomains([";rm -rf"]))
+        XCTAssertFalse(ProfileValidator.isValidDomain(";rm -rf"))
     }
 
-    @MainActor
     func testValidateSearchDomainsRejectsWildcard() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateSearchDomains(["*"]))
+        XCTAssertFalse(ProfileValidator.isValidDomain("*"))
     }
 
-    @MainActor
     func testValidateSearchDomainsRejectsEmpty() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateSearchDomains([""]))
+        XCTAssertFalse(ProfileValidator.isValidDomain(""))
     }
 
-    @MainActor
     func testValidateSearchDomainsRejectsDomainWithSpaces() {
-        let applier = NetworkApplier()
-        XCTAssertThrowsError(try applier.validateSearchDomains(["my domain.com"]))
-    }
-
-    @MainActor
-    func testValidateSearchDomainsAcceptsEmpty() {
-        // Empty array → no iteration, no throw
-        let applier = NetworkApplier()
-        XCTAssertNoThrow(try applier.validateSearchDomains([]))
+        XCTAssertFalse(ProfileValidator.isValidDomain("my domain.com"))
     }
 
     // MARK: - validateProxySettings — bypassDomains
 
-    @MainActor
     func testValidateBypassDomainsAcceptsWildcardDomain() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.bypassDomains = "*.example.com"
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 
-    @MainActor
     func testValidateBypassDomainsAcceptsCIDR() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.bypassDomains = "192.168.0.0/16"
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 
-    @MainActor
     func testValidateBypassDomainsAcceptsLocalhost() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.bypassDomains = "localhost"
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 
-    @MainActor
     func testValidateBypassDomainsAcceptsMultipleValidEntries() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.bypassDomains = "*.local, 192.168.0.0/16, localhost"
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 
-    @MainActor
     func testValidateBypassDomainsRejectsDoubleWildcard() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.bypassDomains = "**"
-        XCTAssertThrowsError(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy).count, 1)
     }
 
-    @MainActor
     func testValidateBypassDomainsRejectsNestedWildcard() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.bypassDomains = "*.*.example.com"
-        XCTAssertThrowsError(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy).count, 1)
     }
 
-    @MainActor
     func testValidateBypassDomainsRejectsShellInjection() {
-        let applier = NetworkApplier()
-        var proxy = ProxyConfig()
+        var proxy = ProxyConfig(isEnabled: true)
         proxy.bypassDomains = ";cmd"
-        XCTAssertThrowsError(try applier.validateProxySettings(proxy))
+        XCTAssertEqual(ProfileValidator.problems(in: proxy).count, 1)
     }
 
-    @MainActor
     func testValidateBypassDomainsEmptyIsSkipped() {
         // Empty bypassDomains means hasBypass == false → no validation, no throw
-        let applier = NetworkApplier()
-        let proxy = ProxyConfig()
-        XCTAssertNoThrow(try applier.validateProxySettings(proxy))
+        let proxy = ProxyConfig(isEnabled: true)
+        XCTAssertEqual(ProfileValidator.problems(in: proxy), [])
     }
 }

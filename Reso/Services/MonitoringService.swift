@@ -1,10 +1,43 @@
 import Foundation
-import Darwin
-import WidgetKit
+
+// Collecte des métriques réseau en temps réel : débit, latence, jitter, pertes, DNS.
+// Les mesures passent par MonitoringProbe, remplaçable dans les tests.
+
+// MARK: - MonitoringProbe
+
+/// Mesures prises à chaque échantillon.
+struct MonitoringProbe: Sendable {
+    var counters: @Sendable (_ interface: String) -> InterfaceCounters?
+    /// Aller-retour en ms ; nil sans réponse.
+    var latency: @Sendable (_ host: String) async -> Double?
+    /// Temps de résolution DNS en ms ; nil sans réponse.
+    var dnsTime: @Sendable () async -> Double?
+
+    static let live = MonitoringProbe(
+        counters: { InterfaceCounters.read($0) },
+        latency: { host in
+            let output = try? await ProcessRunner.run("/sbin/ping", ["-n", "-c", "1", "-t", "1", host], timeout: 3)
+            return output.flatMap { parsePing($0.stdout) }
+        },
+        dnsTime: {
+            // `dig` mesure la requête seule ; chronométrer un processus ajouterait son lancement.
+            let output = try? await ProcessRunner.run(
+                "/usr/bin/dig", ["+tries=1", "+time=2", "+noall", "+stats", "apple.com"], timeout: 3)
+            return output.flatMap { parseDig($0.stdout) }
+        }
+    )
+
+    static func parsePing(_ output: String) -> Double? { number(after: "time=", in: output) }
+
+    static func parseDig(_ output: String) -> Double? { number(after: "Query time: ", in: output) }
+
+    private static func number(after marker: String, in text: String) -> Double? {
+        guard let range = text.range(of: marker) else { return nil }
+        return Double(text[range.upperBound...].prefix { $0.isNumber || $0 == "." })
+    }
+}
 
 // MARK: - MonitoringService
-// Collecte des métriques réseau en temps réel : débit, latence, jitter, pertes, DNS.
-// Utilise getifaddrs (AF_LINK) pour le débit et ping pour la latence.
 
 @MainActor
 final class MonitoringService: ObservableObject {
@@ -12,10 +45,12 @@ final class MonitoringService: ObservableObject {
     // MARK: - Published
 
     @Published private(set) var samples: [MonitoringSample] = []
-    @Published var isMonitoring: Bool = false
-    @Published var monitoredInterface: String?     // BSD name (ex: "en0")
-    @Published var monitoredGateway: String?
+    @Published private(set) var isMonitoring = false
+    @Published private(set) var monitoredInterface: String?     // BSD name (ex: "en0")
+    @Published private(set) var monitoredGateway: String?
     @Published private(set) var startedAt: Date?
+    /// Connexion perdue : heure de la dernière donnée reçue. Nil si la connexion est en service.
+    @Published private(set) var lostSince: Date?
 
     // MARK: - Published — Fenêtres temporelles mémoïsées
     // Mis à jour une fois par collectSample() — évite les recalculs O(n) à chaque render SwiftUI.
@@ -75,15 +110,23 @@ final class MonitoringService: ObservableObject {
 
     // MARK: - Private
 
+    private let probe: MonitoringProbe
+    private let interval: Duration
     private var monitorTask: Task<Void, Never>?
-    private var widgetPublishTask: Task<Void, Never>?
-    private var previousBytesIn: UInt64 = 0
-    private var previousBytesOut: UInt64 = 0
-    private var previousTimestamp: Date?
+    private var meter = ThroughputMeter()
     private var previousLatency: Double?
     private var pingSuccessWindow: [Bool] = []
     private let maxSamples = 300     // 5 minutes à 1 sample/sec
-    private var dnsHost: String = "apple.com"
+    /// Dernière donnée reçue, ou début de la session.
+    private var lastReception = Date()
+    private var missedSamples = 0
+    /// La connexion est perdue après trois périodes sans réception.
+    static let missedBeforeLoss = 3
+
+    init(probe: MonitoringProbe = .live, interval: Duration = .seconds(1)) {
+        self.probe = probe
+        self.interval = interval
+    }
 
     // MARK: - Control
 
@@ -95,42 +138,52 @@ final class MonitoringService: ObservableObject {
         samples60s = []
         stats60s = MonitoringStats.compute(from: [])
         stats5min = MonitoringStats.compute(from: [])
-        previousBytesIn = 0
-        previousBytesOut = 0
-        previousTimestamp = nil
         previousLatency = nil
         pingSuccessWindow = []
         isMonitoring = true
         startedAt = Date()
+        lastReception = Date()
+        missedSamples = 0
 
-        // Lire les compteurs initiaux
-        let initial = readInterfaceCounters(interface)
-        previousBytesIn = initial.bytesIn
-        previousBytesOut = initial.bytesOut
-        previousTimestamp = Date()
+        meter = ThroughputMeter()
+        meter.record(probe.counters(interface), at: Date())
 
-        monitorTask = Task { [weak self] in
+        monitorTask = Task { [weak self, interval] in
+            let clock = ContinuousClock()
+            var next = clock.now + interval
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
+                try? await clock.sleep(until: next)
                 guard !Task.isCancelled, let self else { return }
                 await self.collectSample()
+                // Échéance fixe : la durée des mesures ne ralentit pas la cadence.
+                next = max(next + interval, clock.now)
             }
         }
 
-        startWidgetPublisher()
         ResoLogger.network.info("Monitoring démarré sur \(interface)")
     }
 
     func stop() {
         monitorTask?.cancel()
         monitorTask = nil
-        widgetPublishTask?.cancel()
-        widgetPublishTask = nil
         isMonitoring = false
         if let iface = monitoredInterface {
             ResoLogger.network.info("Monitoring arrêté sur \(iface)")
         }
         startedAt = nil
+        lostSince = nil
+    }
+
+    /// Interface absente, ou aucune réponse et aucun octet entrant : rien n'a été reçu.
+    private func updateReception(_ isReceived: Bool, at date: Date) {
+        if isReceived {
+            lastReception = date
+            missedSamples = 0
+            if lostSince != nil { lostSince = nil }
+        } else {
+            missedSamples += 1
+            if missedSamples >= Self.missedBeforeLoss, lostSince == nil { lostSince = lastReception }
+        }
     }
 
     // MARK: - Data collection
@@ -139,30 +192,14 @@ final class MonitoringService: ObservableObject {
         guard let interface = monitoredInterface else { return }
         let now = Date()
 
-        // Throughput via getifaddrs
-        let counters = readInterfaceCounters(interface)
-        let elapsed = previousTimestamp.map { now.timeIntervalSince($0) } ?? 1.0
+        let counters = probe.counters(interface)
+        let rate = meter.record(counters, at: now)
 
-        let deltaIn = counters.bytesIn >= previousBytesIn
-            ? counters.bytesIn - previousBytesIn
-            : counters.bytesIn  // counter reset
-        let deltaOut = counters.bytesOut >= previousBytesOut
-            ? counters.bytesOut - previousBytesOut
-            : counters.bytesOut
-
-        let throughputIn = elapsed > 0 ? Double(deltaIn) / elapsed : 0
-        let throughputOut = elapsed > 0 ? Double(deltaOut) / elapsed : 0
-
-        previousBytesIn = counters.bytesIn
-        previousBytesOut = counters.bytesOut
-        previousTimestamp = now
-
-        // Latence via ping + DNS resolution en parallèle (fallback 8.8.8.8 si pas de gateway)
-        async let latencyResult = measureLatency(to: pingTargetLabel)
-        async let dnsResult = measureDNSResolution()
-
-        let latency = await latencyResult
-        let dnsTime = await dnsResult
+        async let latencyResult = probe.latency(pingTargetLabel)
+        async let dnsResult = probe.dnsTime()
+        let (latency, dnsTime) = await (latencyResult, dnsResult)
+        // Arrêt ou changement d'interface pendant la mesure : elle ne concerne plus cette session.
+        guard !Task.isCancelled else { return }
 
         // Jitter = variation absolue par rapport à la latence précédente
         var jitter: Double?
@@ -177,16 +214,20 @@ final class MonitoringService: ObservableObject {
         let loss = pingSuccessWindow.isEmpty ? 0.0
             : Double(pingSuccessWindow.filter { !$0 }.count) / Double(pingSuccessWindow.count)
 
+        let isReceived = counters != nil && (latency != nil || dnsTime != nil || rate.bytesIn > 0)
+        updateReception(isReceived, at: now)
+
         let sample = MonitoringSample(
             timestamp: now,
-            bytesIn: counters.bytesIn,
-            bytesOut: counters.bytesOut,
-            throughputIn: throughputIn,
-            throughputOut: throughputOut,
+            bytesIn: meter.totalIn,
+            bytesOut: meter.totalOut,
+            throughputIn: rate.bytesIn,
+            throughputOut: rate.bytesOut,
             latency: latency,
             jitter: jitter,
             packetLoss: loss,
-            dnsResolutionTime: dnsTime
+            dnsResolutionTime: dnsTime,
+            isReceived: isReceived
         )
 
         samples.append(sample)
@@ -200,152 +241,5 @@ final class MonitoringService: ObservableObject {
         samples60s = samples.filter { $0.timestamp > cutoff }
         stats60s = MonitoringStats.compute(from: samples60s)
         stats5min = MonitoringStats.compute(from: samples)
-    }
-
-    // MARK: - Widget publisher (30s cadence, hors boucle critique)
-
-    private func startWidgetPublisher() {
-        widgetPublishTask?.cancel()
-        widgetPublishTask = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.publishThroughputToWidget()
-                try? await Task.sleep(for: .seconds(30))
-                guard self != nil else { return }
-            }
-        }
-    }
-
-    /// Construit les données widget sur MainActor, puis encode + persiste en background.
-    private func publishThroughputToWidget() {
-        // Lecture des samples sur MainActor (isolation garantie)
-        let recent = samples60s.suffix(30)
-        let widgetSamples = recent.map {
-            WidgetData.ThroughputSample(
-                timestamp: $0.timestamp,
-                bytesIn: $0.throughputIn,
-                bytesOut: $0.throughputOut
-            )
-        }
-        let current = WidgetDataProvider.load()
-        let updated = WidgetData(
-            activeInterfaceName: current.activeInterfaceName,
-            activeIP: current.activeIP,
-            interfaceType: current.interfaceType,
-            ssid: current.ssid,
-            isConnected: current.isConnected,
-            lastUpdated: Date(),
-            throughputSamples: widgetSamples,
-            favoriteProfiles: current.favoriteProfiles
-        )
-
-        // JSON encoding + UserDefaults + WidgetCenter hors MainActor
-        Task.detached(priority: .background) { [updated] in
-            do {
-                let encoded = try JSONEncoder().encode(updated)
-                UserDefaults(suiteName: WidgetDataProvider.suiteName)?.set(encoded, forKey: WidgetDataProvider.key)
-                WidgetCenter.shared.reloadAllTimelines()
-            } catch {
-                ResoLogger.network.error("Widget publish failed: \(error)")
-            }
-        }
-    }
-
-    // MARK: - getifaddrs (AF_LINK byte counters)
-
-    private struct InterfaceCounters {
-        let bytesIn: UInt64
-        let bytesOut: UInt64
-    }
-
-    private func readInterfaceCounters(_ interface: String) -> InterfaceCounters {
-        var ifaddrPtr: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&ifaddrPtr) == 0, let firstAddr = ifaddrPtr else {
-            return InterfaceCounters(bytesIn: 0, bytesOut: 0)
-        }
-        defer { freeifaddrs(firstAddr) }
-
-        var cursor: UnsafeMutablePointer<ifaddrs>? = firstAddr
-        while let addr = cursor {
-            let name = String(cString: addr.pointee.ifa_name)
-            if name == interface, addr.pointee.ifa_addr.pointee.sa_family == UInt8(AF_LINK) {
-                guard addr.pointee.ifa_data != nil else {
-                    cursor = addr.pointee.ifa_next
-                    continue
-                }
-                let data = unsafeBitCast(addr.pointee.ifa_data, to: UnsafeMutablePointer<if_data>.self)
-                return InterfaceCounters(
-                    bytesIn: UInt64(data.pointee.ifi_ibytes),
-                    bytesOut: UInt64(data.pointee.ifi_obytes)
-                )
-            }
-            cursor = addr.pointee.ifa_next
-        }
-        return InterfaceCounters(bytesIn: 0, bytesOut: 0)
-    }
-
-    // MARK: - Ping latency
-
-    private func measureLatency(to host: String) async -> Double? {
-        return await withCheckedContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/sbin/ping")
-            process.arguments = ["-c", "1", "-t", "1", host]
-
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(returning: nil)
-                return
-            }
-
-            process.terminationHandler = { _ in
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                let output = String(data: data, encoding: .utf8) ?? ""
-
-                // Parse "time=X.XXX ms"
-                if let range = output.range(of: "time=") {
-                    let after = output[range.upperBound...]
-                    let numStr = after.prefix(while: { $0.isNumber || $0 == "." })
-                    if let ms = Double(numStr) {
-                        continuation.resume(returning: ms)
-                        return
-                    }
-                }
-                continuation.resume(returning: nil)
-            }
-        }
-    }
-
-    // MARK: - DNS Resolution Time
-
-    private func measureDNSResolution() async -> Double? {
-        await withCheckedContinuation { continuation in
-            let start = CFAbsoluteTimeGetCurrent()
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/host")
-            process.arguments = ["-W", "2", dnsHost]
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(returning: nil)
-                return
-            }
-
-            process.terminationHandler = { proc in
-                let elapsed = (CFAbsoluteTimeGetCurrent() - start) * 1000 // ms
-                if proc.terminationStatus == 0 {
-                    continuation.resume(returning: elapsed)
-                } else {
-                    continuation.resume(returning: nil)
-                }
-            }
-        }
     }
 }

@@ -11,160 +11,147 @@ final class DiagnosticViewModel: ObservableObject {
     enum DiagnosticTab: String, CaseIterable, Identifiable {
         case ping = "Ping"
         case traceroute = "Traceroute"
-        case dns = "DNS Lookup"
-        case externalIP = "IP Externe"
+        case dns = "Résolution DNS"
+        case externalIP = "Adresse publique"
         case speedTest  = "Débit"
 
         var id: String { rawValue }
-
-        var icon: String {
-            switch self {
-            case .ping:       return "bolt.horizontal"
-            case .traceroute: return "point.3.connected.trianglepath.dotted"
-            case .dns:        return "magnifyingglass"
-            case .externalIP: return "globe"
-            case .speedTest:  return "speedometer"
-            }
-        }
     }
 
     @Published var selectedTab: DiagnosticTab = .ping
 
     // MARK: - Ping state
 
-    @Published var pingHost: String = "8.8.8.8"
+    @Published var pingHost: String = "8.8.8.8" { didSet { pingError = nil } }
     @Published var pingCount: Int = 10
     @Published var pingOutput: [String] = []
+    @Published private(set) var pingError: String?
     @Published var isPinging: Bool = false
-    private var pingProcess: Process?
+    private var pingTask: Task<Void, Never>?
 
     // MARK: - DNS state
 
-    @Published var dnsHost: String = ""
+    @Published var dnsHost: String = "" { didSet { dnsHostError = nil } }
     @Published var dnsRecordType: String = "A"
-    @Published var dnsResult: String = ""
+    /// Réponse reçue, vide si aucun enregistrement n'existe. Nil avant la première requête.
+    @Published var dnsResult: String?
+    @Published private(set) var dnsHostError: String?
+    @Published private(set) var dnsFailure: String?
     @Published var isLookingUp: Bool = false
 
     static let recordTypes = ["A", "AAAA", "MX", "NS", "CNAME", "TXT", "SOA", "PTR"]
 
     // MARK: - Traceroute state
 
-    @Published var tracerouteHost: String = "8.8.8.8"
+    @Published var tracerouteHost: String = "8.8.8.8" { didSet { tracerouteError = nil } }
     @Published var tracerouteMaxHops: Int = 30
     @Published var tracerouteOutput: [String] = []
     @Published var tracerouteHops: [TracerouteHop] = []
+    @Published private(set) var tracerouteError: String?
     @Published var isTracing: Bool = false
-    private var tracerouteProcess: Process?
+    private var tracerouteTask: Task<Void, Never>?
 
     // MARK: - External IP state
 
     @Published var externalIP: String = ""
+    @Published private(set) var externalIPDate: Date?
+    @Published private(set) var externalIPError: String?
     @Published var isFetchingIP: Bool = false
 
     // MARK: - Ping actions
 
+    private static let invalidHost = "Hôte invalide. Saisir un nom de domaine ou une adresse IP."
+
     func startPing() {
         guard !isPinging else { return }
-        let host = pingHost.trimmingCharacters(in: .whitespaces)
-        guard DiagnosticService.isValidHost(host) else { return }
+        let host = pingHost.trimmed
+        guard DiagnosticService.isValidHost(host) else { pingError = Self.invalidHost; return }
 
         isPinging = true
-        pingOutput = ["--- Ping \(host) ---"]
-
-        pingProcess = DiagnosticService.ping(
-            host: host,
-            count: pingCount,
-            onLine: { [weak self] text in
-                Task { @MainActor in
-                    guard let self else { return }
-                    // Découper le texte multi-lignes en lignes individuelles
-                    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-                        .map(String.init)
-                        .filter { !$0.isEmpty }
-                    self.pingOutput.append(contentsOf: lines)
-                }
-            },
-            onComplete: { [weak self] status in
-                Task { @MainActor in
-                    guard let self else { return }
-                    self.isPinging = false
-                    self.pingOutput.append(status == 0 ? "--- Terminé ---" : "--- Terminé (code \(status)) ---")
-                    self.pingProcess = nil
+        pingOutput = []
+        pingTask = Task {
+            for await event in DiagnosticService.ping(host: host, count: pingCount) {
+                guard !Task.isCancelled else { return }
+                switch event {
+                case .line(let line): if !line.isEmpty { pingOutput.append(line) }
+                case .exit(let status): pingOutput.append(Self.ending("Ping", status))
                 }
             }
-        )
+            if !Task.isCancelled { isPinging = false }
+        }
     }
 
     func stopPing() {
-        (pingProcess?.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
-        pingProcess?.terminate()
-        pingProcess = nil
+        guard isPinging else { return }
+        pingTask?.cancel()
         isPinging = false
-        pingOutput.append("--- Annulé ---")
+        pingOutput.append(Self.stopped("Ping"))
+    }
+
+    private static func ending(_ tool: String, _ status: Int32) -> String {
+        "\(tool) terminé à \(Measure.time(Date()))" + (status == 0 ? "" : ", code \(status)")
+    }
+
+    private static func stopped(_ tool: String) -> String {
+        "\(tool) arrêté à \(Measure.time(Date()))"
     }
 
     // MARK: - Traceroute actions
 
     func startTraceroute() {
         guard !isTracing else { return }
-        let host = tracerouteHost.trimmingCharacters(in: .whitespaces)
-        guard DiagnosticService.isValidHost(host) else { return }
+        let host = tracerouteHost.trimmed
+        guard DiagnosticService.isValidHost(host) else { tracerouteError = Self.invalidHost; return }
 
         isTracing = true
-        tracerouteOutput = ["--- Traceroute vers \(host) ---"]
         tracerouteHops = []
-
-        tracerouteProcess = DiagnosticService.traceroute(
-            host: host,
-            maxHops: tracerouteMaxHops,
-            onLine: { [weak self] text in
-                Task { @MainActor in
-                    guard let self else { return }
-                    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-                        .map(String.init)
-                        .filter { !$0.isEmpty }
-                    self.tracerouteOutput.append(contentsOf: lines)
-
-                    // Parse each line into a hop
-                    for line in lines {
-                        if let hop = DiagnosticService.parseTracerouteLine(line) {
-                            self.tracerouteHops.append(hop)
-                        }
-                    }
-                }
-            },
-            onComplete: { [weak self] status in
-                Task { @MainActor in
-                    guard let self else { return }
-                    self.isTracing = false
-                    self.tracerouteOutput.append(status == 0 ? "--- Terminé ---" : "--- Terminé (code \(status)) ---")
-                    self.tracerouteProcess = nil
+        tracerouteOutput = []
+        tracerouteTask = Task {
+            var parser = TracerouteParser()
+            for await event in DiagnosticService.traceroute(host: host, maxHops: tracerouteMaxHops) {
+                guard !Task.isCancelled else { return }
+                switch event {
+                case .line(let line):
+                    guard !line.isEmpty else { continue }
+                    tracerouteOutput.append(line)
+                    parser.consume(line)
+                    tracerouteHops = parser.hops
+                case .exit(let status):
+                    tracerouteOutput.append(Self.ending("Traceroute", status))
                 }
             }
-        )
+            if !Task.isCancelled { isTracing = false }
+        }
     }
 
     func stopTraceroute() {
-        (tracerouteProcess?.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
-        tracerouteProcess?.terminate()
-        tracerouteProcess = nil
+        guard isTracing else { return }
+        tracerouteTask?.cancel()
         isTracing = false
-        tracerouteOutput.append("--- Annulé ---")
+        tracerouteOutput.append(Self.stopped("Traceroute"))
     }
 
     // MARK: - DNS actions
 
     func performDNSLookup() {
         guard !isLookingUp else { return }
-        let host = dnsHost.trimmingCharacters(in: .whitespaces)
-        guard DiagnosticService.isValidHost(host) else { return }
+        // Les enregistrements de service (_dmarc, _sip._tcp) contiennent des soulignés.
+        let host = dnsHost.trimmed
+        guard DiagnosticService.isValidHost(host.replacingOccurrences(of: "_", with: "")) else {
+            dnsHostError = Self.invalidHost
+            return
+        }
 
         isLookingUp = true
-        dnsResult = ""
+        dnsResult = nil
+        dnsFailure = nil
 
         Task {
-            let result = await DiagnosticService.dnsLookup(host: host, recordType: dnsRecordType)
-            dnsResult = result
+            do {
+                dnsResult = try await DiagnosticService.dnsLookup(host: host, recordType: dnsRecordType)
+            } catch {
+                dnsFailure = "Requête DNS impossible : \(error.localizedDescription)"
+            }
             isLookingUp = false
         }
     }
@@ -174,11 +161,16 @@ final class DiagnosticViewModel: ObservableObject {
     func fetchExternalIP() {
         guard !isFetchingIP else { return }
         isFetchingIP = true
-        externalIP = ""
+        externalIPError = nil
 
         Task {
-            let ip = await DiagnosticService.fetchExternalIP()
-            externalIP = ip
+            do {
+                externalIP = try await DiagnosticService.fetchExternalIP()
+                externalIPDate = Date()
+            } catch {
+                externalIP = ""
+                externalIPError = "Adresse non reçue : \(error.localizedDescription) Vérifier la connexion, puis recommencer."
+            }
             isFetchingIP = false
         }
     }

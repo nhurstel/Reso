@@ -3,18 +3,6 @@ import XCTest
 
 final class LANScannerTests: XCTestCase {
 
-    private var tempURL: URL!
-
-    @MainActor
-    override func setUpWithError() throws {
-        tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString + ".json")
-    }
-
-    override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: tempURL)
-    }
-
     // MARK: - IP Range Calculation
 
     func testCalculateIPRangeSlash24() {
@@ -174,10 +162,10 @@ final class LANScannerTests: XCTestCase {
             responseTime: nil, isReachable: false, bonjourServices: [],
             discoveredAt: Date()
         )
-        XCTAssertEqual(host.responseTimeDisplay, "—")
+        XCTAssertEqual(host.responseTimeDisplay, Measure.absent)
 
         host.responseTime = 1.234
-        XCTAssertEqual(host.responseTimeDisplay, "1.2 ms")
+        XCTAssertEqual(host.responseTimeDisplay, "1,2\u{A0}ms")
     }
 
     func testLANHostMacDisplay() {
@@ -186,9 +174,9 @@ final class LANScannerTests: XCTestCase {
             responseTime: nil, isReachable: false, bonjourServices: [],
             discoveredAt: Date()
         )
-        XCTAssertEqual(host.macDisplay, "—")
+        XCTAssertEqual(host.macDisplay, Measure.absent)
 
-        host.macAddress = "aa:bb:cc:dd:ee:ff"
+        host.macAddress = "AA:BB:CC:DD:EE:FF"
         XCTAssertEqual(host.macDisplay, "aa:bb:cc:dd:ee:ff")
     }
 
@@ -198,7 +186,7 @@ final class LANScannerTests: XCTestCase {
             responseTime: nil, isReachable: false, bonjourServices: [],
             discoveredAt: Date()
         )
-        XCTAssertEqual(host.servicesDisplay, "—")
+        XCTAssertEqual(host.servicesDisplay, Measure.absent)
 
         host.bonjourServices = ["_http._tcp", "_ssh._tcp"]
         XCTAssertEqual(host.servicesDisplay, "_http._tcp, _ssh._tcp")
@@ -246,8 +234,8 @@ final class LANScannerTests: XCTestCase {
 
     @MainActor
     func testViewModelDefaults() {
-        let ns = NetworkService()
-        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storageURL: tempURL))
+        let ns = NetworkService.simulated()
+        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storage: .ephemeral()))
 
         XCTAssertFalse(vm.isScanning)
         XCTAssertEqual(vm.scanProgress, 0)
@@ -257,7 +245,7 @@ final class LANScannerTests: XCTestCase {
         XCTAssertNil(vm.errorMessage)
         XCTAssertEqual(vm.sortOrder, .byIP)
         XCTAssertEqual(vm.reachableCount, 0)
-        XCTAssertEqual(vm.durationDisplay, "—")
+        XCTAssertEqual(vm.durationDisplay, Measure.absent)
     }
 
     @MainActor
@@ -267,9 +255,8 @@ final class LANScannerTests: XCTestCase {
 
     @MainActor
     func testViewModelSubnetRangeNoInterface() {
-        let ns = NetworkService()
-        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storageURL: tempURL))
-        vm.selectedInterface = nil
-        XCTAssertEqual(vm.subnetRangeDisplay, "—")
+        let ns = NetworkService.simulated()
+        let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storage: .ephemeral()))
+        XCTAssertEqual(vm.subnetRangeDisplay, Measure.absent)
     }
 }

@@ -1,181 +1,140 @@
 import SwiftUI
 
 // MARK: - HistoryListView
-// Affiche l'historique des configurations réseau appliquées.
+// Profils appliqués, regroupés par jour.
 
 struct HistoryListView: View {
     @EnvironmentObject var historyStore: HistoryStore
-    @State private var showClearConfirmation = false
-    @State private var viewMode: HistoryViewMode = .timeline
+    @State private var confirmsClear = false
 
-    enum HistoryViewMode: String, CaseIterable {
-        case timeline = "Timeline"
-        case list = "Liste"
-
-        var icon: String {
-            switch self {
-            case .timeline: return "chart.line.text.clipboard"
-            case .list: return "list.bullet"
-            }
-        }
-    }
+    private static let timeColumn = Column(width: 60)
+    private static let resultColumn = Column(width: 84)
+    private static let profileColumn = Column()
+    private static let interfaceColumn = Column(width: 130)
+    private static let addressColumn = Column(width: 150)
 
     var body: some View {
         VStack(spacing: 0) {
-            // Header
-            HStack {
-                Text("Historique")
-                    .font(.title3.bold())
-                    .foregroundStyle(DashboardTheme.textPrimary)
-
-                if !historyStore.snapshots.isEmpty {
-                    PillBadge(
-                        text: "\(historyStore.snapshots.count)",
-                        color: DashboardTheme.textSecondary
-                    )
-                }
-
-                Spacer()
-
-                // View mode picker
-                if !historyStore.snapshots.isEmpty {
-                    Picker("", selection: $viewMode) {
-                        ForEach(HistoryViewMode.allCases, id: \.self) { mode in
-                            Label(mode.rawValue, systemImage: mode.icon)
-                                .tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 160)
-                    .accessibilityLabel("Mode d'affichage")
-                }
-
-                Button {
-                    showClearConfirmation = true
-                } label: {
-                    Label("Effacer", systemImage: "trash")
-                        .font(.caption)
-                }
-                .buttonStyle(DashboardDestructiveButtonStyle())
-                .disabled(historyStore.snapshots.isEmpty)
-                .help("Effacer tout l'historique")
+            PageHeader(
+                "Historique",
+                detail: historyStore.snapshots.isEmpty ? nil : "Profils appliqués : \(historyStore.snapshots.count)"
+            ) {
+                Button("Supprimer l’historique…") { confirmsClear = true }
+                    .buttonStyle(.framed)
+                    .disabled(historyStore.snapshots.isEmpty)
             }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-            .padding(.vertical, 12)
-
-            DashboardDivider()
-
             if historyStore.snapshots.isEmpty {
-                PlaceholderView(
-                    title: "Aucun historique",
-                    icon: "clock.arrow.circlepath",
-                    description: "Les configurations appliquées apparaîtront ici au fur et à mesure."
-                )
+                Rule()
+                EmptyState(
+                    message: "Aucun profil appliqué",
+                    detail: "Appliquer un profil depuis l’écran Profils. L’heure et le résultat sont enregistrés ici.")
             } else {
-                switch viewMode {
-                case .timeline:
-                    HistoryTimelineView()
-                case .list:
-                    ScrollView {
-                        VStack(spacing: 8) {
-                            ForEach(historyStore.snapshots) { snapshot in
-                                HistoryRowView(snapshot: snapshot)
-                            }
-                        }
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, DashboardTheme.contentPadding)
-                    }
-                }
+                table
             }
         }
-        .background(DashboardTheme.background)
         .confirmationDialog(
-            "Effacer tout l'historique ?",
-            isPresented: $showClearConfirmation,
+            "Supprimer l’historique ?",
+            isPresented: $confirmsClear,
             titleVisibility: .visible
         ) {
-            Button("Effacer", role: .destructive) {
-                historyStore.clearHistory()
-            }
-            Button("Annuler", role: .cancel) {}
+            Button("Supprimer l’historique", role: .destructive) { historyStore.clearHistory() }
+            Button("Conserver l’historique", role: .cancel) {}
         } message: {
-            Text("Toutes les entrées d'historique seront supprimées. Cette action est irréversible.")
+            Text("Toutes les entrées seront supprimées définitivement.")
         }
+    }
+
+    // MARK: - Tableau
+
+    private var table: some View {
+        VStack(spacing: 0) {
+            TableHeader {
+                Text("Heure").column(Self.timeColumn)
+                Text("Résultat").column(Self.resultColumn)
+                Text("Profil").column(Self.profileColumn)
+                Text("Interface").column(Self.interfaceColumn)
+                Text("Adresse IP").column(Self.addressColumn)
+            }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(HistoryDay.grouped(historyStore.snapshots)) { day in
+                        VStack(alignment: .leading, spacing: 0) {
+                            SectionTitle(day.title)
+                                .padding(.leading, DashboardTheme.margin)
+                                .padding(.top, 14)
+                                .padding(.bottom, 5)
+                            Rule().padding(.horizontal, DashboardTheme.rowInset)
+                        }
+                        ForEach(day.snapshots) { row($0) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ snapshot: NetworkConfigSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(Measure.tableTime(snapshot.timestamp))
+                    .monospacedDigit()
+                    .column(Self.timeColumn)
+                StatusLabel(snapshot.success ? .normal : .alert, snapshot.success ? "Appliqué" : "Échec")
+                    .column(Self.resultColumn)
+                Text(snapshot.profileName).column(Self.profileColumn)
+                Text(snapshot.interfaceDisplayName).column(Self.interfaceColumn)
+                address(snapshot).column(Self.addressColumn)
+            }
+            Group {
+                if let settings = settings(snapshot) { Text(settings) }
+                if let error = snapshot.errorMessage { Text(error) }
+            }
+            .font(DashboardTheme.captionFont)
+            .fixedSize(horizontal: false, vertical: true)
+            // Aligné sur la colonne du profil.
+            .padding(.leading, (Self.timeColumn.width ?? 0) + (Self.resultColumn.width ?? 0) + 24)
+        }
+        .textSelection(.enabled)
+        .modifier(RowStyle())
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func address(_ snapshot: NetworkConfigSnapshot) -> some View {
+        if snapshot.ipMode == .dhcp {
+            Text("DHCP")
+        } else {
+            let prefix = snapshot.subnetMask.isEmpty ? "" : "/\(IPValidator.prefixLength(from: snapshot.subnetMask))"
+            MonoText(snapshot.ipAddress + prefix)
+        }
+    }
+
+    private func settings(_ snapshot: NetworkConfigSnapshot) -> String? {
+        var settings: [String] = []
+        if snapshot.ipMode != .dhcp && !snapshot.gateway.isEmpty {
+            settings.append("Passerelle : \(snapshot.gateway)")
+        }
+        if !snapshot.dnsServers.isEmpty {
+            settings.append("DNS : \(snapshot.dnsServers.joined(separator: ", "))")
+        }
+        return settings.isEmpty ? nil : settings.joined(separator: "    ")
     }
 }
 
-// MARK: - HistoryRowView
+// MARK: - HistoryDay
 
-struct HistoryRowView: View {
-    let snapshot: NetworkConfigSnapshot
-    @State private var isHovered = false
+struct HistoryDay: Identifiable {
+    let date: Date
+    let snapshots: [NetworkConfigSnapshot]
+    var id: Date { date }
 
-    var body: some View {
-        HStack(spacing: 14) {
-            // Indicateur succès/échec
-            ZStack {
-                Circle()
-                    .fill(snapshot.success ? DashboardTheme.success.opacity(0.12) : DashboardTheme.destructive.opacity(0.12))
-                    .frame(width: 40, height: 40)
-                Image(systemName: snapshot.success ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(snapshot.success ? DashboardTheme.success : DashboardTheme.destructive)
-            }
+    /// Date absolue : « 29 décembre 2026 ».
+    var title: String { Measure.day(date) }
 
-            // Détails
-            VStack(alignment: .leading, spacing: 3) {
-                Text(snapshot.profileName)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                    .lineLimit(1)
-
-                HStack(spacing: 6) {
-                    MonoText(text: snapshot.interfaceDisplayName, color: DashboardTheme.textSecondary, size: 11)
-                    Text("·")
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                    MonoText(
-                        text: snapshot.ipMode == .dhcp ? "DHCP" : snapshot.ipAddress,
-                        color: DashboardTheme.textSecondary,
-                        size: 11
-                    )
-                }
-
-                if !snapshot.dnsServers.isEmpty {
-                    Text("DNS : \(snapshot.dnsServers.joined(separator: ", "))")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                        .lineLimit(1)
-                }
-
-                if let error = snapshot.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.destructive)
-                        .lineLimit(2)
-                }
-            }
-
-            Spacer()
-
-            // Timestamp
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(snapshot.timestamp.formatted(date: .abbreviated, time: .omitted))
-                    .font(.caption2)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Text(snapshot.timestamp.formatted(date: .omitted, time: .shortened))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(DashboardTheme.textTertiary)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: DashboardTheme.cardRadius)
-                .fill(isHovered ? DashboardTheme.hoverFill : .clear)
-        )
-        .glassCard(padding: 0)
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
-        .onHover { isHovered = $0 }
+    /// Jours et applications du plus récent au plus ancien.
+    static func grouped(_ snapshots: [NetworkConfigSnapshot], calendar: Calendar = .current) -> [HistoryDay] {
+        Dictionary(grouping: snapshots) { calendar.startOfDay(for: $0.timestamp) }
+            .map { HistoryDay(date: $0.key, snapshots: $0.value.sorted { $0.timestamp > $1.timestamp }) }
+            .sorted { $0.date > $1.date }
     }
 }
 
@@ -183,6 +142,7 @@ struct HistoryRowView: View {
 
 #Preview {
     HistoryListView()
-        .environmentObject(HistoryStore())
-        .frame(width: 600, height: 400)
+        .environmentObject(HistoryStore(storage: .ephemeral()))
+        .appSurface()
+        .frame(width: 780, height: 400)
 }

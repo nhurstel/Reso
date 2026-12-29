@@ -16,53 +16,62 @@ enum SpeedTestService {
         var req = URLRequest(url: url)
         req.timeoutInterval = 5
         let start = CFAbsoluteTimeGetCurrent()
-        guard (try? await URLSession.shared.data(for: req)) != nil else { return nil }
+        guard let (_, response) = try? await URLSession.shared.data(for: req), isSuccess(response) else { return nil }
         return (CFAbsoluteTimeGetCurrent() - start) * 1000
     }
 
     // MARK: - Débit descendant (25 Mo, progression en temps réel via délégation URLSession)
 
-    /// Retourne le débit en Mbps. `onProgress` est appelé périodiquement avec la valeur courante.
+    /// Retourne le débit en Mbps, ou nil en cas d'erreur ou d'annulation.
     static func measureDownload(
+        from url: URL? = URL(string: "\(base)/__down?bytes=25000000"),
+        configuration: URLSessionConfiguration = .ephemeral,
         onProgress: @escaping @Sendable (Double) -> Void
     ) async -> Double? {
-        guard let url = URL(string: "\(base)/__down?bytes=25000000") else { return nil }
+        guard let url else { return nil }
+        let meter = DownloadMeter(onProgress)
+        let session = URLSession(configuration: configuration, delegate: meter, delegateQueue: nil)
+        // La session retient son délégué jusqu'à son invalidation.
+        defer { session.invalidateAndCancel() }
+        let task = session.dataTask(with: URLRequest(url: url, timeoutInterval: 60))
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { meter.start(task, $0) }
+        } onCancel: {
+            task.cancel()
+        }
+    }
 
-        // Délégué interne — capturé par la session éphémère, libéré à la fin.
-        final class DownloadDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-            var totalBytes: Int64 = 0
-            var startTime: CFAbsoluteTime = 0
-            var continuation: CheckedContinuation<Double?, Never>?
-            let onProgress: @Sendable (Double) -> Void
+    private static func isSuccess(_ response: URLResponse?) -> Bool {
+        (response as? HTTPURLResponse).map { (200...299).contains($0.statusCode) } ?? false
+    }
 
-            init(_ onProgress: @escaping @Sendable (Double) -> Void) {
-                self.onProgress = onProgress
-            }
+    /// Compte les octets reçus. Les appels du délégué sont sérialisés par la session.
+    private final class DownloadMeter: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        private var totalBytes = 0
+        private var startTime: CFAbsoluteTime = 0
+        private var continuation: CheckedContinuation<Double?, Never>?
+        private let onProgress: @Sendable (Double) -> Void
 
-            func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-                totalBytes += Int64(data.count)
-                let elapsed = CFAbsoluteTimeGetCurrent() - startTime
-                guard elapsed > 0.1 else { return }
-                onProgress(Double(totalBytes) * 8 / elapsed / 1_000_000)
-            }
+        init(_ onProgress: @escaping @Sendable (Double) -> Void) { self.onProgress = onProgress }
 
-            func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-                let elapsed = CFAbsoluteTimeGetCurrent() - startTime
-                let result: Double? = (elapsed > 0 && error == nil)
-                    ? Double(totalBytes) * 8 / elapsed / 1_000_000
-                    : nil
-                continuation?.resume(returning: result)
-            }
+        func start(_ task: URLSessionDataTask, _ continuation: CheckedContinuation<Double?, Never>) {
+            self.continuation = continuation
+            startTime = CFAbsoluteTimeGetCurrent()
+            task.resume()
         }
 
-        return await withCheckedContinuation { continuation in
-            let delegate = DownloadDelegate(onProgress)
-            delegate.continuation = continuation
-            let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
-            var req = URLRequest(url: url)
-            req.timeoutInterval = 60
-            delegate.startTime = CFAbsoluteTimeGetCurrent()
-            session.dataTask(with: req).resume()
+        private var elapsed: Double { CFAbsoluteTimeGetCurrent() - startTime }
+        private var megabitsPerSecond: Double { Double(totalBytes) * 8 / elapsed / 1_000_000 }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            totalBytes += data.count
+            if elapsed > 0.1 { onProgress(megabitsPerSecond) }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            let succeeded = error == nil && SpeedTestService.isSuccess(task.response) && totalBytes > 0 && elapsed > 0
+            continuation?.resume(returning: succeeded ? megabitsPerSecond : nil)
+            continuation = nil
         }
     }
 

@@ -4,13 +4,12 @@ import Foundation
 // Données partagées entre l'app principale et le widget.
 // Stockées via UserDefaults(suiteName:) pour fonctionner sans App Group en dev.
 
-struct WidgetData: Codable {
+struct WidgetData: Codable, Equatable {
     let activeInterfaceName: String?
     let activeIP: String?
-    let interfaceType: String?
     let ssid: String?
     let isConnected: Bool
-    let lastUpdated: Date
+    var lastUpdated: Date
 
     // Throughput (pour widget medium)
     let throughputSamples: [ThroughputSample]?
@@ -18,31 +17,30 @@ struct WidgetData: Codable {
     // Profils favoris (pour widget large)
     let favoriteProfiles: [FavoriteProfileInfo]?
 
-    struct ThroughputSample: Codable {
+    struct ThroughputSample: Codable, Equatable {
         let timestamp: Date
         let bytesIn: Double
         let bytesOut: Double
     }
 
-    struct FavoriteProfileInfo: Codable, Identifiable {
+    struct FavoriteProfileInfo: Codable, Equatable, Identifiable {
         let id: UUID
         let name: String
-        let icon: String
-        let colorName: String
         let interfaceName: String
         let summary: String
     }
 
-    static let empty = WidgetData(
-        activeInterfaceName: nil,
-        activeIP: nil,
-        interfaceType: nil,
-        ssid: nil,
-        isConnected: false,
-        lastUpdated: Date(),
-        throughputSamples: nil,
-        favoriteProfiles: nil
-    )
+    /// L'app confirme les données à cet intervalle, même sans changement.
+    static let refreshInterval: TimeInterval = 15 * 60
+    /// Périmées après trois confirmations manquées : l'app est fermée ou le Mac en veille.
+    var staleDate: Date { lastUpdated.addingTimeInterval(3 * Self.refreshInterval) }
+
+    /// Compare ce que le widget affiche, sans tenir compte de l'heure de mise à jour.
+    func hasSameContent(as other: WidgetData) -> Bool {
+        var copy = other
+        copy.lastUpdated = lastUpdated
+        return copy == self
+    }
 }
 
 // MARK: - WidgetDataProvider
@@ -58,12 +56,9 @@ enum WidgetDataProvider {
         }
     }
 
-    static func load() -> WidgetData {
-        guard let defaults = UserDefaults(suiteName: suiteName),
-              let data = defaults.data(forKey: key),
-              let decoded = try? JSONDecoder().decode(WidgetData.self, from: data) else {
-            return .empty
-        }
-        return decoded
+    /// Nil si l'app n'a encore rien publié.
+    static func load() -> WidgetData? {
+        UserDefaults(suiteName: suiteName)?.data(forKey: key)
+            .flatMap { try? JSONDecoder().decode(WidgetData.self, from: $0) }
     }
 }

@@ -23,6 +23,7 @@ final class SpeedTestViewModel: ObservableObject {
     @Published var uploadMbps: Double?
     @Published var liveDownloadMbps: Double = 0
     @Published var errorMessage: String?
+    @Published private(set) var finishedAt: Date?
 
     var isRunning: Bool {
         phase != .idle && phase != .done
@@ -42,10 +43,10 @@ final class SpeedTestViewModel: ObservableObject {
             // Phase 1 — Latence
             phase = .measuringLatency
             latencyMs = await SpeedTestService.measureLatency()
-            guard !Task.isCancelled else { phase = .idle; return }
+            guard !Task.isCancelled else { return }
 
             if latencyMs == nil {
-                errorMessage = "Serveur Cloudflare inaccessible. Vérifiez votre connexion internet."
+                errorMessage = "Test impossible : serveur Cloudflare inaccessible. Vérifier la connexion à Internet, puis recommencer."
                 phase = .idle
                 return
             }
@@ -58,10 +59,10 @@ final class SpeedTestViewModel: ObservableObject {
                     self?.liveDownloadMbps = mbps
                 }
             }
-            guard !Task.isCancelled else { phase = .idle; return }
+            guard !Task.isCancelled else { return }
 
             if downloadMbps == nil {
-                errorMessage = "Mesure du débit échouée. Connexion instable ou timeout."
+                errorMessage = "Mesure du débit descendant impossible : connexion instable ou délai dépassé. Lancer de nouveau le test."
                 phase = .idle
                 return
             }
@@ -69,7 +70,12 @@ final class SpeedTestViewModel: ObservableObject {
             // Phase 3 — Débit montant
             phase = .measuringUpload
             uploadMbps = await SpeedTestService.measureUpload()
+            guard !Task.isCancelled else { return }
 
+            if uploadMbps == nil {
+                errorMessage = "Mesure du débit montant impossible : aucune réponse du serveur. Lancer de nouveau le test."
+            }
+            finishedAt = Date()
             phase = .done
         }
     }

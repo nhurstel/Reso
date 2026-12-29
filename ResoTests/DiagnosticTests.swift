@@ -24,37 +24,27 @@ final class DiagnosticTests: XCTestCase {
 
     func testExternalIPFetch() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
-        let ip = await DiagnosticService.fetchExternalIP()
-        // Doit retourner quelque chose (IP ou message d'erreur)
-        XCTAssertFalse(ip.isEmpty, "L'IP externe ne devrait pas être vide")
-        // Si on a une IP valide (pas un message d'erreur)
-        if !ip.hasPrefix("Erreur") {
-            XCTAssertTrue(ip.isValidIPv4 || ip.isValidIPv6, "Résultat inattendu : \(ip)")
-        }
+        let ip = try await DiagnosticService.fetchExternalIP()
+        XCTAssertTrue(ip.isValidIPv4 || ip.isValidIPv6, "Résultat inattendu : \(ip)")
     }
 
     func testDNSLookup() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
-        let result = await DiagnosticService.dnsLookup(host: "apple.com", recordType: "A")
-        XCTAssertFalse(result.isEmpty, "Le résultat DNS ne devrait pas être vide")
-        XCTAssertNotEqual(result, "Aucun résultat", "apple.com devrait avoir des enregistrements A")
+        let result = try await DiagnosticService.dnsLookup(host: "apple.com", recordType: "A")
+        XCTAssertFalse(result.isEmpty, "apple.com devrait avoir des enregistrements A")
     }
 
     func testDNSLookupInvalidHost() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
-        let result = await DiagnosticService.dnsLookup(host: "thishostdoesnotexist12345.invalid", recordType: "A")
-        // Ne doit pas crasher, doit retourner quelque chose
-        XCTAssertFalse(result.isEmpty)
+        // Une réponse sans enregistrement n'est pas une erreur.
+        let result = try await DiagnosticService.dnsLookup(host: "thishostdoesnotexist12345.invalid", recordType: "A")
+        XCTAssertTrue(result.isEmpty, result)
     }
 
     func testDNSLookupMX() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
-        let result = await DiagnosticService.dnsLookup(host: "google.com", recordType: "MX")
-        XCTAssertFalse(result.isEmpty)
-        // google.com a des enregistrements MX
-        if !result.hasPrefix("Erreur") {
-            XCTAssertNotEqual(result, "Aucun résultat")
-        }
+        let result = try await DiagnosticService.dnsLookup(host: "google.com", recordType: "MX")
+        XCTAssertFalse(result.isEmpty, "google.com devrait avoir des enregistrements MX")
     }
 
     // MARK: - Input Validation

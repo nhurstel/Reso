@@ -2,33 +2,16 @@ import XCTest
 @testable import Reso
 
 // MARK: - ProfileImportExportTests
-// Tests de la logique de décodage — sans NSSavePanel/NSOpenPanel.
-// On extrait la logique pure de décodage que importProfiles() appelle en interne.
+// Décodage des fichiers, sans NSSavePanel/NSOpenPanel.
 
 final class ProfileImportExportDecodingTests: XCTestCase {
 
-    // Helper : reproduit la logique de décodage interne de ProfileImportExport.importProfiles()
-    // sans passer par le panel UI.
     private func decodeProfiles(from data: Data) throws -> [NetworkProfile] {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-
-        if let wrapper = try? decoder.decode(ProfileExportWrapper.self, from: data) {
-            return wrapper.profiles
-        }
-        return try decoder.decode([NetworkProfile].self, from: data)
+        try ProfileImport.decode(data)
     }
 
-    // Applique la réassignation UUID comme le fait importProfiles().
     private func reassignIDs(_ profiles: [NetworkProfile]) -> [NetworkProfile] {
-        let now = Date()
-        return profiles.map { original in
-            var p = original
-            p.id = UUID()
-            p.createdAt = now
-            p.updatedAt = now
-            return p
-        }
+        profiles.map(ProfileImport.neutralized)
     }
 
     // MARK: - Format wrapper {"profiles": [...]}

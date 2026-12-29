@@ -19,40 +19,58 @@ DOCS="$ROOT/docs"
 
 # ── Vérifications ────────────────────────────────────────────────────────────
 
-fail() { echo "❌  $1"; exit 1; }
+fail() { echo -e "Erreur : $1" >&2; exit 1; }
 
-command -v create-dmg &>/dev/null || fail "create-dmg introuvable. Lancez : brew install create-dmg"
-[ -f "$TOOLS/sign_update" ]       || fail "sparkle-tools/bin/sign_update introuvable.\nTéléchargez Sparkle sur https://github.com/sparkle-project/Sparkle/releases\net extrayez dans sparkle-tools/"
+command -v create-dmg &>/dev/null || fail "create-dmg introuvable. Installer avec : brew install create-dmg"
+[ -f "$TOOLS/sign_update" ]       || fail "sparkle-tools/bin/sign_update introuvable.\nTélécharger Sparkle : https://github.com/sparkle-project/Sparkle/releases\nExtraire l’archive dans sparkle-tools/"
 
 # ── Version ──────────────────────────────────────────────────────────────────
 
-VERSION=$(grep 'CFBundleShortVersionString' "$ROOT/project.yml" \
-    | head -1 | sed 's/.*: *"\(.*\)"/\1/')
-BUILD_NUMBER=$(grep 'CFBundleVersion' "$ROOT/project.yml" \
-    | head -1 | sed 's/.*: *"\(.*\)"/\1/')
-DMG="Reso-${VERSION}.dmg"
+setting() { sed -n "s/^ *$1: *\"\(.*\)\" *$/\1/p" "$ROOT/project.yml" | head -1; }
+
+VERSION=$(setting MARKETING_VERSION)
+BUILD_NUMBER=$(setting CURRENT_PROJECT_VERSION)
+[ -n "$VERSION" ] && [ -n "$BUILD_NUMBER" ] || fail "Version introuvable dans project.yml."
+DMG="Reso-${VERSION// /-}.dmg"
+
+# Sparkle ne propose une mise à jour que si ce numéro augmente.
+# Comparer avec l'appcast committé : relancer le script après un essai doit rester possible.
+PUBLISHED=$(git -C "$ROOT" show HEAD:docs/appcast.xml 2>/dev/null \
+    | sed -n 's/.*<sparkle:version>\([0-9]*\)<.*/\1/p' | sort -n | tail -1)
+[ "$BUILD_NUMBER" -gt "${PUBLISHED:-0}" ] \
+    || fail "CURRENT_PROJECT_VERSION ($BUILD_NUMBER) doit dépasser la version publiée (${PUBLISHED})."
 
 echo ""
-echo "┌─────────────────────────────────────────┐"
-echo "│  Reso · Release $VERSION"
-echo "└─────────────────────────────────────────┘"
+echo "Reso, publication de la version $VERSION"
 echo ""
 
 # ── Build Release ─────────────────────────────────────────────────────────────
 
-echo "⚙️  Build Release…"
-xcodebuild build \
+echo "Compilation en cours"
+APP="$DERIVED/Build/Products/Release/Reso.app"
+LOG="$BUILD/release.log"
+mkdir -p "$BUILD"
+# Retirer l'app précédente : un build raté ne doit jamais empaqueter une ancienne version.
+rm -rf "$APP"
+if ! xcodebuild build \
     -project "$ROOT/Reso.xcodeproj" \
     -scheme Reso \
     -configuration Release \
     -derivedDataPath "$DERIVED" \
     CODE_SIGN_IDENTITY="-" \
     CODE_SIGNING_REQUIRED=NO \
-    2>&1 | grep -E "^.*(error:|Build complete)" || true
+    > "$LOG" 2>&1; then
+    grep "error:" "$LOG" | sort -u || tail -20 "$LOG"
+    fail "Compilation impossible. Journal : $LOG"
+fi
 
-APP=$(find "$DERIVED" -name "Reso.app" -not -path "*/Tests*" | head -1)
-[ -n "$APP" ] || fail "Reso.app introuvable après le build."
-echo "✓ App : $APP"
+[ -d "$APP" ] || fail "Reso.app introuvable après la compilation."
+BUILT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
+[ "$BUILT" = "$BUILD_NUMBER" ] || fail "L’application porte le numéro $BUILT au lieu de $BUILD_NUMBER. Lancer : xcodegen generate"
+if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "get-task-allow"; then
+    fail "L’application contient get-task-allow. Ne pas la distribuer."
+fi
+echo "Application : $APP"
 echo ""
 
 # ── DMG ───────────────────────────────────────────────────────────────────────
@@ -61,7 +79,7 @@ mkdir -p "$BUILD"
 DMG_PATH="$BUILD/$DMG"
 rm -f "$DMG_PATH"
 
-echo "📦 Création du DMG…"
+echo "Création du fichier .dmg"
 create-dmg \
     --volname "Reso" \
     --window-size 540 360 \
@@ -72,23 +90,24 @@ create-dmg \
     --no-internet-enable \
     "$DMG_PATH" \
     "$APP"
-echo "✓ DMG : $DMG_PATH"
+echo "Fichier .dmg : $DMG_PATH"
 echo ""
 
 # ── Signature EdDSA Sparkle ───────────────────────────────────────────────────
 
-echo "🔏 Signature EdDSA…"
+echo "Signature EdDSA"
 SIG_OUTPUT=$("$TOOLS/sign_update" "$DMG_PATH" 2>&1)
 SIGNATURE=$(echo "$SIG_OUTPUT" | grep -o 'edSignature="[^"]*"' | cut -d'"' -f2)
 FILESIZE=$(stat -f%z "$DMG_PATH")
 
-[ -n "$SIGNATURE" ] || fail "Signature échouée. Clé privée dans le Keychain ?\nRelancez ./sparkle-tools/bin/generate_keys si nécessaire."
-echo "✓ Signature : ${SIGNATURE:0:24}…"
+[ -n "$SIGNATURE" ] || fail "Signature impossible. Vérifier la clé privée dans le trousseau.\nSi la clé est absente : ./sparkle-tools/bin/generate_keys"
+echo "Signature : ${SIGNATURE:0:24}…"
 echo ""
 
 # ── appcast.xml ───────────────────────────────────────────────────────────────
 
-PUBDATE=$(date -u "+%a, %d %b %Y %H:%M:%S +0000")
+# Format RFC 822 : noms de jours et de mois en anglais, quelle que soit la langue du Mac.
+PUBDATE=$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")
 FEED_URL=$(grep 'SUFeedURL' "$ROOT/project.yml" | awk -F'"' '{print $2}')
 
 mkdir -p "$DOCS"
@@ -106,7 +125,7 @@ cat > "$DOCS/appcast.xml" <<APPCAST
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
                 <h3>${VERSION}</h3>
-                <p>Consultez les notes de version sur GitHub.</p>
+                <p>Notes de version : github.com/nhurstel/Reso/releases</p>
             ]]></description>
             <enclosure
                 url="REMPLACER_PAR_URL_GITHUB_RELEASES/${DMG}"
@@ -118,16 +137,9 @@ cat > "$DOCS/appcast.xml" <<APPCAST
 </rss>
 APPCAST
 
-echo "✓ appcast.xml : $DOCS/appcast.xml"
+echo "appcast.xml : $DOCS/appcast.xml"
 echo ""
-echo "┌─────────────────────────────────────────────────────────────┐"
-echo "│  ✅  Release ${VERSION} prête !                              "
-echo "├─────────────────────────────────────────────────────────────┤"
-echo "│  Étapes suivantes :                                         │"
-echo "│  1. Uploader build/${DMG} sur GitHub Releases               │"
-echo "│  2. Remplacer REMPLACER_PAR_URL_GITHUB_RELEASES             │"
-echo "│     dans docs/appcast.xml avec l'URL réelle du DMG          │"
-echo "│  3. git add docs/appcast.xml                                │"
-echo "│     git commit -m 'Release ${VERSION}'                      │"
-echo "│     git push                                                │"
-echo "└─────────────────────────────────────────────────────────────┘"
+echo "Version ${VERSION} prête. Étapes suivantes :"
+echo "1. Déposer build/${DMG} dans une nouvelle version sur GitHub."
+echo "2. Dans docs/appcast.xml, remplacer REMPLACER_PAR_URL_GITHUB_RELEASES par l’adresse du dossier de téléchargement."
+echo "3. Enregistrer docs/appcast.xml dans git, puis envoyer le commit."

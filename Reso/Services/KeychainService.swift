@@ -10,28 +10,41 @@ enum KeychainService {
     private static let accountName = "profile-encryption-key"
     private static let keyLength = 32 // AES-256 = 32 bytes
 
+    private static let lock = NSLock()
+    private static var cachedKey: Data?
+
     // MARK: - Public
 
     /// Récupère la clé AES-256 existante ou en génère une nouvelle.
+    /// La clé est gardée en mémoire : les trois stores n'interrogent le trousseau qu'une fois.
     static func getOrCreateKey() throws -> Data {
-        if let existing = try? retrieveKey() {
-            return existing
-        }
-        let key = try generateKey()
-        try storeKey(key)
+        lock.lock()
+        defer { lock.unlock() }
+        if let cachedKey { return cachedKey }
+        let key = try resolveKey(lookup: lookupKey, store: storeKey)
+        cachedKey = key
         return key
     }
 
-    /// Supprime la clé du Keychain (utile pour reset/debug).
-    static func deleteKey() throws {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: serviceName,
-            kSecAttrAccount as String: accountName,
-        ]
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw AppError.encryptionError("Suppression clé Keychain échouée : \(status)")
+    /// Ne crée une clé que si le trousseau confirme qu'il n'y en a pas. Après un refus ou un
+    /// trousseau verrouillé, une nouvelle clé rendrait les profils existants illisibles.
+    static func resolveKey(
+        lookup: () -> (status: OSStatus, data: Data?),
+        store: (Data) throws -> Void
+    ) throws -> Data {
+        let result = lookup()
+        switch result.status {
+        case errSecSuccess:
+            guard let data = result.data, data.count == keyLength else {
+                throw AppError.encryptionError("Clé du trousseau invalide")
+            }
+            return data
+        case errSecItemNotFound:
+            let key = try generateKey()
+            try store(key)
+            return key
+        default:
+            throw AppError.encryptionError("Accès au trousseau refusé (\(describe(result.status)))")
         }
     }
 
@@ -44,7 +57,7 @@ enum KeychainService {
             return SecRandomCopyBytes(kSecRandomDefault, keyLength, baseAddress)
         }
         guard result == errSecSuccess else {
-            throw AppError.encryptionError("Génération de clé aléatoire échouée")
+            throw AppError.encryptionError("Génération de la clé aléatoire impossible")
         }
         return keyData
     }
@@ -55,23 +68,23 @@ enum KeychainService {
             kSecAttrService as String: serviceName,
             kSecAttrAccount as String: accountName,
             kSecValueData as String: key,
-            // MARK: - Accessibilité Keychain
-            // Choix : kSecAttrAccessibleWhenUnlocked
-            // - Les données sont accessibles uniquement quand l'appareil est déverrouillé.
-            // - Compromis intentionnel : plus permissif que .biometryCurrentSet ou .userPresence,
-            //   mais évite les prompts biométriques répétés à chaque accès réseau.
-            // - Pour les environnements à haute sécurité, envisager .biometryCurrentSet (opt-in futur).
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
+            // Pas de kSecAttrAccessible : il ne s'applique qu'au trousseau « data protection »,
+            // inaccessible sans équipe de développement. L'accès est ici limité par la liste
+            // de contrôle du trousseau de session (l'app qui a créé la clé).
             kSecAttrLabel as String: "Reso — Clé de chiffrement des profils",
         ]
 
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else {
-            throw AppError.encryptionError("Stockage clé Keychain échoué : \(status)")
+            throw AppError.encryptionError("Enregistrement de la clé impossible (\(describe(status)))")
         }
     }
 
-    private static func retrieveKey() throws -> Data {
+    private static func describe(_ status: OSStatus) -> String {
+        SecCopyErrorMessageString(status, nil) as String? ?? "code \(status)"
+    }
+
+    private static func lookupKey() -> (status: OSStatus, data: Data?) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,
@@ -82,9 +95,6 @@ enum KeychainService {
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else {
-            throw AppError.encryptionError("Clé Keychain introuvable : \(status)")
-        }
-        return data
+        return (status, result as? Data)
     }
 }

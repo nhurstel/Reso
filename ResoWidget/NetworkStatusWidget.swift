@@ -9,17 +9,15 @@ struct NetworkStatusProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NetworkStatusEntry) -> Void) {
-        let data = WidgetDataProvider.load()
-        completion(NetworkStatusEntry(date: Date(), data: data))
+        // La galerie de widgets montre un exemple, pas un état vide.
+        completion(NetworkStatusEntry(date: Date(), data: context.isPreview ? .placeholder : WidgetDataProvider.load()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NetworkStatusEntry>) -> Void) {
-        let data = WidgetDataProvider.load()
-        let entry = NetworkStatusEntry(date: Date(), data: data)
-        // Refresh toutes les 15 minutes
-        let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: Date())!
-        let timeline = Timeline(entries: [entry], policy: .after(nextUpdate))
-        completion(timeline)
+        let now = Date()
+        let entries = NetworkStatusEntry.timeline(for: WidgetDataProvider.load(), at: now)
+        // L'app demande un rechargement à chaque changement. À défaut, relecture toutes les 15 minutes.
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(WidgetData.refreshInterval))))
     }
 }
 
@@ -27,23 +25,36 @@ struct NetworkStatusProvider: TimelineProvider {
 
 struct NetworkStatusEntry: TimelineEntry {
     let date: Date
-    let data: WidgetData
+    /// Nil : l'app n'a encore rien publié.
+    let data: WidgetData?
+
+    var isStale: Bool { data.map { date >= $0.staleDate } ?? false }
+
+    /// La seconde entrée signale la péremption à l'heure exacte, même sans relecture.
+    static func timeline(for data: WidgetData?, at date: Date) -> [NetworkStatusEntry] {
+        let entry = NetworkStatusEntry(date: date, data: data)
+        guard let data, data.staleDate > date else { return [entry] }
+        return [entry, NetworkStatusEntry(date: data.staleDate, data: data)]
+    }
 }
 
-// MARK: - Placeholder data
+// MARK: - Exemple
 
 extension WidgetData {
     static let placeholder = WidgetData(
         activeInterfaceName: "Wi-Fi",
         activeIP: "192.168.1.42",
-        interfaceType: "wifi",
-        ssid: "MaisonWiFi",
+        ssid: "Bureau",
         isConnected: true,
         lastUpdated: Date(),
-        throughputSamples: [],
+        throughputSamples: [12, 40, 32, 88, 64, 120, 96, 140].enumerated().map { index, value in
+            ThroughputSample(
+                timestamp: Date().addingTimeInterval(Double(index - 8)),
+                bytesIn: value * 10_000, bytesOut: value * 2_000)
+        },
         favoriteProfiles: [
-            .init(id: UUID(), name: "Bureau", icon: "building.2", colorName: "blue", interfaceName: "en0", summary: "DHCP"),
-            .init(id: UUID(), name: "Maison", icon: "house", colorName: "green", interfaceName: "en0", summary: "192.168.1.10"),
+            .init(id: UUID(), name: "Bureau", interfaceName: "Wi-Fi", summary: "DHCP"),
+            .init(id: UUID(), name: "Laboratoire", interfaceName: "Ethernet", summary: "192.168.1.10")
         ]
     )
 }
@@ -58,12 +69,12 @@ struct NetworkStatusWidget: Widget {
             NetworkStatusWidgetView(entry: entry)
         }
         .configurationDisplayName("Reso")
-        .description("État du réseau, débit et profils favoris.")
+        .description("Interface active, adresse IP, débit et profils favoris")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
-// MARK: - Main view (dispatches by widget family)
+// MARK: - Vue selon la taille
 
 struct NetworkStatusWidgetView: View {
     let entry: NetworkStatusEntry
@@ -72,34 +83,14 @@ struct NetworkStatusWidgetView: View {
     var body: some View {
         Group {
             switch family {
-            case .systemSmall:
-                SmallWidgetView(data: entry.data)
-            case .systemMedium:
-                MediumWidgetView(data: entry.data)
-            case .systemLarge:
-                LargeWidgetView(data: entry.data)
-            default:
-                SmallWidgetView(data: entry.data)
+            case .systemMedium: MediumWidgetView(entry: entry)
+            case .systemLarge:  LargeWidgetView(entry: entry)
+            default:            SmallWidgetView(entry: entry)
             }
         }
-        .containerBackground(for: .widget) {
-            Color(hex: "#2B2024")
-        }
-    }
-}
-
-// MARK: - Color(hex:) for widget
-
-extension Color {
-    init(hex str: String) {
-        let cleaned = str.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "#", with: "")
-        var rgb: UInt64 = 0
-        Scanner(string: cleaned).scanHexInt64(&rgb)
-        self.init(
-            red: Double((rgb >> 16) & 0xFF) / 255.0,
-            green: Double((rgb >> 8) & 0xFF) / 255.0,
-            blue: Double(rgb & 0xFF) / 255.0
-        )
+        .font(DashboardTheme.bodyFont)
+        // Des valeurs périmées passent en texte secondaire.
+        .foregroundStyle(entry.isStale ? DashboardTheme.secondary : DashboardTheme.ink)
+        .containerBackground(DashboardTheme.background, for: .widget)
     }
 }

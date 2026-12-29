@@ -1,469 +1,285 @@
 import SwiftUI
 
 // MARK: - MonitoringDashboardView
-// Dashboard complet du monitoring réseau avec graphes temps réel.
+// Mesures en temps réel : un tableau, puis les courbes de la période.
 
 struct MonitoringDashboardView: View {
+    private enum Period: CaseIterable {
+        case oneMinute, fiveMinutes
+
+        var title: String { self == .oneMinute ? "60 s" : "5 min" }
+        var interval: TimeInterval { self == .oneMinute ? 60 : 300 }
+    }
+
     @EnvironmentObject var monitoringService: MonitoringService
     @EnvironmentObject var networkService: NetworkService
-    @State private var selectedInterface: NetworkInterface?
-    @State private var timeWindow: TimeWindowPicker.TimeWindow = .oneMinute
+    @State private var selectedInterfaceName: String?
+    @State private var period = Period.oneMinute
+
+    /// Relue à chaque accès : la passerelle peut changer pendant que la vue est ouverte.
+    private var selectedInterface: NetworkInterface? {
+        activeInterfaces.first { $0.bsdName == selectedInterfaceName }
+    }
 
     private var activeInterfaces: [NetworkInterface] {
         networkService.interfaces.filter { $0.isActive && $0.type != .loopback }
     }
 
-    private var displayedSamples: [MonitoringSample] {
-        switch timeWindow {
-        case .oneMinute:    return monitoringService.samples60s
-        case .fiveMinutes:  return monitoringService.samples5m
-        }
+    private var samples: [MonitoringSample] {
+        period == .oneMinute ? monitoringService.samples60s : monitoringService.samples5m
     }
 
-    /// Stats mémoïsées depuis MonitoringService — recalculées 1 Hz, pas à chaque render.
-    private var displayedStats: MonitoringStats {
-        switch timeWindow {
-        case .oneMinute:    return monitoringService.stats60s
-        case .fiveMinutes:  return monitoringService.stats5min
-        }
+    private var stats: MonitoringStats {
+        period == .oneMinute ? monitoringService.stats60s : monitoringService.stats5min
     }
+
+    private var hasMeasures: Bool { monitoringService.isMonitoring && !monitoringService.samples.isEmpty }
+    private var isLost: Bool { monitoringService.lostSince != nil }
 
     var body: some View {
-        VStack(spacing: 0) {
-            controlBar
-            DashboardDivider()
-
-            if monitoringService.isMonitoring && !monitoringService.samples.isEmpty {
+        VStack(alignment: .leading, spacing: 0) {
+            if let date = monitoringService.lostSince { ConnectionLostBanner(lastReception: date) }
+            header
+            if hasMeasures {
                 ScrollView {
-                    VStack(spacing: DashboardTheme.componentSpacing) {
-                        // Ligne 1 : Stats live + qualité
-                        liveStatsRow
-
-                        // Ligne 2 : Graphe débit principal
-                        chartSection("Débit réseau", icon: "arrow.up.arrow.down") {
-                            ThroughputChart(samples: displayedSamples, timeWindow: timeWindow.interval)
-                        }
-
-                        // Légende débit
-                        throughputLegend
-
-                        // Ligne 3 : Latence + Jitter côte à côte
-                        HStack(spacing: DashboardTheme.componentSpacing) {
-                            chartSection("Latence", icon: "clock", subtitle: "vers \(monitoringService.pingTargetLabel) (ms)") {
-                                LatencyChart(samples: displayedSamples, timeWindow: timeWindow.interval)
-                                chartColorLegend(items: [
-                                    ("< 20 ms", DashboardTheme.success),
-                                    ("< 100 ms", DashboardTheme.warning),
-                                    ("≥ 100 ms", DashboardTheme.destructive)
-                                ])
-                            }
-                            chartSection("Gigue (jitter)", icon: "waveform.path", subtitle: "variation entre pings (ms)") {
-                                JitterChart(samples: displayedSamples, timeWindow: timeWindow.interval)
-                                chartColorLegend(items: [
-                                    ("< 5 ms", DashboardTheme.success),
-                                    ("< 20 ms", DashboardTheme.warning),
-                                    ("≥ 20 ms", DashboardTheme.destructive)
-                                ])
-                            }
-                        }
-
-                        // Ligne 4 : DNS + Packet loss + Qualité
-                        HStack(spacing: DashboardTheme.componentSpacing) {
-                            chartSection("Résolution DNS", icon: "globe", subtitle: "apple.com (ms)") {
-                                DNSChart(samples: displayedSamples, timeWindow: timeWindow.interval)
-                                chartColorLegend(items: [("Temps résolution DNS", DashboardTheme.chartBlue)])
-                            }
-
-                            // Panneau fiabilité
-                            VStack(alignment: .leading, spacing: 8) {
-                                sectionHeader("Fiabilité", icon: "checkmark.shield")
-
-                                VStack(spacing: 12) {
-                                    HStack(spacing: 20) {
-                                        QualityGauge(score: displayedStats.qualityScore)
-                                            .help("Score 0-100 calculé sur : latence (40 pts), jitter (25 pts), perte de paquets (35 pts)")
-                                        PacketLossIndicator(loss: monitoringService.currentPacketLoss)
-                                            .help("Pourcentage de pings sans réponse vers \(monitoringService.pingTargetLabel) sur les 30 derniers échantillons")
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                }
-                                .frame(height: 140)
-                                .glassCard(padding: 16)
-                            }
-                            .frame(maxWidth: 280)
-                        }
-
-                        // Ligne 5 : Statistiques détaillées
-                        detailedStatsSection
+                    VStack(alignment: .leading, spacing: 0) {
+                        measures
+                        session
+                        charts
                     }
-                    .padding(DashboardTheme.contentPadding)
                 }
-            } else if monitoringService.isMonitoring {
-                VStack(spacing: 16) {
-                    ProgressView()
-                        .scaleEffect(0.8)
-                    Text("Collecte des données en cours…")
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                PlaceholderView(
-                    title: "Monitoring réseau",
-                    icon: "chart.xyaxis.line",
-                    description: selectedInterface == nil
-                        ? "Choisissez une interface dans le sélecteur ci-dessus pour activer le monitoring."
-                        : "Lancez le monitoring pour visualiser débit, latence, jitter, DNS et perte de paquets en temps réel.",
-                    actionLabel: selectedInterface != nil ? "Démarrer" : nil,
-                    action: selectedInterface != nil ? { startMonitoring() } : nil
-                )
+                Rule()
+                if monitoringService.isMonitoring {
+                    EmptyState(message: "Première mesure en cours")
+                } else {
+                    EmptyState(
+                        message: activeInterfaces.isEmpty ? "Aucune interface active" : "Supervision arrêtée",
+                        detail: activeInterfaces.isEmpty
+                            ? "Connecter une interface réseau, puis démarrer la supervision."
+                            : "Démarrer la supervision pour mesurer le débit, la latence, la gigue, les pertes et la résolution DNS.")
+                }
             }
         }
-        .background(DashboardTheme.background)
         .onAppear {
             if selectedInterface == nil {
-                selectedInterface = activeInterfaces.first
+                selectedInterfaceName = monitoringService.monitoredInterface ?? networkService.suggestedInterface?.bsdName
             }
+        }
+        .onChange(of: monitoringService.lostSince) { date in
+            if let date { Announcement.post(ConnectionLostBanner.message(date)) }
         }
     }
 
-    // MARK: - Control bar
+    // MARK: - En-tête
 
-    private var controlBar: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 12) {
-                Text("Monitoring")
-                    .font(.title3.bold())
-                    .foregroundStyle(DashboardTheme.textPrimary)
-
-                if monitoringService.isMonitoring {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(DashboardTheme.success)
-                            .frame(width: 6, height: 6)
-                            .modifier(PulseModifier())
-                        Text(MonitoringSample.formatDuration(monitoringService.uptime))
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundStyle(DashboardTheme.textSecondary)
-                    }
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader("Supervision") {
+                if hasMeasures {
+                    if !isLost { alerts }
+                    Text("Qualité : \(stats.qualityScore) sur 100")
+                        .monospacedDigit()
+                        .foregroundStyle(isLost ? DashboardTheme.secondary : DashboardTheme.ink)
+                        .help("Score calculé sur la latence (40 points), la gigue (25 points) et la perte de paquets (35 points)")
                 }
-
-                Spacer()
-
-                Picker("Interface", selection: $selectedInterface) {
-                    Text("Sélectionner…").tag(nil as NetworkInterface?)
-                    ForEach(activeInterfaces) { iface in
-                        Label(iface.displayName, systemImage: iface.type.icon)
-                            .tag(iface as NetworkInterface?)
-                    }
-                }
-                .frame(width: 200)
-
-                TimeWindowPicker(selection: $timeWindow)
-                    .help("Fenêtre temporelle affichée sur les graphiques")
-
+            }
+            HStack(alignment: .fieldLine, spacing: 14) {
+                SelectMenu(
+                    label: "Interface",
+                    options: (selectedInterface == nil ? [nil] : []) + activeInterfaces.map { Optional($0.bsdName) },
+                    selection: $selectedInterfaceName,
+                    title: interfaceTitle)
+                .disabled(monitoringService.isMonitoring || activeInterfaces.isEmpty)
+                // État durable, pas une action en cours : le bouton propose l'état inverse.
                 if monitoringService.isMonitoring {
-                    Button("Arrêter") { monitoringService.stop() }
-                        .buttonStyle(DashboardDestructiveButtonStyle())
-                        .help("Arrêter la collecte de métriques")
+                    Button("Arrêter la supervision", action: monitoringService.stop).buttonStyle(.framed)
                 } else {
-                    Button {
-                        startMonitoring()
-                    } label: {
-                        Label("Démarrer", systemImage: "play.fill")
-                    }
-                    .buttonStyle(DashboardPrimaryButtonStyle())
-                    .disabled(selectedInterface == nil)
-                    .help(selectedInterface == nil ? "Sélectionnez d'abord une interface" : "Démarrer le monitoring en temps réel")
+                    Button("Démarrer la supervision", action: start)
+                        .buttonStyle(.prominent)
+                        .disabled(selectedInterface == nil)
+                }
+                Spacer()
+                if hasMeasures {
+                    TabLinks(label: "Période affichée", options: Period.allCases, selection: $period, title: \.title)
                 }
             }
-
-            if !monitoringService.isMonitoring {
-                HStack(spacing: 8) {
-                    Image(systemName: "info.circle")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.accent)
-                    Text("Mesure le débit, la latence, le jitter, la résolution DNS et les pertes de paquets en temps réel.")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                    Spacer()
-                }
-            }
-        }
-        .padding(.horizontal, DashboardTheme.contentPadding)
-        .padding(.vertical, 12)
-    }
-
-    // MARK: - Live stats row
-
-    private var liveStatsRow: some View {
-        HStack(spacing: DashboardTheme.componentSpacing) {
-            liveStatCard(
-                "Débit entrant",
-                value: MonitoringSample.formatThroughput(monitoringService.currentThroughputIn),
-                icon: "arrow.down",
-                color: DashboardTheme.accent,
-                help: "Débit de réception actuel sur l'interface sélectionnée (bytes/s)"
-            )
-            liveStatCard(
-                "Débit sortant",
-                value: MonitoringSample.formatThroughput(monitoringService.currentThroughputOut),
-                icon: "arrow.up",
-                color: DashboardTheme.brandPeach,
-                help: "Débit d'émission actuel sur l'interface sélectionnée (bytes/s)"
-            )
-            liveStatCard(
-                "Latence",
-                value: MonitoringSample.formatLatency(monitoringService.currentLatency),
-                icon: "clock",
-                color: latencyColor,
-                help: "Aller-retour ping vers \(monitoringService.pingTargetLabel) · vert < 20 ms · orange < 100 ms · rouge ≥ 100 ms"
-            )
-            liveStatCard(
-                "Jitter",
-                value: MonitoringSample.formatLatency(monitoringService.currentJitter),
-                icon: "waveform.path",
-                color: jitterColor,
-                help: "Variation de latence entre deux pings consécutifs · vert < 5 ms · orange < 20 ms · rouge ≥ 20 ms"
-            )
-            liveStatCard(
-                "DNS",
-                value: MonitoringSample.formatLatency(displayedSamples.last?.dnsResolutionTime),
-                icon: "globe",
-                color: DashboardTheme.chartBlue,
-                help: "Temps de résolution DNS pour apple.com (mesure la réactivité du résolveur DNS)"
-            )
-            liveStatCard(
-                "Perte",
-                value: String(format: "%.1f%%", monitoringService.currentPacketLoss * 100),
-                icon: "exclamationmark.triangle",
-                color: lossColor,
-                help: "Pourcentage de pings sans réponse sur les 30 derniers échantillons · vert < 1% · orange < 5% · rouge ≥ 5%"
-            )
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.bottom, 12)
         }
     }
 
-    private func liveStatCard(_ title: String, value: String, icon: String, color: Color, help: String = "") -> some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundStyle(color)
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
+    private func interfaceTitle(_ name: String?) -> String {
+        guard let name else { return "Sélectionner une interface" }
+        return activeInterfaces.first { $0.bsdName == name }?.displayName ?? name
+    }
+
+    /// État le plus grave du tableau, avec les mesures concernées.
+    private var alerts: some View {
+        let levels = [
+            ("latence", MeasureLevel.latency(stats.avgLatency)),
+            ("gigue", MeasureLevel.jitter(stats.avgJitter)),
+            ("perte de paquets", MeasureLevel.packetLoss(stats.packetLoss))
+        ]
+        let worst = levels.map(\.1).min() ?? .empty
+        guard worst.isEmphasized else { return StatusLabel(.normal, "Aucune alerte") }
+        let names = levels.filter { $0.1 == worst }.map(\.0).joined(separator: ", ")
+        return StatusLabel(worst, "\(MeasureLevel.name(worst)) : \(names)")
+    }
+
+    private func start() {
+        guard let interface = selectedInterface else { return }
+        monitoringService.start(interface: interface.bsdName, gateway: interface.gateway)
+    }
+
+    // MARK: - Mesures
+
+    private static let nameColumn = Column()
+    private static let stateColumn = Column(width: 124)
+    private static let valueColumn = Column(width: 92, alignment: .trailing)
+
+    /// L'ordre des lignes est fixe : une mesure se retrouve toujours au même endroit.
+    private var measures: some View {
+        let dns = samples.compactMap(\.dnsResolutionTime)
+        let jitters = samples.compactMap(\.jitter)
+        let received = samples.filter(\.isReceived)
+        let last = samples.last.flatMap { $0.isReceived ? $0 : nil }
+        return VStack(spacing: 0) {
+            TableHeader {
+                Text("Mesure").column(Self.nameColumn)
+                Text("État moyen").column(Self.stateColumn)
+                Text("Dernière").column(Self.valueColumn)
+                Text("Moyenne").column(Self.valueColumn)
+                Text("Minimum").column(Self.valueColumn)
+                Text("Maximum").column(Self.valueColumn)
             }
-            Text(value)
-                .font(.system(.title3, design: .rounded).bold())
-                .foregroundStyle(DashboardTheme.textPrimary)
-                .contentTransition(.numericText())
-                .animation(DashboardTheme.prefersReducedMotion ? nil : .easeInOut(duration: 0.3), value: value)
+            measure(
+                "Débit entrant", now: throughput(last?.throughputIn),
+                average: throughput(received.isEmpty ? nil : stats.avgThroughputIn),
+                minimum: throughput(received.map(\.throughputIn).min()),
+                maximum: throughput(received.map(\.throughputIn).max()))
+            measure(
+                "Débit sortant", now: throughput(last?.throughputOut),
+                average: throughput(received.isEmpty ? nil : stats.avgThroughputOut),
+                minimum: throughput(received.map(\.throughputOut).min()),
+                maximum: throughput(received.map(\.throughputOut).max()))
+            measure(
+                "Latence", level: MeasureLevel.latency(stats.avgLatency),
+                now: latency(monitoringService.currentLatency), average: latency(stats.avgLatency),
+                minimum: latency(stats.minLatency), maximum: latency(stats.maxLatency),
+                help: "Durée aller-retour d’un ping. Alerte à partir de 20 ms, critique à partir de 100 ms.")
+            measure(
+                "Gigue", level: MeasureLevel.jitter(stats.avgJitter),
+                now: latency(monitoringService.currentJitter), average: latency(stats.avgJitter),
+                minimum: latency(jitters.min()), maximum: latency(jitters.max()),
+                help: "Variation de la latence entre deux pings. Alerte à partir de 5 ms, critique à partir de 20 ms.")
+            measure(
+                "Perte de paquets", level: MeasureLevel.packetLoss(stats.packetLoss),
+                average: Measure.text(stats.packetLoss * 100, digits: 1, unit: "%"),
+                help: "Part des pings sans réponse sur la période. Alerte à partir de 1 %, critique à partir de 5 %.")
+            measure(
+                "Résolution DNS", now: latency(samples.last?.dnsResolutionTime),
+                average: latency(dns.isEmpty ? nil : dns.reduce(0, +) / Double(dns.count)),
+                minimum: latency(dns.min()), maximum: latency(dns.max()),
+                help: "Durée de résolution du nom apple.com")
         }
-        .frame(maxWidth: .infinity)
-        .glassCard(padding: 12)
+    }
+
+    /// Connexion perdue : les états restent figés, en texte secondaire. Le bandeau porte l'alerte.
+    private func measure(
+        _ name: String, level: StatusLevel? = nil, now: String = Measure.absent, average: String,
+        minimum: String = Measure.absent, maximum: String = Measure.absent, help: String = ""
+    ) -> some View {
+        let isCritical = level == .critical && !isLost
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(name).column(Self.nameColumn)
+            Group {
+                if let level {
+                    StatusLabel(isLost ? .stale : level, MeasureLevel.name(level))
+                } else {
+                    Text(Measure.absent)
+                }
+            }
+            .column(Self.stateColumn)
+            ForEach(Array([now, average, minimum, maximum].enumerated()), id: \.offset) { _, value in
+                Text(value).monospacedDigit().column(Self.valueColumn)
+            }
+        }
+        .foregroundStyle(isLost ? DashboardTheme.secondary : (isCritical ? Support.critical : .page).ink)
+        .modifier(RowStyle(isCritical: isCritical))
         .help(help)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityValue(
+            [level.map(MeasureLevel.name), now == Measure.absent ? nil : "dernière mesure \(now)", "moyenne \(average)"]
+                .compactMap { $0 }.joined(separator: ", "))
     }
 
-    // MARK: - Throughput legend
+    private func throughput(_ value: Double?) -> String {
+        value.map(MonitoringSample.formatThroughput) ?? Measure.absent
+    }
 
-    private var throughputLegend: some View {
-        HStack(spacing: 16) {
-            HStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    Circle().fill(DashboardTheme.accent).frame(width: 6, height: 6)
-                    Text("IN")
-                        .font(.caption2.bold())
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-                MonoText(text: MonitoringSample.formatThroughput(displayedStats.peakThroughputIn), color: DashboardTheme.textSecondary, size: 10)
-                Text("pic")
-                    .font(.system(size: 9))
-                    .foregroundStyle(DashboardTheme.textTertiary)
-            }
-            HStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    Circle().fill(DashboardTheme.brandPeach).frame(width: 6, height: 6)
-                    Text("OUT")
-                        .font(.caption2.bold())
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-                MonoText(text: MonitoringSample.formatThroughput(displayedStats.peakThroughputOut), color: DashboardTheme.textSecondary, size: 10)
-                Text("pic")
-                    .font(.system(size: 9))
-                    .foregroundStyle(DashboardTheme.textTertiary)
-            }
+    private func latency(_ value: Double?) -> String { MonitoringSample.formatLatency(value) }
+
+    // MARK: - Session
+
+    private var session: some View {
+        HStack(spacing: DashboardTheme.linkSpacing) {
+            Text("Cible du ping : \(monitoringService.pingTargetLabel)")
+            Text("Reçu : \(MonitoringSample.formatDataVolume(stats.totalBytesIn))")
+            Text("Envoyé : \(MonitoringSample.formatDataVolume(stats.totalBytesOut))")
             Spacer()
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.down.circle")
-                    .font(.system(size: 9))
-                    .foregroundStyle(DashboardTheme.accent)
-                MonoText(text: MonitoringSample.formatDataVolume(displayedStats.totalBytesIn), color: DashboardTheme.textSecondary, size: 10)
-            }
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.up.circle")
-                    .font(.system(size: 9))
-                    .foregroundStyle(DashboardTheme.brandPeach)
-                MonoText(text: MonitoringSample.formatDataVolume(displayedStats.totalBytesOut), color: DashboardTheme.textSecondary, size: 10)
-            }
+            Text("Durée : \(Measure.duration(monitoringService.uptime))")
         }
-        .padding(.horizontal, 4)
+        .caption()
+        .monospacedDigit()
+        .lineLimit(1)
+        .padding(.horizontal, DashboardTheme.margin)
+        .padding(.vertical, 8)
     }
 
-    // MARK: - Detailed stats
+    // MARK: - Courbes
 
-    private var detailedStatsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            sectionHeader("Statistiques détaillées", icon: "tablecells")
-
-            HStack(spacing: DashboardTheme.componentSpacing) {
-                // Latence détaillée
-                statsCard("Latence") {
-                    statsRow("Moyenne", MonitoringSample.formatLatency(displayedStats.avgLatency))
-                    statsRow("Minimum", MonitoringSample.formatLatency(displayedStats.minLatency))
-                    statsRow("Maximum", MonitoringSample.formatLatency(displayedStats.maxLatency))
-                    statsRow("Jitter moyen", MonitoringSample.formatLatency(displayedStats.avgJitter))
-                }
-
-                // Débit détaillé
-                statsCard("Débit") {
-                    statsRow("Moy. entrant", MonitoringSample.formatThroughput(displayedStats.avgThroughputIn))
-                    statsRow("Moy. sortant", MonitoringSample.formatThroughput(displayedStats.avgThroughputOut))
-                    statsRow("Pic entrant", MonitoringSample.formatThroughput(displayedStats.peakThroughputIn))
-                    statsRow("Pic sortant", MonitoringSample.formatThroughput(displayedStats.peakThroughputOut))
-                }
-
-                // Session
-                statsCard("Session") {
-                    statsRow("Durée", MonitoringSample.formatDuration(displayedStats.duration))
-                    statsRow("Échantillons", "\(displayedStats.sampleCount)")
-                    statsRow("Total reçu", MonitoringSample.formatDataVolume(displayedStats.totalBytesIn))
-                    statsRow("Total envoyé", MonitoringSample.formatDataVolume(displayedStats.totalBytesOut))
-                }
-
-                // Fiabilité
-                statsCard("Fiabilité") {
-                    statsRow("Perte paquets", String(format: "%.1f%%", displayedStats.packetLoss * 100))
-                    statsRow("Qualité", "\(displayedStats.qualityScore)/100")
-                    statsRow("Verdict", displayedStats.qualityLabel)
-                    statsRow("Cible ping", monitoringService.pingTargetLabel)
-                }
-            }
+    private var charts: some View {
+        VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) {
+            TimeChart(
+                title: "Débit", samples: samples, window: period.interval,
+                series: [
+                    .init(name: "Entrant", isMain: true, value: { $0.isReceived ? $0.throughputIn : nil }),
+                    .init(name: "Sortant", value: { $0.isReceived ? $0.throughputOut : nil })
+                ],
+                format: { throughput($0) })
+            TimeChart(
+                title: "Latence et gigue", samples: samples, window: period.interval,
+                series: [
+                    .init(name: "Latence", isMain: true, value: { $0.latency }),
+                    .init(name: "Gigue", value: { $0.jitter })
+                ],
+                thresholds: [
+                    .init(name: "Seuil d’alerte", value: MeasureLevel.latencyAlert),
+                    .init(name: "Seuil critique", value: MeasureLevel.latencyCritical)
+                ],
+                format: { latency($0) })
+            TimeChart(
+                title: "Résolution DNS", samples: samples, window: period.interval,
+                series: [.init(name: "Résolution", isMain: true, value: { $0.dnsResolutionTime })],
+                height: 100, format: { latency($0) })
         }
-    }
-
-    // MARK: - Helper views
-
-    private func chartSection<Content: View>(_ title: String, icon: String, subtitle: String? = nil, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                sectionHeader(title, icon: icon)
-                if let subtitle {
-                    Text("— \(subtitle)")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-            }
-            content()
-                .glassCard(padding: 16)
-        }
-    }
-
-    /// Légende de couleur compacte sous un graphique.
-    private func chartColorLegend(items: [(String, Color)]) -> some View {
-        HStack(spacing: 12) {
-            ForEach(items.indices, id: \.self) { i in
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(items[i].1)
-                        .frame(width: 5, height: 5)
-                    Text(items[i].0)
-                        .font(.system(size: 9))
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-            }
-            Spacer()
-        }
-        .padding(.top, 4)
-    }
-
-    private func sectionHeader(_ title: String, icon: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(DashboardTheme.accent)
-            Text(title.uppercased())
-                .font(.caption.bold())
-                .tracking(1)
-                .foregroundStyle(DashboardTheme.textTertiary)
-        }
-    }
-
-    private func statsCard(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.caption.bold())
-                .foregroundStyle(DashboardTheme.textSecondary)
-            VStack(alignment: .leading, spacing: 6) {
-                rows()
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(padding: 14)
-    }
-
-    private func statsRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(DashboardTheme.textTertiary)
-            Spacer()
-            MonoText(text: value, color: DashboardTheme.textPrimary, size: 11)
-        }
-    }
-
-    // MARK: - Actions
-
-    private func startMonitoring() {
-        guard let iface = selectedInterface else { return }
-        monitoringService.start(interface: iface.bsdName, gateway: iface.gateway)
-    }
-
-    // MARK: - Colors
-
-    private var latencyColor: Color {
-        guard let ms = monitoringService.currentLatency else { return DashboardTheme.textTertiary }
-        if ms < 20 { return DashboardTheme.success }
-        if ms < 100 { return DashboardTheme.warning }
-        return DashboardTheme.destructive
-    }
-
-    private var jitterColor: Color {
-        guard let ms = monitoringService.currentJitter else { return DashboardTheme.textTertiary }
-        if ms < 5 { return DashboardTheme.success }
-        if ms < 20 { return DashboardTheme.warning }
-        return DashboardTheme.destructive
-    }
-
-    private var lossColor: Color {
-        let loss = monitoringService.currentPacketLoss
-        if loss < 0.01 { return DashboardTheme.success }
-        if loss < 0.05 { return DashboardTheme.warning }
-        return DashboardTheme.destructive
+        .padding(DashboardTheme.margin)
     }
 }
 
-// MARK: - Pulse animation modifier
+// MARK: - Connexion perdue
 
-private struct PulseModifier: ViewModifier {
-    @State private var isPulsing = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// Bandeau en tête de l'écran : un seul message remplace les alertes de chaque mesure.
+struct ConnectionLostBanner: View {
+    let lastReception: Date
 
-    func body(content: Content) -> some View {
-        content
-            .opacity(isPulsing && !reduceMotion ? 0.4 : 1.0)
-            .animation(
-                reduceMotion ? nil : .easeInOut(duration: 1.5).repeatForever(autoreverses: true),
-                value: isPulsing
-            )
-            .onAppear { isPulsing = true }
+    var body: some View {
+        NoticeBar(level: .lost, title: Self.message(lastReception)) {}
+    }
+
+    static func message(_ date: Date) -> String {
+        "Connexion perdue. Dernière réception à \(Measure.time(date))."
     }
 }

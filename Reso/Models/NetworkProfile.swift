@@ -39,7 +39,6 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
 
     // Métadonnées
     var isFavorite: Bool = false
-    var isDefault: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
@@ -61,12 +60,12 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     var summary: String {
         switch ipMode {
         case .dhcp:     return "DHCP"
-        case .staticIP: return ipAddress.isEmpty ? "Statique" : ipAddress
+        case .staticIP: return ipAddress.isEmpty ? "Manuel" : ipAddress
         }
     }
 
     var dnsDisplay: String {
-        dnsServers.isEmpty ? "—" : dnsServers.joined(separator: ", ")
+        dnsServers.isEmpty ? Measure.absent : dnsServers.joined(separator: ", ")
     }
 
     var profileColor: ProfileColor {
@@ -80,17 +79,7 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
 
     var isValid: Bool {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
-        guard !interfaceName.isEmpty else { return false }
-        if ipMode == .staticIP {
-            guard IPValidator.isValidIPv4(ipAddress),
-                  IPValidator.isValidIPv4(subnetMask),
-                  gateway.isEmpty || IPValidator.isValidIPv4(gateway) else { return false }
-        }
-        if ipv6Mode == .manual {
-            guard IPValidator.isValidIPv6(ipv6Address) else { return false }
-            guard let pl = Int(ipv6PrefixLength), pl >= 1, pl <= 128 else { return false }
-        }
-        return true
+        return !interfaceName.isEmpty && ProfileValidator.problems(in: self).isEmpty
     }
 
     var proxyDisplay: String {
@@ -115,7 +104,7 @@ extension NetworkProfile {
         case ipv6Mode, ipv6Address, ipv6PrefixLength
         case proxy
         case autoSwitchSSIDs, isAutoSwitchEnabled, autoSwitchPriority
-        case isFavorite, isDefault, createdAt, updatedAt
+        case isFavorite, createdAt, updatedAt
     }
 
     init(from decoder: Decoder) throws {
@@ -142,7 +131,6 @@ extension NetworkProfile {
         isAutoSwitchEnabled = try c.decodeIfPresent(Bool.self, forKey: .isAutoSwitchEnabled) ?? false
         autoSwitchPriority = try c.decodeIfPresent(Int.self, forKey: .autoSwitchPriority) ?? 50
         isFavorite = try c.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
-        isDefault = try c.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
     }
@@ -158,7 +146,9 @@ extension NetworkProfile {
             interfaceName: interface.bsdName,
             interfaceDisplayName: interface.displayName
         )
-        if let ip = interface.ipv4Address, !ip.isEmpty {
+        // Interface en DHCP : figer son bail créerait un conflit d'adresse plus tard.
+        let isDHCP = interface.ipv4Method == .dhcp
+        if !isDHCP, let ip = interface.ipv4Address, !ip.isEmpty {
             profile.ipMode = .staticIP
             profile.ipAddress = ip
             profile.subnetMask = interface.subnetMask ?? "255.255.255.0"
@@ -166,7 +156,7 @@ extension NetworkProfile {
         } else {
             profile.ipMode = .dhcp
         }
-        profile.dnsServers = interface.dns
+        profile.dnsServers = isDHCP ? interface.configuredDNS : interface.dns
         return profile
     }
 }
@@ -177,15 +167,14 @@ struct DNSPreset: Identifiable {
     let id = UUID()
     let name: String
     let servers: [String]
-    let icon: String
 
     static let all: [DNSPreset] = [
-        .init(name: "Cloudflare",  servers: ["1.1.1.1", "1.0.0.1"],            icon: "bolt.shield"),
-        .init(name: "Google",      servers: ["8.8.8.8", "8.8.4.4"],             icon: "g.circle"),
-        .init(name: "Quad9",       servers: ["9.9.9.9", "149.112.112.112"],     icon: "9.circle"),
-        .init(name: "OpenDNS",     servers: ["208.67.222.222", "208.67.220.220"], icon: "shield"),
-        .init(name: "AdGuard",     servers: ["94.140.14.14", "94.140.15.15"],   icon: "hand.raised"),
-        .init(name: "FDN",         servers: ["80.67.169.40", "80.67.169.12"],   icon: "flag"),
+        .init(name: "Cloudflare", servers: ["1.1.1.1", "1.0.0.1"]),
+        .init(name: "Google", servers: ["8.8.8.8", "8.8.4.4"]),
+        .init(name: "Quad9", servers: ["9.9.9.9", "149.112.112.112"]),
+        .init(name: "OpenDNS", servers: ["208.67.222.222", "208.67.220.220"]),
+        .init(name: "AdGuard", servers: ["94.140.14.14", "94.140.15.15"]),
+        .init(name: "FDN", servers: ["80.67.169.40", "80.67.169.12"]),
     ]
 }
 
@@ -224,5 +213,7 @@ struct ProxyConfig: Codable, Hashable {
     var hasHTTPS: Bool { !effectiveHTTPSHost.trimmingCharacters(in: .whitespaces).isEmpty }
     var hasSOCKS: Bool { !socksHost.trimmingCharacters(in: .whitespaces).isEmpty }
     var hasPAC: Bool { !pacURL.trimmingCharacters(in: .whitespaces).isEmpty }
-    var hasBypass: Bool { !bypassDomains.trimmingCharacters(in: .whitespaces).isEmpty }
+    var hasBypass: Bool { !bypassList.isEmpty }
+
+    var bypassList: [String] { bypassDomains.commaSeparated }
 }

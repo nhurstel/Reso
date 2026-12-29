@@ -16,21 +16,25 @@ enum ProfileColor: String, CaseIterable, Codable, Identifiable {
     case brown   = "brown"
     case gray    = "gray"
 
+    /// Couleurs proposées. Rouge, orange, jaune et vert sont réservés aux états.
+    static let available: [ProfileColor] = [.blue, .indigo, .purple, .pink, .teal, .brown, .gray]
+
     var id: String { rawValue }
 
+    var isAvailable: Bool { Self.available.contains(self) }
+
+    /// Une couleur réservée aux états, enregistrée par une version antérieure, est affichée à l'encre.
     var color: Color {
         switch self {
-        case .blue:   return .blue
-        case .red:    return .red
-        case .orange: return .orange
-        case .yellow: return .yellow
-        case .green:  return .green
-        case .purple: return .purple
-        case .pink:   return .pink
-        case .teal:   return .teal
-        case .indigo: return .indigo
-        case .brown:  return .brown
-        case .gray:   return .gray
+        case .blue:   return DashboardTheme.readable(.blue)
+        case .purple: return DashboardTheme.readable(.purple)
+        // Magenta : assombri ou éclairci, le rose du système se confond avec l'état critique.
+        case .pink:   return DashboardTheme.readable(Color(red: 0.85, green: 0.1, blue: 0.75))
+        case .teal:   return DashboardTheme.readable(Color(red: 0, green: 0.55, blue: 0.7))
+        case .indigo: return DashboardTheme.readable(.indigo)
+        case .brown:  return DashboardTheme.readable(.brown)
+        case .gray:   return DashboardTheme.readable(.gray)
+        case .red, .orange, .yellow, .green: return DashboardTheme.ink
         }
     }
 

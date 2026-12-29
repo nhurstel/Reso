@@ -41,29 +41,26 @@ enum PortScannerService {
 
     static func scan(
         host: String,
+        ports: [(UInt16, String)] = knownPorts,
+        concurrency: Int = 20,
         timeout: TimeInterval = 1.5,
         onProgress: @escaping @Sendable (Int, Int) -> Void
     ) async -> [PortResult] {
-        let total = knownPorts.count
-        let concurrency = 20
-
-        return await withTaskGroup(of: PortResult.self) { group in
-            var launched = 0
-            for (port, name) in knownPorts {
-                if launched >= concurrency { _ = await group.next() }
-                launched += 1
+        await withTaskGroup(of: PortResult.self) { group in
+            var results: [PortResult] = []
+            func collect(_ result: PortResult) {
+                results.append(result)
+                onProgress(results.count, ports.count)
+            }
+            for (index, (port, name)) in ports.enumerated() {
+                if Task.isCancelled { break }
+                if index >= concurrency, let result = await group.next() { collect(result) }
                 group.addTask {
                     let open = await isPortOpen(host: host, port: port, timeout: timeout)
                     return PortResult(port: port, isOpen: open, serviceName: name)
                 }
             }
-            var results: [PortResult] = []
-            var done = 0
-            for await result in group {
-                results.append(result)
-                done += 1
-                onProgress(done, total)
-            }
+            for await result in group { collect(result) }
             return results.sorted { $0.port < $1.port }
         }
     }

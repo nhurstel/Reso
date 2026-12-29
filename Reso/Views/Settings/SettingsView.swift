@@ -2,28 +2,96 @@ import SwiftUI
 @preconcurrency import ServiceManagement
 
 // MARK: - SettingsView
-// Fenêtre de préférences (⌘,) avec 3 onglets : Général, AutoSwitch, Privilèges.
+// Fenêtre de réglages (⌘,) : Général, Application automatique, Accès administrateur.
 
 struct SettingsView: View {
-    var body: some View {
-        TabView {
-            GeneralSettingsTab()
-                .tabItem {
-                    Label("Général", systemImage: "gear")
-                }
+    enum Tab: CaseIterable {
+        case general, autoSwitch, privileges
 
-            AutoSwitchSettingsTab()
-                .tabItem {
-                    Label("AutoSwitch", systemImage: "arrow.triangle.2.circlepath")
-                }
-
-            PrivilegesSettingsTab()
-                .tabItem {
-                    Label("Privilèges", systemImage: "lock.shield")
-                }
+        var title: String {
+            switch self {
+            case .general:    return "Général"
+            case .autoSwitch: return "Application automatique"
+            case .privileges: return "Accès administrateur"
+            }
         }
-        .frame(width: 520, height: 500)
-        .background(DashboardTheme.background)
+    }
+
+    @State private var tab = Tab.general
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            TabLinks(label: "Réglages", options: Tab.allCases, selection: $tab, title: \.title)
+                .padding(.horizontal, DashboardTheme.margin)
+                .padding(.vertical, 12)
+            Rule()
+            switch tab {
+            case .general:    GeneralSettingsTab()
+            case .autoSwitch: AutoSwitchSettingsTab()
+            case .privileges: PrivilegesSettingsTab()
+            }
+        }
+        .frame(width: 540, height: 680)
+        .appSurface()
+    }
+}
+
+// MARK: - Mise en page
+
+private struct SettingsPage<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) { content }
+                .padding(DashboardTheme.margin)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .appSurface()
+    }
+}
+
+/// Nom du réglage, puis conséquence et valeur par défaut.
+private struct SettingToggle: View {
+    let title: String
+    let detail: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                Caption(detail)
+            }
+        }
+        .toggleStyle(.square)
+    }
+}
+
+private struct SettingStepper: View {
+    let title: String
+    let detail: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    var step = 1
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Stepper(title, value: $value, in: range, step: step)
+            Caption(detail)
+        }
+    }
+}
+
+private struct Caption: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .caption()
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -34,16 +102,12 @@ struct GeneralSettingsTab: View {
     @EnvironmentObject var debugConsole: DebugConsoleService
     @AppStorage(AppSettings.debugConsoleEnabledKey) private var debugConsoleEnabled = false
     @AppStorage(AppSettings.menuBarEnabledKey) private var menuBarEnabled: Bool = true
-
-    @State private var launchAtLogin: Bool = {
-        if #available(macOS 13.0, *) {
-            return SMAppService.mainApp.status == .enabled
-        }
-        return false
-    }()
-
     @AppStorage(AppSettings.appearanceModeKey) private var appearanceRaw: String = AppearanceMode.auto.rawValue
     @AppStorage(AppSettings.historyMaxEntriesKey) private var historyMaxEntries: Int = AppSettings.defaultMaxEntries
+    @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var launchError: String?
+    @State private var reportMessage: String?
+    @State private var reportError: String?
 
     private var selectedAppearance: Binding<AppearanceMode> {
         Binding(
@@ -52,143 +116,93 @@ struct GeneralSettingsTab: View {
         )
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                SettingsCard("Démarrage") {
-                    Toggle("Lancer Reso au démarrage", isOn: $launchAtLogin)
-                        .foregroundStyle(DashboardTheme.textPrimary)
-                        .onChange(of: launchAtLogin) { newValue in
-                            toggleLaunchAtLogin(newValue)
-                        }
-                    Text("Reso démarre automatiquement à l'ouverture de session.")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-
-                SettingsCard("Barre de menus") {
-                    Toggle("Afficher Reso dans la barre de menus", isOn: $menuBarEnabled)
-                        .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Ajoute un raccourci Reso dans la barre de menus macOS pour accéder rapidement aux profils, interfaces et actions courantes.")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-
-                SettingsCard("Apparence") {
-                    HStack {
-                        Text("Thème")
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                        Spacer()
-                        Picker("", selection: selectedAppearance) {
-                            ForEach(AppearanceMode.allCases) { mode in
-                                Text(mode.label).tag(mode)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(width: 240)
-                    }
-                    Text("Choisissez entre le mode clair, sombre ou automatique (suit les préférences système).")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-
-                SettingsCard("Historique") {
-                    Stepper(
-                        "Entrées max : \(historyMaxEntries)",
-                        value: $historyMaxEntries,
-                        in: 5...200,
-                        step: 5
-                    )
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Nombre maximum d'entrées conservées dans l'historique d'application des profils.")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-
-                SettingsCard("Widget") {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "rectangle.on.rectangle")
-                            .font(.callout)
-                            .foregroundStyle(DashboardTheme.accent)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Widget Reso pour le Centre de notifications")
-                                .font(.callout.weight(.medium))
-                                .foregroundStyle(DashboardTheme.textPrimary)
-                            Text("Affiche l'interface active, l'adresse IP et les débits en temps réel. Disponible en 3 tailles (petit, moyen, grand).")
-                                .font(.caption)
-                                .foregroundStyle(DashboardTheme.textSecondary)
-                            if #unavailable(macOS 14.0) {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "exclamationmark.triangle.fill")
-                                        .font(.caption2)
-                                        .foregroundStyle(DashboardTheme.warning)
-                                    Text("Requiert macOS 14 Sonoma ou supérieur.")
-                                        .font(.caption2)
-                                        .foregroundStyle(DashboardTheme.warning)
-                                }
-                            } else {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .font(.caption2)
-                                        .foregroundStyle(DashboardTheme.success)
-                                    Text("Compatible avec votre version de macOS. Ajoutez le widget via le Centre de notifications (⊕ en bas à gauche).")
-                                        .font(.caption2)
-                                        .foregroundStyle(DashboardTheme.textTertiary)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                SettingsCard("Développeur") {
-                    Toggle("Console de debug", isOn: $debugConsoleEnabled)
-                        .foregroundStyle(DashboardTheme.textPrimary)
-                    Text("Affiche un panneau de logs en bas de la fenêtre principale pour suivre les commandes exécutées.")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-
-                    Divider()
-
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Signaler un bug")
-                                .foregroundStyle(DashboardTheme.textPrimary)
-                            Text("Exporte un rapport contenant les informations système et les derniers logs.")
-                                .font(.caption)
-                                .foregroundStyle(DashboardTheme.textTertiary)
-                        }
-                        Spacer()
-                        Button("Exporter le rapport") {
-                            BugReporter.export(logs: debugConsole.entries)
-                        }
-                        .buttonStyle(DashboardSecondaryButtonStyle())
-                        .help("Générer un fichier .log à joindre à votre rapport de bug")
-                    }
-                }
-            }
-            .padding(DashboardTheme.contentPadding)
+    private var widgetNote: String {
+        if #available(macOS 14.0, *) {
+            return "Ajout depuis le Centre de notifications, commande « Modifier les widgets »."
         }
-        .background(DashboardTheme.background)
+        return "macOS 14 ou version ultérieure requis."
     }
 
-    private func toggleLaunchAtLogin(_ enabled: Bool) {
-        if #available(macOS 13.0, *) {
-            do {
-                if enabled {
-                    try SMAppService.mainApp.register()
-                } else {
-                    try SMAppService.mainApp.unregister()
+    var body: some View {
+        SettingsPage {
+            FormSection("Démarrage") {
+                VStack(alignment: .leading, spacing: 4) {
+                    SettingToggle(
+                        title: "Lancer Reso à l’ouverture de session",
+                        detail: "Reso démarre après la connexion au compte macOS. Par défaut : désactivé.",
+                        isOn: Binding(get: { launchesAtLogin }, set: setLaunchAtLogin))
+                    if let launchError { ErrorText(launchError) }
                 }
-                ResoLogger.ui.info("Launch at login : \(enabled ? "activé" : "désactivé")")
-            } catch {
-                ResoLogger.ui.error("Launch at login échoué : \(error.localizedDescription)")
-                launchAtLogin = !enabled
+                SettingToggle(
+                    title: "Afficher Reso dans la barre des menus",
+                    detail: "Adresses IP et profils accessibles sans ouvrir la fenêtre. Par défaut : activé.",
+                    isOn: $menuBarEnabled)
             }
+
+            FormSection("Thème") {
+                RadioGroup(
+                    label: "Thème", options: AppearanceMode.allCases,
+                    selection: selectedAppearance, title: \.label)
+                Caption("Le mode automatique suit le réglage du système. Par défaut : automatique.")
+            }
+
+            FormSection("Historique") {
+                SettingStepper(
+                    title: "Nombre maximal d’entrées : \(historyMaxEntries)",
+                    detail: "De 5 à 200. Les entrées les plus anciennes sont supprimées. Par défaut : \(AppSettings.defaultMaxEntries).",
+                    value: $historyMaxEntries, range: 5...200, step: 5)
+            }
+
+            FormSection("Widget") {
+                Text("Interface active, adresse IP, débit et profils favoris, en trois tailles.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Caption(widgetNote)
+            }
+
+            FormSection("Diagnostic de l’application") {
+                SettingToggle(
+                    title: "Afficher la console",
+                    detail: "Journal des commandes exécutées, en bas de la fenêtre. Par défaut : désactivé.",
+                    isOn: $debugConsoleEnabled)
+                VStack(alignment: .leading, spacing: 6) {
+                    Button("Exporter bug report", action: exportReport).buttonStyle(.framed)
+                    if let reportError { ErrorText(reportError) }
+                    if let reportMessage { StatusLabel(.normal, reportMessage) }
+                    Caption("Fichier .log : informations système et derniers messages du journal.")
+                }
+            }
+        }
+    }
+
+    private func setLaunchAtLogin(_ isEnabled: Bool) {
+        launchError = nil
+        do {
+            if isEnabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            launchesAtLogin = isEnabled
+            ResoLogger.ui.info("Launch at login : \(isEnabled ? "activé" : "désactivé")")
+        } catch {
+            ResoLogger.ui.error("Launch at login échoué : \(error.localizedDescription)")
+            launchError = "Modification refusée par macOS. Vérifier Réglages Système, Général, Ouverture."
+        }
+    }
+
+    private func exportReport() {
+        (reportMessage, reportError) = (nil, nil)
+        do {
+            if try BugReporter.export(logs: debugConsole.entries) {
+                reportMessage = "Bug report exporté à \(Measure.time(Date()))"
+            }
+        } catch {
+            reportError = "Export impossible : \(error.localizedDescription)"
         }
     }
 }
 
-// MARK: - Onglet AutoSwitch
+// MARK: - Onglet Application automatique
 
 struct AutoSwitchSettingsTab: View {
     @EnvironmentObject var autoSwitchService: AutoSwitchService
@@ -200,344 +214,195 @@ struct AutoSwitchSettingsTab: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                // Explication
-                HStack(spacing: 10) {
-                    Image(systemName: "info.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(DashboardTheme.accent)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Changement automatique de profil")
-                            .font(.callout.bold())
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                        Text("Quand vous vous connectez à un réseau Wi-Fi, Reso peut automatiquement appliquer le profil associé à ce SSID. Configurez les SSIDs dans chaque profil.")
-                            .font(.caption)
-                            .foregroundStyle(DashboardTheme.textSecondary)
-                    }
+        SettingsPage {
+            FormSection("Réseaux Wi-Fi") {
+                SettingToggle(
+                    title: "Appliquer le profil associé au réseau Wi-Fi",
+                    detail: "Reso change de profil dès la connexion au réseau. Par défaut : activé.",
+                    isOn: $autoSwitchService.isEnabled)
+                if autoSwitchService.isEnabled {
+                    SettingToggle(
+                        title: "Afficher une notification",
+                        detail: "macOS affiche une notification à chaque changement de profil automatique. Par défaut : activé.",
+                        isOn: $autoSwitchService.notificationsEnabled)
+                    SettingStepper(
+                        title: "Délai minimal : \(cooldown) s",
+                        detail: "Temps entre deux applications pour un même réseau, de 1 à 60 s. Par défaut : \(AppSettings.defaultCooldown) s.",
+                        value: $cooldown, range: 1...60)
                 }
-                .glassCard()
-
-                SettingsCard("Configuration") {
-                    Toggle("AutoSwitch activé", isOn: $autoSwitchService.isEnabled)
-                        .foregroundStyle(DashboardTheme.textPrimary)
-
-                    if autoSwitchService.isEnabled {
-                        Toggle("Notifications", isOn: $autoSwitchService.notificationsEnabled)
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                        Text("Affiche une notification macOS lors d'un changement automatique.")
-                            .font(.caption)
-                            .foregroundStyle(DashboardTheme.textTertiary)
-
-                        Stepper(
-                            "Cooldown : \(cooldown) s",
-                            value: $cooldown,
-                            in: 1...60
-                        )
-                        .foregroundStyle(DashboardTheme.textPrimary)
-                        Text("Délai minimum entre deux applications automatiques de profil pour éviter les bascules rapides.")
-                            .font(.caption)
-                            .foregroundStyle(DashboardTheme.textTertiary)
-                    }
-                }
-
                 if let name = autoSwitchService.lastAutoSwitchedProfileName,
                    let date = autoSwitchService.lastAutoSwitchDate {
-                    SettingsCard("Dernier switch") {
-                        HStack {
-                            Image(systemName: "clock.arrow.circlepath")
-                                .foregroundStyle(DashboardTheme.accent)
-                            Text(name)
-                                .foregroundStyle(DashboardTheme.textPrimary)
-                            Spacer()
-                            Text(date, style: .relative)
-                                .font(.caption)
-                                .foregroundStyle(DashboardTheme.textSecondary)
-                        }
-                    }
+                    Text("Dernière application : \(name), \(Measure.dayAndTime(date))")
                 }
+                LocationPermissionNotice()
+            }
 
-                SettingsCard("Profils configurés (\(autoSwitchProfiles.count))") {
-                    if autoSwitchProfiles.isEmpty {
-                        VStack(spacing: 8) {
-                            Text("Aucun profil avec AutoSwitch activé.")
-                                .foregroundStyle(DashboardTheme.textTertiary)
-                                .font(.callout)
-                            Text("Pour activer l'AutoSwitch sur un profil, modifiez-le et activez « AutoSwitch » dans la section correspondante.")
-                                .font(.caption)
-                                .foregroundStyle(DashboardTheme.textTertiary)
-                                .multilineTextAlignment(.center)
-                        }
-                    } else {
-                        ForEach(autoSwitchProfiles) { profile in
-                            HStack(spacing: 10) {
-                                Image(systemName: profile.icon)
-                                    .foregroundStyle(profile.profileColor.color)
-                                    .frame(width: 20)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(profile.name)
-                                            .font(.callout.weight(.medium))
-                                            .foregroundStyle(DashboardTheme.textPrimary)
-                                        PillBadge(text: "P\(profile.autoSwitchPriority)", color: DashboardTheme.textSecondary)
-                                    }
-                                    Text(profile.autoSwitchSSIDs.joined(separator: ", "))
-                                        .font(.caption)
-                                        .foregroundStyle(DashboardTheme.textSecondary)
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    }
+            FormSection("Profils associés : \(autoSwitchProfiles.count)") {
+                if autoSwitchProfiles.isEmpty {
+                    Text("Aucun profil associé à un réseau Wi-Fi")
+                    Caption("Modifier un profil, puis remplir la section Application automatique.")
+                } else {
+                    VStack(spacing: 0) { ForEach(autoSwitchProfiles, content: row) }
+                        .padding(.top, -12)
                 }
             }
-            .padding(DashboardTheme.contentPadding)
         }
-        .background(DashboardTheme.background)
+    }
+
+    private func row(_ profile: NetworkProfile) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            ProfileIcon(icon: profile.icon, color: profile.profileColor)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(profile.name)
+                Text(profile.autoSwitchSSIDs.joined(separator: ", ")).caption()
+            }
+            .lineLimit(1)
+            Spacer(minLength: 8)
+            Text("Priorité : \(profile.autoSwitchPriority)")
+        }
+        .padding(.vertical, DashboardTheme.rowSpacing)
+        .overlay(alignment: .bottom) { Rule() }
+        .accessibilityElement(children: .combine)
     }
 }
 
-// MARK: - Onglet Privilèges
+// MARK: - Onglet Accès administrateur
 
 struct PrivilegesSettingsTab: View {
     @EnvironmentObject var privilegeVM: PrivilegeViewModel
 
-    @State private var isInstallingSudoers = false
-    @State private var isRemovingSudoers = false
+    @State private var includesProxy = false
+    @State private var isUninstalling = false
     @State private var showUninstallConfirmation = false
-    @State private var statusMessage: String?
-    @State private var isError = false
     @State private var showTechnicalDetails = false
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                // Explication utilisateur
-                HStack(spacing: 10) {
-                    Image(systemName: privilegeVM.isSudoersConfigured ? "checkmark.shield.fill" : "lock.shield.fill")
-                        .font(.title3)
-                        .foregroundStyle(privilegeVM.isSudoersConfigured ? DashboardTheme.success : DashboardTheme.warning)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(privilegeVM.isSudoersConfigured ? "Accès rapide configuré" : "Configuration recommandée")
-                            .font(.callout.bold())
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                        Text(privilegeVM.isSudoersConfigured
-                             ? "Reso peut modifier votre réseau sans demander de mot de passe à chaque fois."
-                             : "Reso a besoin de permissions administrateur pour modifier le réseau. Configurez l'accès rapide pour ne plus avoir de popup à chaque utilisation.")
-                            .font(.caption)
-                            .foregroundStyle(DashboardTheme.textSecondary)
-                    }
-                }
-                .glassCard()
+    private static let detailsID = "details"
+    private static let sharedAccessWarning =
+        "Risque : avec l’accès rapide, tout programme de la session peut modifier adresses et DNS "
+        + "sans mot de passe, donc détourner le trafic."
 
-                SettingsCard("Accès administrateur") {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 6) {
-                                StatusDot(color: privilegeVM.isSudoersConfigured ? DashboardTheme.success : DashboardTheme.warning, isActive: privilegeVM.isSudoersConfigured)
-                                Text(privilegeVM.isSudoersConfigured ? "Accès rapide actif" : "Accès standard (prompt à chaque fois)")
-                                    .font(.callout.weight(.medium))
-                                    .foregroundStyle(DashboardTheme.textPrimary)
-                            }
-                        }
-                        Spacer()
-                        if privilegeVM.isSudoersConfigured {
-                            Button("Désactiver") {
-                                showUninstallConfirmation = true
-                            }
-                            .buttonStyle(DashboardDestructiveButtonStyle())
-                            .disabled(isRemovingSudoers)
-                            .help("Désactiver l'accès rapide — un mot de passe admin sera demandé à chaque action")
-                        } else {
-                            Button("Activer l'accès rapide") {
-                                installSudoers()
-                            }
-                            .buttonStyle(DashboardPrimaryButtonStyle())
-                            .disabled(isInstallingSudoers)
-                            .help("Un seul mot de passe maintenant, puis plus jamais")
-                        }
-                    }
-                    Text("Votre mot de passe administrateur sera demandé une seule fois pour configurer l'accès. Ensuite, Reso pourra appliquer les profils réseau instantanément.")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-
-                // Détails techniques (transparent pour les utilisateurs avancés)
-                DisclosureGroup(isExpanded: $showTechnicalDetails) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        SudoersDetailRow(
-                            icon: "doc.text",
-                            title: "Fichier créé",
-                            value: "/etc/sudoers.d/reso"
-                        )
-                        SudoersDetailRow(
-                            icon: "terminal",
-                            title: "Commandes autorisées",
-                            value: "networksetup — 15 sous-commandes spécifiques (IP, DNS, proxy, DHCP)"
-                        )
-                        SudoersDetailRow(
-                            icon: "person.fill",
-                            title: "Périmètre",
-                            value: "Votre utilisateur uniquement, sans mot de passe pour ces commandes"
-                        )
-                        SudoersDetailRow(
-                            icon: "trash",
-                            title: "Supprimer manuellement",
-                            value: "sudo rm /etc/sudoers.d/reso  (ou bouton « Désactiver »)"
-                        )
-                        SudoersDetailRow(
-                            icon: "eye",
-                            title: "Vérifier",
-                            value: "cat /etc/sudoers.d/reso  dans le Terminal"
-                        )
-                    }
-                    .padding(.top, 8)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "info.circle")
-                            .font(.caption)
-                            .foregroundStyle(DashboardTheme.accent)
-                        Text("Détails techniques")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(DashboardTheme.accent)
-                    }
-                }
-                .padding(.horizontal, DashboardTheme.contentPadding)
-                .animation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.2), value: showTechnicalDetails)
-
-                if let message = statusMessage {
-                    HStack(spacing: 8) {
-                        Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                            .foregroundStyle(isError ? DashboardTheme.destructive : DashboardTheme.success)
-                        Text(message)
-                            .font(.callout)
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                    }
-                    .glassCard()
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-            }
-            .padding(DashboardTheme.contentPadding)
+    private var explanation: String {
+        switch privilegeVM.status {
+        case .notInstalled:
+            return "macOS exige un mot de passe administrateur pour modifier les réglages réseau. "
+                + "L’accès rapide, facultatif, évite cette saisie à chaque application de profil."
+        case .outdated:
+            return "La règle installée par une version antérieure est trop permissive ou ne fonctionne plus. "
+                + "Reso ne l’utilise pas. Mettre à jour ou désactiver l’accès rapide."
+        case .active(let includesProxy):
+            return includesProxy
+                ? "Adresses, DNS et proxys modifiables sans mot de passe."
+                : "Adresses et DNS modifiables sans mot de passe. Mot de passe requis pour activer un proxy."
         }
-        .background(DashboardTheme.background)
-        .animation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.3), value: statusMessage)
+    }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            page.onChange(of: showTechnicalDetails) { isExpanded in
+                guard isExpanded else { return }
+                // Le contenu se déplie sous le bas de la fenêtre : sans défilement, rien ne semble se passer.
+                // Au tour suivant, une fois sa hauteur connue.
+                Task { scroll.scrollTo(Self.detailsID, anchor: .bottom) }
+            }
+        }
+    }
+
+    private var page: some View {
+        SettingsPage {
+            FormSection("Accès rapide") {
+                status
+                Text(explanation).fixedSize(horizontal: false, vertical: true)
+                Text(Self.sharedAccessWarning).fixedSize(horizontal: false, vertical: true)
+                SettingToggle(
+                    title: "Inclure les proxys",
+                    detail: "Risque : tout programme de la session peut alors rediriger le trafic web sans mot de passe. "
+                        + "Utile seulement si le proxy change souvent. Par défaut : désactivé.",
+                    isOn: $includesProxy)
+                .disabled(privilegeVM.isWorking)
+                controls
+                if let message = privilegeVM.errorMessage { ErrorText(message) }
+            }
+
+            DisclosureGroup(isExpanded: $showTechnicalDetails) {
+                VStack(alignment: .leading, spacing: DashboardTheme.paragraphSpacing) {
+                    detail("Fichier créé", QuickAccessInstaller.filePath)
+                    detail(
+                        "Règles sudoers pour cet utilisateur",
+                        QuickAccessRules.lines(uid: getuid(), includesProxy: includesProxy)
+                            .dropFirst().joined(separator: "\n"))
+                    detail("Vérification", "sudo cat \(QuickAccessInstaller.filePath)")
+                    detail("Suppression manuelle", "sudo rm \(QuickAccessInstaller.filePath)")
+                }
+                .padding(.top, DashboardTheme.titleSpacing)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } label: {
+                Text("Détails techniques").bold()
+            }
+            .disclosureGroupStyle(.row)
+            .id(Self.detailsID)
+        }
+        .task { await privilegeVM.refresh() }
+        .onChange(of: privilegeVM.status) { syncToggle($0) }
+        .onAppear { syncToggle(privilegeVM.status) }
         .confirmationDialog(
-            "Désactiver l'accès rapide ?",
+            "Désactiver l’accès rapide ?",
             isPresented: $showUninstallConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Désactiver", role: .destructive) {
-                removeSudoers()
-            }
-            Button("Annuler", role: .cancel) {}
+            Button("Désactiver l’accès rapide", role: .destructive, action: uninstall)
+            Button("Conserver l’accès rapide", role: .cancel) {}
         } message: {
-            Text("Vous devrez saisir votre mot de passe administrateur à chaque application de profil réseau.")
+            Text("Le mot de passe administrateur sera demandé à chaque application de profil.")
         }
     }
 
-    // MARK: - Helpers
+    /// Un accès non installé n'est pas un défaut : texte sans symbole.
+    @ViewBuilder
+    private var status: some View {
+        switch privilegeVM.status {
+        case .notInstalled: Text("Accès rapide désactivé").bold()
+        case .outdated:     StatusLabel(.alert, "Accès rapide à mettre à jour")
+        case .active:       StatusLabel(.normal, "Accès rapide actif").bold()
+        }
+    }
 
-    private func installSudoers() {
-        isInstallingSudoers = true
-        statusMessage = nil
+    private var controls: some View {
+        HStack(spacing: 10) {
+            if privilegeVM.status != .active(includesProxy: includesProxy) {
+                let isBusy = privilegeVM.isWorking && !isUninstalling
+                ActionButton(
+                    privilegeVM.status == .notInstalled ? "Activer l’accès rapide" : "Mettre à jour l’accès rapide",
+                    isBusy: isBusy
+                ) {
+                    Task { await privilegeVM.install(includesProxy: includesProxy) }
+                }
+                .buttonStyle(.prominent)
+                .disabled(privilegeVM.isWorking && !isBusy)
+            }
+            if privilegeVM.status != .notInstalled {
+                ActionButton("Désactiver l’accès rapide…", isBusy: isUninstalling) { showUninstallConfirmation = true }
+                    .buttonStyle(.framed)
+                    .disabled(privilegeVM.isWorking && !isUninstalling)
+            }
+        }
+    }
+
+    private func uninstall() {
+        isUninstalling = true
         Task {
-            do {
-                try await SudoersManager.install()
-                privilegeVM.isSudoersConfigured = true
-                privilegeVM.showSudoersSetupBanner = false
-                showStatus("Accès rapide activé avec succès", error: false)
-            } catch AppError.privilegeRequired {
-                // Utilisateur a annulé
-            } catch {
-                showStatus(error.localizedDescription, error: true)
-            }
-            isInstallingSudoers = false
+            await privilegeVM.uninstall()
+            isUninstalling = false
         }
     }
 
-    private func removeSudoers() {
-        isRemovingSudoers = true
-        statusMessage = nil
-        Task {
-            do {
-                try await SudoersManager.uninstall()
-                privilegeVM.isSudoersConfigured = false
-                showStatus("Accès rapide désactivé", error: false)
-            } catch AppError.privilegeRequired {
-                // Utilisateur a annulé
-            } catch {
-                showStatus(error.localizedDescription, error: true)
-            }
-            isRemovingSudoers = false
+    private func detail(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            MonoText(value).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func showStatus(_ message: String, error: Bool) {
-        statusMessage = message
-        isError = error
-        Task {
-            try? await Task.sleep(for: .seconds(4))
-            statusMessage = nil
-        }
-    }
-}
-
-// MARK: - SettingsCard (reusable glass card for settings)
-
-struct SettingsCard<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: Content
-
-    init(_ title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(DashboardTheme.accent.opacity(0.5))
-                    .frame(width: 2, height: 10)
-                Text(title.uppercased())
-                    .font(.caption.weight(.bold))
-                    .tracking(1.2)
-                    .foregroundStyle(DashboardTheme.textTertiary)
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                content
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassCard()
-        }
-    }
-}
-
-// MARK: - SudoersDetailRow
-
-private struct SudoersDetailRow: View {
-    let icon: String
-    let title: String
-    let value: String
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(DashboardTheme.accent.opacity(0.7))
-                .frame(width: 16)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Text(value)
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(DashboardTheme.textTertiary)
-                    .textSelection(.enabled)
-            }
-        }
+    private func syncToggle(_ status: QuickAccessStatus) {
+        if case .active(let installed) = status { includesProxy = installed }
     }
 }
