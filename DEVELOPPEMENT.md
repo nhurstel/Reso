@@ -2,7 +2,7 @@
 
 Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans [README.md](README.md).
 
-Version Beta 1.2, documentation du 29 décembre 2026
+Version Beta 1.3, documentation du 29 décembre 2026
 
 ## Architecture
 

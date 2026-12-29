@@ -2,7 +2,7 @@
 
 Gestion des profils réseau sur Mac
 
-Version Beta 1.2, documentation du 29 décembre 2026
+Version Beta 1.3, documentation du 29 décembre 2026
 
 ## Présentation
 
