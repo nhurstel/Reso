@@ -2,7 +2,7 @@
 
 Gestion des profils réseau sur Mac
 
-Version Beta 1.3, documentation du 29 décembre 2026
+Version Beta 1.4, documentation du 29 décembre 2026
 
 ## Présentation
 
@@ -17,7 +17,7 @@ Reso est une application macOS qui enregistre et applique des profils réseau. U
 |---|---|
 | Interfaces | Adresses, masque, passerelle et DNS de chaque interface du Mac. Adresse modifiable |
 | Profils | Création, classement par groupe, application, import et export des profils |
-| Comparaison | Différences entre deux profils |
+| A/B | Différences entre deux profils |
 | Diagnostic | Ping, traceroute, résolution DNS, adresse IP publique et mesure du débit |
 | Réseau local | Détection des équipements, analyse des ports et Wake-on-LAN (mise en marche par le réseau) |
 | Supervision | Débit, latence, gigue (variation de la latence) et perte de paquets, une mesure par seconde |
@@ -79,7 +79,7 @@ L’interface passe en mode manuel. Les serveurs DNS actuels sont conservés. En
 
 Résultat : les profils du groupe sont réunis dans la liste et dans la barre des menus.
 
-1. Dans l’écran Profils, sélectionner « Créer un groupe… ».
+1. Dans l’écran Profils, sélectionner l’icône « Créer un groupe ».
 2. Saisir un nom, puis cocher les profils.
 3. Sélectionner « Enregistrer le groupe ».
 
@@ -104,37 +104,44 @@ Résultat : le profil est appliqué à chaque connexion au réseau Wi-Fi indiqu
 Depuis macOS 14, la lecture du nom de réseau (SSID) nécessite l’autorisation de localisation. Reso n’utilise pas la position.
 
 1. Dans l’écran Profils, sélectionner un profil, puis « Modifier le profil… ».
-2. Dans la partie Application automatique, cocher « Appliquer ce profil selon le réseau Wi-Fi ».
-3. Saisir les noms de réseau, séparés par des virgules.
+2. Dans la partie « Profil par Wi-Fi », cocher « Appliquer ce profil quand le Mac rejoint un Wi-Fi ».
+3. Saisir les noms des Wi-Fi, séparés par des virgules.
 4. Sélectionner « Enregistrer le profil ».
 
 ### Importer des profils
 
-Résultat : les profils du fichier `.resoprofile` sont ajoutés à la liste. Leur application automatique est désactivée.
+Résultat : les profils du fichier `.resoprofile` sont ajoutés à la liste. Leur changement de profil par Wi-Fi est désactivé.
 
 Un profil détermine le chemin du trafic réseau. N’importer que des adresses connues.
 
-1. Dans l’écran Profils, sélectionner « Importer des profils… », puis le fichier.
+1. Dans l’écran Profils, sélectionner l’icône « Importer », puis le fichier.
 2. Vérifier les adresses affichées.
 3. Sélectionner « Importer les profils ».
 
-### Activer l’accès rapide
+### Ne plus saisir le mot de passe administrateur
 
-Résultat : un profil est appliqué sans mot de passe.
+Résultat : Reso applique un profil ou change une adresse sans mot de passe.
 
-> Risque : avec l’accès rapide, tout programme de la session peut modifier adresses et DNS sans mot de passe, donc détourner le trafic.
+macOS demande le mot de passe administrateur à chaque changement de réglage réseau. Une autorisation permanente, facultative, évite cette saisie.
+
+| Sujet | Détail |
+|---|---|
+| Permet | Changer les adresses IP et les DNS, désactiver un proxy. Aucun autre droit administrateur |
+| À qui | À Reso, mais aussi à toutes les autres apps ouvertes avec ce compte. macOS ne permet pas de la réserver à Reso |
+| Risque | Une app malveillante pourrait, sans prévenir, changer les DNS et mener vers de faux sites |
+| Durée | Jusqu’à sa suppression. Mettre Reso à la corbeille ne la supprime pas |
 
 1. Dans le menu Reso, sélectionner « Réglages… », puis « Accès administrateur ».
-2. Sélectionner « Activer l’accès rapide ».
-3. Saisir le mot de passe administrateur.
+2. Sélectionner « Ne plus demander le mot de passe ».
+3. Saisir le mot de passe administrateur, une dernière fois.
 
-Reso crée le fichier `/etc/sudoers.d/reso`. « Désactiver l’accès rapide… », dans le même onglet, supprime ce fichier.
+« Supprimer l’autorisation… », dans le même onglet, revient à la situation de départ. L’autorisation est le fichier `/etc/sudoers.d/reso`.
 
-### Exporter un bug report
+### Envoyer un bug report
 
 Résultat : un fichier `.log` contient les informations système et les derniers messages du journal.
 
-1. Dans le menu Aide, sélectionner « Exporter bug report ».
+1. Dans le menu Aide, sélectionner « Bug report ».
 2. Vérifier le contenu du fichier. Il peut contenir des adresses IP et des noms de réseau.
 3. [Créer un signalement sur GitHub](https://github.com/nhurstel/Reso/issues/new), puis joindre le fichier.
 
@@ -149,11 +156,10 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 | Thème | Automatique | Clair, sombre ou réglage du système |
 | Nombre maximal d’entrées | 20 | Taille de l’historique, de 5 à 200. Les entrées les plus anciennes sont supprimées |
 | Afficher la console | Désactivé | Journal des commandes exécutées, en bas de la fenêtre |
-| Appliquer le profil associé au réseau Wi-Fi | Activé | Changement de profil dès la connexion au réseau |
-| Afficher une notification | Activé | Notification à chaque application automatique |
-| Délai minimal | 5 s | Temps entre deux applications pour un même réseau, de 1 à 60 s |
-| Accès rapide | Désactivé | Adresses et DNS modifiables sans mot de passe |
-| Inclure les proxys | Désactivé | Accès rapide étendu aux proxys. Tout programme de la session peut alors rediriger le trafic web |
+| Changer de profil selon le Wi-Fi | Activé | Reso applique le profil associé dès que le Mac rejoint ce Wi-Fi |
+| Afficher une notification à chaque changement | Activé | Notification macOS avec le nom du profil |
+| Ne plus demander le mot de passe | Désactivé | Adresses et DNS modifiables sans mot de passe, par toutes les apps du compte |
+| Autoriser aussi les proxys | Désactivé | Même autorisation, étendue aux proxys |
 
 ### Raccourcis clavier
 
@@ -161,11 +167,12 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 |---|---|
 | Afficher un écran | ⌘1 à ⌘7 |
 | Créer un profil | ⌘N |
+| Créer un groupe | ⇧⌘N |
 | Enregistrer sous profil | ⇧⌘S |
 | Importer des profils | ⇧⌘I |
 | Exporter les profils | ⇧⌘E |
 | Actualiser les interfaces | ⌘R |
-| Exporter bug report | ⇧⌘B |
+| Bug report | ⇧⌘B |
 
 ### États
 
@@ -183,7 +190,7 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 - Réseau local : adresses IPv4 uniquement, sous-réseau /22 au maximum, soit 1 022 adresses.
 - Analyse des ports : 19 ports TCP courants.
 - Supervision : cinq dernières minutes, sans enregistrement.
-- Application automatique et widget : fonctionnement uniquement lorsque Reso est ouvert.
+- Profil par Wi-Fi et widget : fonctionnement uniquement lorsque Reso est ouvert.
 - Profils DHCP d’une même interface : le profil actif est déduit de l’historique. Sans entrée dans l’historique, il n’est pas identifiable.
 - Langue : interface en français. Traduction anglaise incomplète.
 
@@ -192,8 +199,8 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 | Symptôme | Cause | Solution |
 |---|---|---|
 | macOS refuse d’ouvrir Reso | Application sans Developer ID | Suivre la procédure d’installation |
-| macOS demande le mot de passe à chaque application | Accès rapide désactivé | Saisir le mot de passe, ou activer l’accès rapide |
-| Aucun profil n’est appliqué automatiquement | Autorisation de localisation absente | Réglages Système, Confidentialité et sécurité, Service de localisation |
+| macOS demande le mot de passe à chaque changement | Fonctionnement normal de macOS | Saisir le mot de passe, ou accorder l’autorisation permanente |
+| Le profil ne change pas avec le Wi-Fi | Autorisation de localisation absente | Réglages Système, Confidentialité et sécurité, Service de localisation |
 | Un équipement n’est pas détecté | Équipement hors du sous-réseau, ou sans réponse au ping et à ARP | Vérifier l’adresse et le masque, puis relancer l’analyse |
 | Le widget affiche « Périmé » | Reso est fermé depuis plus de 45 min | Ouvrir Reso |
 

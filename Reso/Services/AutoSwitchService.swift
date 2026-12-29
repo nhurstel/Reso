@@ -90,7 +90,8 @@ final class AutoSwitchService: ObservableObject {
     private var ssidCooldowns: [String: Date] = [:]
     private var applyTask: Task<Void, Never>?
 
-    /// Durée du cooldown en secondes, configurable via Préférences.
+    /// Évite d'appliquer deux fois un profil quand le Wi-Fi coupe puis revient.
+    /// Sans réglage affiché : la clé ne sert plus qu'aux tests et aux anciens choix.
     private var cooldownSeconds: Int {
         let val = defaults.integer(forKey: AppSettings.autoSwitchCooldownKey)
         return val > 0 ? val : AppSettings.defaultCooldown
@@ -260,7 +261,7 @@ final class AutoSwitchService: ObservableObject {
                 // Remplacé par un changement plus récent avant d'avoir commencé : rien n'a été modifié.
                 ResoLogger.autoswitch.debug("« \(profile.name) » remplacé avant application")
             } catch {
-                historyStore?.record(profile: profile, success: false, errorMessage: "Application automatique : \(error.localizedDescription)")
+                historyStore?.record(profile: profile, success: false, errorMessage: "Profil par Wi-Fi : \(error.localizedDescription)")
                 recordEvent(profileName: profile.name, ssid: ssid, success: false, error: error.localizedDescription)
 
                 if notificationsEnabled {

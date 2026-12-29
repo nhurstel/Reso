@@ -15,7 +15,7 @@ enum AppError: LocalizedError {
         case .privilegeRequired:
             return "Droits administrateur requis. Recommencer, puis saisir le mot de passe d’un administrateur."
         case .encryptionError(let msg):      return "Chiffrement impossible : \(msg)"
-        case .sudoersError(let msg):         return "Configuration de l’accès rapide impossible : \(msg)"
+        case .sudoersError(let msg):         return "Autorisation non modifiée : \(msg)"
         case .scannerError(let msg):         return "\(msg)"
         }
     }

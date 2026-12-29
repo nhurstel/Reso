@@ -2,7 +2,7 @@ import SwiftUI
 @preconcurrency import ServiceManagement
 
 // MARK: - SettingsView
-// Fenêtre de réglages (⌘,) : Général, Application automatique, Accès administrateur.
+// Fenêtre de réglages (⌘,) : Général, Profil par Wi-Fi, Accès administrateur.
 
 struct SettingsView: View {
     enum Tab: CaseIterable {
@@ -11,7 +11,7 @@ struct SettingsView: View {
         var title: String {
             switch self {
             case .general:    return "Général"
-            case .autoSwitch: return "Application automatique"
+            case .autoSwitch: return "Profil par Wi-Fi"
             case .privileges: return "Accès administrateur"
             }
         }
@@ -51,35 +51,20 @@ private struct SettingsPage<Content: View>: View {
     }
 }
 
-/// Nom du réglage, puis conséquence et valeur par défaut.
+/// Nom du réglage, puis sa conséquence si le nom ne suffit pas.
 private struct SettingToggle: View {
     let title: String
-    let detail: String
+    var detail: String?
     @Binding var isOn: Bool
 
     var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                Caption(detail)
+                if let detail { Caption(detail) }
             }
         }
         .toggleStyle(.square)
-    }
-}
-
-private struct SettingStepper: View {
-    let title: String
-    let detail: String
-    @Binding var value: Int
-    let range: ClosedRange<Int>
-    var step = 1
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Stepper(title, value: $value, in: range, step: step)
-            Caption(detail)
-        }
     }
 }
 
@@ -116,26 +101,18 @@ struct GeneralSettingsTab: View {
         )
     }
 
-    private var widgetNote: String {
-        if #available(macOS 14.0, *) {
-            return "Ajout depuis le Centre de notifications, commande « Modifier les widgets »."
-        }
-        return "macOS 14 ou version ultérieure requis."
-    }
-
     var body: some View {
         SettingsPage {
             FormSection("Démarrage") {
                 VStack(alignment: .leading, spacing: 4) {
                     SettingToggle(
                         title: "Lancer Reso à l’ouverture de session",
-                        detail: "Reso démarre après la connexion au compte macOS. Par défaut : désactivé.",
                         isOn: Binding(get: { launchesAtLogin }, set: setLaunchAtLogin))
                     if let launchError { ErrorText(launchError) }
                 }
                 SettingToggle(
                     title: "Afficher Reso dans la barre des menus",
-                    detail: "Adresses IP et profils accessibles sans ouvrir la fenêtre. Par défaut : activé.",
+                    detail: "Adresses IP et profils accessibles sans ouvrir la fenêtre.",
                     isOn: $menuBarEnabled)
             }
 
@@ -143,32 +120,28 @@ struct GeneralSettingsTab: View {
                 RadioGroup(
                     label: "Thème", options: AppearanceMode.allCases,
                     selection: selectedAppearance, title: \.label)
-                Caption("Le mode automatique suit le réglage du système. Par défaut : automatique.")
+                Caption("Automatique : comme le réglage de macOS.")
             }
 
             FormSection("Historique") {
-                SettingStepper(
-                    title: "Nombre maximal d’entrées : \(historyMaxEntries)",
-                    detail: "De 5 à 200. Les entrées les plus anciennes sont supprimées. Par défaut : \(AppSettings.defaultMaxEntries).",
-                    value: $historyMaxEntries, range: 5...200, step: 5)
+                VStack(alignment: .leading, spacing: 6) {
+                    NumberInput(
+                        label: "Nombre maximal d’entrées", value: $historyMaxEntries,
+                        range: AppSettings.historyRange, step: 5)
+                    Caption("De 5 à 200. Les plus anciennes sont supprimées.")
+                }
             }
 
-            FormSection("Widget") {
-                Text("Interface active, adresse IP, débit et profils favoris, en trois tailles.")
-                    .fixedSize(horizontal: false, vertical: true)
-                Caption(widgetNote)
-            }
-
-            FormSection("Diagnostic de l’application") {
+            FormSection("Dépannage") {
                 SettingToggle(
                     title: "Afficher la console",
-                    detail: "Journal des commandes exécutées, en bas de la fenêtre. Par défaut : désactivé.",
+                    detail: "Commandes exécutées, en bas de la fenêtre.",
                     isOn: $debugConsoleEnabled)
                 VStack(alignment: .leading, spacing: 6) {
-                    Button("Exporter bug report", action: exportReport).buttonStyle(.framed)
+                    Button("Bug report", action: exportReport).buttonStyle(.framed)
                     if let reportError { ErrorText(reportError) }
                     if let reportMessage { StatusLabel(.normal, reportMessage) }
-                    Caption("Fichier .log : informations système et derniers messages du journal.")
+                    Caption("Enregistre un fichier .log : version, système et derniers messages.")
                 }
             }
         }
@@ -202,12 +175,11 @@ struct GeneralSettingsTab: View {
     }
 }
 
-// MARK: - Onglet Application automatique
+// MARK: - Onglet Profil par Wi-Fi
 
 struct AutoSwitchSettingsTab: View {
     @EnvironmentObject var autoSwitchService: AutoSwitchService
     @EnvironmentObject var profileStore: ProfileStore
-    @AppStorage(AppSettings.autoSwitchCooldownKey) private var cooldown: Int = AppSettings.defaultCooldown
 
     private var autoSwitchProfiles: [NetworkProfile] {
         profileStore.profiles.filter { $0.isAutoSwitchEnabled }
@@ -215,32 +187,27 @@ struct AutoSwitchSettingsTab: View {
 
     var body: some View {
         SettingsPage {
-            FormSection("Réseaux Wi-Fi") {
+            FormSection("Profil par Wi-Fi") {
                 SettingToggle(
-                    title: "Appliquer le profil associé au réseau Wi-Fi",
-                    detail: "Reso change de profil dès la connexion au réseau. Par défaut : activé.",
+                    title: "Changer de profil selon le Wi-Fi",
+                    detail: "Exemple : le Mac rejoint le Wi-Fi du studio, Reso applique le profil Studio.",
                     isOn: $autoSwitchService.isEnabled)
                 if autoSwitchService.isEnabled {
                     SettingToggle(
-                        title: "Afficher une notification",
-                        detail: "macOS affiche une notification à chaque changement de profil automatique. Par défaut : activé.",
+                        title: "Afficher une notification à chaque changement",
                         isOn: $autoSwitchService.notificationsEnabled)
-                    SettingStepper(
-                        title: "Délai minimal : \(cooldown) s",
-                        detail: "Temps entre deux applications pour un même réseau, de 1 à 60 s. Par défaut : \(AppSettings.defaultCooldown) s.",
-                        value: $cooldown, range: 1...60)
                 }
                 if let name = autoSwitchService.lastAutoSwitchedProfileName,
                    let date = autoSwitchService.lastAutoSwitchDate {
-                    Text("Dernière application : \(name), \(Measure.dayAndTime(date))")
+                    Text("Dernier changement : \(name), \(Measure.dayAndTime(date))")
                 }
                 LocationPermissionNotice()
             }
 
-            FormSection("Profils associés : \(autoSwitchProfiles.count)") {
+            FormSection("Wi-Fi associés") {
                 if autoSwitchProfiles.isEmpty {
-                    Text("Aucun profil associé à un réseau Wi-Fi")
-                    Caption("Modifier un profil, puis remplir la section Application automatique.")
+                    Text("Aucun Wi-Fi associé à un profil")
+                    Caption("Modifier un profil, puis remplir la partie « Profil par Wi-Fi ».")
                 } else {
                     VStack(spacing: 0) { ForEach(autoSwitchProfiles, content: row) }
                         .padding(.top, -12)
@@ -250,16 +217,17 @@ struct AutoSwitchSettingsTab: View {
     }
 
     private func row(_ profile: NetworkProfile) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            ProfileIcon(icon: profile.icon, color: profile.profileColor)
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(profile.autoSwitchSSIDs.joined(separator: ", "))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("→").accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                ProfileIcon(icon: profile.icon, color: profile.profileColor)
                 Text(profile.name)
-                Text(profile.autoSwitchSSIDs.joined(separator: ", ")).caption()
             }
-            .lineLimit(1)
-            Spacer(minLength: 8)
-            Text("Priorité : \(profile.autoSwitchPriority)")
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .lineLimit(1)
         .padding(.vertical, DashboardTheme.rowSpacing)
         .overlay(alignment: .bottom) { Rule() }
         .accessibilityElement(children: .combine)
@@ -277,23 +245,37 @@ struct PrivilegesSettingsTab: View {
     @State private var showTechnicalDetails = false
 
     private static let detailsID = "details"
-    private static let sharedAccessWarning =
-        "Risque : avec l’accès rapide, tout programme de la session peut modifier adresses et DNS "
-        + "sans mot de passe, donc détourner le trafic."
-
     private var explanation: String {
         switch privilegeVM.status {
         case .notInstalled:
-            return "macOS exige un mot de passe administrateur pour modifier les réglages réseau. "
-                + "L’accès rapide, facultatif, évite cette saisie à chaque application de profil."
+            return "macOS protège les réglages réseau. Reso demande donc le mot de passe administrateur "
+                + "pour appliquer un profil ou changer une adresse. Une autorisation permanente évite cette saisie."
         case .outdated:
-            return "La règle installée par une version antérieure est trop permissive ou ne fonctionne plus. "
-                + "Reso ne l’utilise pas. Mettre à jour ou désactiver l’accès rapide."
+            return "L’autorisation vient d’une ancienne version de Reso ou ne fonctionne plus. "
+                + "Reso ne l’utilise pas et demande le mot de passe. La renouveler, ou la supprimer."
         case .active(let includesProxy):
             return includesProxy
-                ? "Adresses, DNS et proxys modifiables sans mot de passe."
-                : "Adresses et DNS modifiables sans mot de passe. Mot de passe requis pour activer un proxy."
+                ? "Reso applique les profils et change les adresses directement, proxys compris."
+                : "Reso applique les profils et change les adresses directement. "
+                    + "Le mot de passe reste demandé pour activer un proxy."
         }
+    }
+
+    /// Décrit l'autorisation que le bouton donnerait, donc selon la case « proxys ».
+    private var facts: [(title: String, text: String)] {
+        [
+            ("Permet", (includesProxy
+                ? "Changer les adresses IP, les DNS et les proxys."
+                : "Changer les adresses IP et les DNS, désactiver un proxy.")
+                + " Aucun autre droit administrateur."),
+            ("À qui", "À Reso, mais aussi à toutes les autres apps ouvertes avec ce compte. "
+                + "macOS ne permet pas de la réserver à Reso."),
+            ("Risque", includesProxy
+                ? "Une app malveillante pourrait, sans prévenir, faire passer la connexion par un serveur pirate."
+                : "Une app malveillante pourrait, sans prévenir, changer les DNS et mener vers de faux sites."),
+            ("Durée", "Jusqu’à sa suppression, possible ici à tout moment. "
+                + "Mettre Reso à la corbeille ne la supprime pas.")
+        ]
     }
 
     var body: some View {
@@ -309,14 +291,28 @@ struct PrivilegesSettingsTab: View {
 
     private var page: some View {
         SettingsPage {
-            FormSection("Accès rapide") {
+            FormSection("Mot de passe administrateur") {
                 status
                 Text(explanation).fixedSize(horizontal: false, vertical: true)
-                Text(Self.sharedAccessWarning).fixedSize(horizontal: false, vertical: true)
+            }
+
+            DataSection("L’autorisation permanente") {
+                ForEach(facts, id: \.title) { fact in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(fact.title).bold().frame(width: 60, alignment: .leading)
+                        Text(fact.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.vertical, 5)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
                 SettingToggle(
-                    title: "Inclure les proxys",
-                    detail: "Risque : tout programme de la session peut alors rediriger le trafic web sans mot de passe. "
-                        + "Utile seulement si le proxy change souvent. Par défaut : désactivé.",
+                    title: "Autoriser aussi les proxys",
+                    detail: "Inutile si aucun profil n’utilise de proxy.",
                     isOn: $includesProxy)
                 .disabled(privilegeVM.isWorking)
                 controls
@@ -345,14 +341,14 @@ struct PrivilegesSettingsTab: View {
         .onChange(of: privilegeVM.status) { syncToggle($0) }
         .onAppear { syncToggle(privilegeVM.status) }
         .confirmationDialog(
-            "Désactiver l’accès rapide ?",
+            "Supprimer l’autorisation ?",
             isPresented: $showUninstallConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Désactiver l’accès rapide", role: .destructive, action: uninstall)
-            Button("Conserver l’accès rapide", role: .cancel) {}
+            Button("Supprimer l’autorisation", role: .destructive, action: uninstall)
+            Button("Conserver l’autorisation", role: .cancel) {}
         } message: {
-            Text("Le mot de passe administrateur sera demandé à chaque application de profil.")
+            Text("Reso demandera de nouveau le mot de passe administrateur à chaque changement.")
         }
     }
 
@@ -360,30 +356,40 @@ struct PrivilegesSettingsTab: View {
     @ViewBuilder
     private var status: some View {
         switch privilegeVM.status {
-        case .notInstalled: Text("Accès rapide désactivé").bold()
-        case .outdated:     StatusLabel(.alert, "Accès rapide à mettre à jour")
-        case .active:       StatusLabel(.normal, "Accès rapide actif").bold()
+        case .notInstalled: Text("Mot de passe demandé à chaque changement").bold()
+        case .outdated:     StatusLabel(.alert, "Autorisation à renouveler").bold()
+        case .active:       StatusLabel(.normal, "Mot de passe non demandé").bold()
+        }
+    }
+
+    private var installTitle: String {
+        switch privilegeVM.status {
+        case .notInstalled: return "Ne plus demander le mot de passe"
+        case .outdated:     return "Renouveler l’autorisation"
+        case .active:       return "Modifier l’autorisation"
         }
     }
 
     private var controls: some View {
-        HStack(spacing: 10) {
-            if privilegeVM.status != .active(includesProxy: includesProxy) {
-                let isBusy = privilegeVM.isWorking && !isUninstalling
-                ActionButton(
-                    privilegeVM.status == .notInstalled ? "Activer l’accès rapide" : "Mettre à jour l’accès rapide",
-                    isBusy: isBusy
-                ) {
-                    Task { await privilegeVM.install(includesProxy: includesProxy) }
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                if privilegeVM.status != .active(includesProxy: includesProxy) {
+                    let isBusy = privilegeVM.isWorking && !isUninstalling
+                    ActionButton(installTitle, isBusy: isBusy) {
+                        Task { await privilegeVM.install(includesProxy: includesProxy) }
+                    }
+                    .buttonStyle(.prominent)
+                    .disabled(privilegeVM.isWorking && !isBusy)
                 }
-                .buttonStyle(.prominent)
-                .disabled(privilegeVM.isWorking && !isBusy)
+                if privilegeVM.status != .notInstalled {
+                    ActionButton("Supprimer l’autorisation…", isBusy: isUninstalling) { showUninstallConfirmation = true }
+                        .buttonStyle(.framed)
+                        .disabled(privilegeVM.isWorking && !isUninstalling)
+                }
             }
-            if privilegeVM.status != .notInstalled {
-                ActionButton("Désactiver l’accès rapide…", isBusy: isUninstalling) { showUninstallConfirmation = true }
-                    .buttonStyle(.framed)
-                    .disabled(privilegeVM.isWorking && !isUninstalling)
-            }
+            Caption(privilegeVM.status == .notInstalled
+                ? "macOS demande le mot de passe une dernière fois."
+                : "macOS demande le mot de passe pour confirmer.")
         }
     }
 

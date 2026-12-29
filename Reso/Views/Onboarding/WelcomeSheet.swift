@@ -23,9 +23,9 @@ struct WelcomeSheet: View {
 
             VStack(alignment: .leading, spacing: DashboardTheme.titleSpacing) {
                 section(
-                    "Accès administrateur",
-                    "macOS demande le mot de passe administrateur à chaque modification réseau. L’accès rapide, facultatif, supprime cette demande pour les adresses et les DNS.")
-                Text("Risque : avec l’accès rapide, tout programme de la session peut modifier ces réglages sans mot de passe.")
+                    "Mot de passe administrateur",
+                    "macOS le demande à chaque changement de réglage réseau. Une autorisation permanente, facultative, l’évite pour les adresses et les DNS.")
+                Text("Attention : elle vaut aussi pour toutes les autres apps de ce compte. Une app malveillante pourrait changer les DNS sans prévenir.")
                     .fixedSize(horizontal: false, vertical: true)
                 quickAccess
             }
@@ -34,7 +34,7 @@ struct WelcomeSheet: View {
 
             HStack(spacing: 10) {
                 Spacer()
-                Button("Fermer la présentation", action: finish)
+                Button("Fermer", action: finish)
                     .buttonStyle(.framed)
                     .keyboardShortcut(.cancelAction)
                 Button("Créer un profil") {
@@ -63,14 +63,14 @@ struct WelcomeSheet: View {
     @ViewBuilder
     private var quickAccess: some View {
         if privilegeVM.status.isActive {
-            StatusLabel(.normal, "Accès rapide actif")
+            StatusLabel(.normal, "Mot de passe non demandé")
         } else {
-            ActionButton("Activer l’accès rapide", isBusy: privilegeVM.isWorking) {
+            ActionButton("Ne plus demander le mot de passe", isBusy: privilegeVM.isWorking) {
                 Task { await privilegeVM.install(includesProxy: false) }
             }
             .buttonStyle(.framed)
             if let message = privilegeVM.errorMessage { ErrorText(message) }
-            Text("Activation possible plus tard : Réglages, Accès administrateur.").caption()
+            Text("Modifiable à tout moment : Réglages, Accès administrateur.").caption()
         }
     }
 

@@ -2,7 +2,7 @@
 
 Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans [README.md](README.md).
 
-Version Beta 1.3, documentation du 29 décembre 2026
+Version Beta 1.4, documentation du 29 décembre 2026
 
 ## Architecture
 
@@ -51,7 +51,8 @@ L’interface et les textes appliquent la charte graphique et rédactionnelle de
 | Icône et couleur choisies pour chaque profil | Identification d’un profil dans une liste. Rouge, orange, jaune et vert ne sont pas proposés |
 | Ancien profil rouge, orange, jaune ou vert : icône à l’encre | Couleurs réservées aux états. Le choix enregistré est conservé |
 | Boutons « Appliquer », « Réveiller » et « Supprimer… » sans complément dans une ligne | Largeur insuffisante. Le complément figure dans l’info-bulle et pour VoiceOver |
-| Boutons secondaires en 12 pt | Largeur limitée dans les barres et les lignes |
+| Créer, importer et exporter des profils : icônes sans texte | Place dans la liste. Le nom s’affiche aussitôt au survol (`IconToolbar`) et pour VoiceOver |
+| Boutons secondaires en 12 pt | Largeur limitée dans les barres et les lignes |
 | Bouton d’arrêt à côté du bouton occupé | Interruption d’une mesure longue |
 | « Arrêter la supervision » sans graduations | La supervision est un état durable, pas une action en cours |
 | Cadre de bouton à l’encre pleine sur fond critique | À 55 %, le contraste du cadre est inférieur à 3:1 |

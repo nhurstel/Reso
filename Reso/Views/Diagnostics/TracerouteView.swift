@@ -20,9 +20,9 @@ struct TracerouteView: View {
                 error: vm.tracerouteError, isData: true, onSubmit: vm.startTraceroute)
             Stepper("Sauts au maximum : \(vm.tracerouteMaxHops)", value: $vm.tracerouteMaxHops, in: 5...64)
                 .fixedSize()
-                .help("De 5 à 64 sauts. Par défaut : 30.")
+                .help("De 5 à 64 sauts")
             RunButton(
-                title: "Lancer le traceroute", stopTitle: "Arrêter le traceroute", isRunning: vm.isTracing,
+                title: "Traceroute", stopTitle: "Arrêter", isRunning: vm.isTracing,
                 isDisabled: vm.tracerouteHost.isBlank, start: vm.startTraceroute, stop: vm.stopTraceroute)
         } result: {
             if vm.tracerouteOutput.isEmpty && vm.tracerouteHops.isEmpty {

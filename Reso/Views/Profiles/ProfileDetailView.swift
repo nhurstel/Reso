@@ -118,8 +118,8 @@ struct ProfileDetailView: View {
     }
 
     private var autoSwitch: some View {
-        DataSection("Application automatique") {
-            DataRow("Réseaux Wi-Fi (SSID)", profile.autoSwitchSSIDs.joined(separator: ", "), isData: false)
+        DataSection("Profil par Wi-Fi") {
+            DataRow("Wi-Fi", profile.autoSwitchSSIDs.joined(separator: ", "), isData: false)
             DataRow("Priorité", "\(profile.autoSwitchPriority)", isCopyable: false)
         }
     }

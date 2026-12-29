@@ -61,22 +61,21 @@ struct MenuBarView: View {
         }
     }
 
-    // MARK: - Application automatique
+    // MARK: - Profil par Wi-Fi
 
     private var autoSwitch: some View {
         Toggle(isOn: $autoSwitchService.isEnabled) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Application automatique")
+                Text("Changer de profil selon le Wi-Fi")
                 if let name = autoSwitchService.lastAutoSwitchedProfileName,
                    let date = autoSwitchService.lastAutoSwitchDate {
-                    Text("Dernière application : \(name), \(Measure.dayAndTime(date))")
+                    Text("Dernier changement : \(name), \(Measure.dayAndTime(date))")
                         .caption()
                         .lineLimit(2)
                 }
             }
         }
         .toggleStyle(.square)
-        .help("Application du profil associé au réseau Wi-Fi, à la connexion")
         .padding(.horizontal, DashboardTheme.margin)
         .padding(.vertical, 10)
     }

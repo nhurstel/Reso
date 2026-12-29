@@ -17,7 +17,7 @@ enum SidebarItem: CaseIterable, Hashable {
         switch self {
         case .interfaces:   return "Interfaces"
         case .profiles:     return "Profils"
-        case .comparison:   return "Comparaison"
+        case .comparison:   return "A/B"
         case .diagnostics:  return "Diagnostic"
         case .scanner:      return "Réseau local"
         case .monitoring:   return "Supervision"
@@ -30,7 +30,7 @@ enum SidebarItem: CaseIterable, Hashable {
         switch self {
         case .interfaces:   return "Interfaces réseau du Mac"
         case .profiles:     return "Profils réseau enregistrés"
-        case .comparison:   return "Comparaison de deux profils"
+        case .comparison:   return "Comparer deux profils"
         case .diagnostics:  return "Ping, traceroute, résolution DNS, adresse IP publique et débit"
         case .scanner:      return "Équipements présents sur le réseau local"
         case .monitoring:   return "Débit, latence et perte de paquets en temps réel"

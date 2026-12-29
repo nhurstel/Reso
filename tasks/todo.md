@@ -356,3 +356,21 @@ Usage : application de bureau. Registres : Réglages (préférences, formulaires
 - [x] 7. Tests, traductions, README, DEVELOPPEMENT.md, CLAUDE.md
 - [x] 8. Compilation, suite complète, rendus en clair et en sombre : 450 tests, 0 échec, Release compilée et signée
 - [ ] À vérifier par Nathan : modifier l’adresse d’une vraie interface
+
+## Clarté : profils, A/B, diagnostic, réglages, accès admin (2026-12-29)
+
+### Décisions
+- « Application automatique » devient « Profil par Wi-Fi » partout.
+- Délai entre deux applications : retiré des réglages, 5 s en interne (Wi-Fi qui coupe et revient).
+- « Accès rapide » devient « Ne plus demander le mot de passe ». Écran : état, effet, risque, retour en arrière.
+- Profils : quatre icônes au-dessus de la recherche, nom affiché aussitôt au survol.
+
+### Étapes
+- [x] 1. Profils : icônes (profil, groupe, importer, exporter)
+- [x] 2. A/B : titre, Profil 1 et 2, « Masquer paramètres identiques », compteur supprimé
+- [x] 3. Diagnostic : boutons « Ping » et « Traceroute »
+- [x] 4. À propos : nhurstel.fr et mail, sans lien GitHub
+- [x] 5. Réglages : nombre au clavier, plus de « Par défaut », sans widget, « Bug report »
+- [x] 6. Profil par Wi-Fi : textes et exemple
+- [x] 7. Accès administrateur : réécriture, bandeau et accueil compris
+- [x] 8. Tests, rendus en clair et en sombre, README, site : 452 tests, 0 échec, Release compilée

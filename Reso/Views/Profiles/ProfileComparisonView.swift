@@ -43,7 +43,7 @@ struct ProfileComparison {
             row("Adresse IPv6") { manualIPv6($0, $0.ipv6Address) },
             row("Longueur du préfixe") { manualIPv6($0, $0.ipv6PrefixLength) },
             row("Proxy", \.proxyDisplay),
-            row("Application automatique", \.autoSwitchDisplay)
+            row("Profil par Wi-Fi", \.autoSwitchDisplay)
         ]
     }
 }
@@ -75,7 +75,7 @@ struct ProfileComparisonView: View {
             if let first, let second {
                 content(first, second, ProfileComparison(first, second))
             } else {
-                PageHeader("Comparaison")
+                PageHeader("A/B")
                 Rule()
                 EmptyState(
                     message: "Aucune comparaison possible",
@@ -86,19 +86,19 @@ struct ProfileComparisonView: View {
 
     @ViewBuilder
     private func content(_ first: NetworkProfile, _ second: NetworkProfile, _ comparison: ProfileComparison) -> some View {
-        PageHeader("Comparaison", detail: "Différences : \(comparison.differences.count) sur \(comparison.rows.count)") {
-            Toggle("Masquer réglages identiques", isOn: $showsDifferencesOnly).toggleStyle(.square)
+        PageHeader("A/B") {
+            Toggle("Masquer paramètres identiques", isOn: $showsDifferencesOnly).toggleStyle(.square)
         }
         TableHeader {
-            Text("Réglage").column(Self.labelColumn)
+            Text("Paramètre").column(Self.labelColumn)
             Text("").column(Self.markColumn)
-            profileMenu("Premier profil", current: first, other: second) { firstID = $0; secondID = second.id }
+            profileMenu("Profil 1", current: first, other: second) { firstID = $0; secondID = second.id }
                 .column(Self.valueColumn)
-            profileMenu("Second profil", current: second, other: first) { secondID = $0; firstID = first.id }
+            profileMenu("Profil 2", current: second, other: first) { secondID = $0; firstID = first.id }
                 .column(Self.valueColumn)
         }
         if comparison.differences.isEmpty && showsDifferencesOnly {
-            EmptyState(message: "Aucune différence", detail: "Les deux profils ont les mêmes réglages.")
+            EmptyState(message: "Aucune différence", detail: "Les deux profils ont les mêmes paramètres.")
         } else {
             ScrollView {
                 VStack(spacing: 0) {

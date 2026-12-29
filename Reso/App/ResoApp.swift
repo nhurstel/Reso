@@ -143,6 +143,7 @@ struct ResoCommands: Commands {
                 viewModel.selectedSidebarItem = .profiles
                 viewModel.profileVM.createGroup(with: viewModel.profileVM.selectedProfiles)
             }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
 
             Button("Enregistrer sous profil") {
                 viewModel.profileVM.saveAsProfile(viewModel.selectedInterface)
@@ -176,7 +177,7 @@ struct ResoCommands: Commands {
 
         // Menu Aide — remplace le groupe Help par défaut d'Apple
         CommandGroup(replacing: .help) {
-            Button("Exporter bug report") {
+            Button("Bug report") {
                 viewModel.profileVM.exportReport(logs: debugConsole.entries)
             }
             .keyboardShortcut("b", modifiers: [.command, .shift])
