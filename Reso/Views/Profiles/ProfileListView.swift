@@ -12,6 +12,8 @@ struct ProfileListView: View {
     /// Sections repliées, une par ligne.
     @AppStorage(AppSettings.collapsedGroupsKey) private var collapsedGroups = ""
     @FocusState private var isListFocused: Bool
+    @State private var drag: ListDrag?
+    @State private var dropMark: DropMark?
 
     /// Dans l'ordre affiché, sans les groupes repliés.
     private var visibleProfiles: [NetworkProfile] {
@@ -76,7 +78,7 @@ struct ProfileListView: View {
         let isEmpty = profileStore.profiles.isEmpty
         return [
             IconAction(title: "Créer un profil", symbol: "plus", shortcut: "⌘N", action: profileVM.addProfile),
-            IconAction(title: "Créer un groupe", symbol: "folder.badge.plus", shortcut: "⇧⌘N", isDisabled: isEmpty) {
+            IconAction(title: "Créer un groupe", symbol: "folder.badge.plus", shortcut: "⇧⌘N") {
                 profileVM.createGroup(with: hasMultipleSelection ? profileVM.selectedProfiles : [])
             },
             IconAction(title: "Importer", symbol: "square.and.arrow.down", shortcut: "⇧⌘I", action: profileVM.importProfiles),
@@ -94,7 +96,7 @@ struct ProfileListView: View {
                 .padding(.horizontal, DashboardTheme.margin)
                 .padding(.vertical, 12)
             Rule()
-            if profileStore.profiles.isEmpty {
+            if profileVM.groupedProfiles.isEmpty && profileVM.searchText.isEmpty {
                 Spacer(minLength: 0)
             } else if profileVM.groupedProfiles.isEmpty {
                 EmptyState(message: "Aucun profil trouvé", detail: "Modifier ou effacer la recherche.")
@@ -103,7 +105,7 @@ struct ProfileListView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(profileVM.groupedProfiles) { section in
                             groupHeader(section)
-                            if !isCollapsed(section) { ForEach(section.profiles) { row($0) } }
+                            if !isCollapsed(section) { content(of: section) }
                         }
                     }
                     .padding(.top, 6)
@@ -158,6 +160,13 @@ struct ProfileListView: View {
                 .accessibilityValue(isCollapsed(section) ? "Replié" : "Déplié")
 
                 if case .named(let name) = section.id {
+                    Menu { addActions(name) } label: { Image(systemName: "plus").padding(.horizontal, 4) }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .help("Ajouter un profil au groupe")
+                        .accessibilityLabel("Ajouter un profil au groupe \(name)")
                     Menu { groupActions(name) } label: { Text("…").bold().padding(.horizontal, 6) }
                         .menuStyle(.button)
                         .buttonStyle(.plain)
@@ -172,6 +181,70 @@ struct ProfileListView: View {
             .padding(.trailing, DashboardTheme.margin - 6)
             .padding(.top, 12)
             .padding(.bottom, 6)
+            .contentShape(Rectangle())
+            .modifier(GroupDrag(section: section, drag: $drag))
+            .modifier(DropZone(target: section.key, drag: $drag, mark: $dropMark) { drag, half in
+                switch (drag, section.id) {
+                case (.profiles, _):                       return .inside
+                case (.group(let moved), .named(let name)): return moved == name ? nil : .edge(half)
+                case (.group, _):                          return nil
+                }
+            } onDrop: { drag, place in
+                switch (drag, section.id) {
+                case (.profiles(let ids), _):
+                    profileVM.drop(ids, in: section.id)
+                case (.group(let moved), .named(let name)):
+                    profileStore.moveGroup(moved, near: name, after: place == .edge(.bottom))
+                default:
+                    break
+                }
+            })
+            .accessibilityActions { if case .named(let name) = section.id { moveActions(name) } }
+        }
+    }
+
+    /// Équivalent du glisser-déposer pour VoiceOver.
+    @ViewBuilder
+    private func moveActions(_ name: String) -> some View {
+        let names = profileStore.groupNames
+        if let index = names.firstIndex(of: name) {
+            if index > 0 {
+                Button("Monter le groupe") { profileStore.moveGroup(name, near: names[index - 1], after: false) }
+            }
+            if index < names.count - 1 {
+                Button("Descendre le groupe") { profileStore.moveGroup(name, near: names[index + 1], after: true) }
+            }
+        }
+    }
+
+    /// Profils des autres groupes, puis création directe dans celui-ci.
+    @ViewBuilder
+    private func addActions(_ name: String) -> some View {
+        let others = profileStore.profiles.filter { $0.groupName != name }
+        ForEach(others) { profile in
+            Button(profile.groupName.isEmpty ? profile.name : "\(profile.name) (\(profile.groupName))") {
+                profileVM.move([profile.id], to: name)
+            }
+        }
+        if !others.isEmpty { Divider() }
+        Button("Nouveau profil…") { profileVM.addProfile(in: name) }
+    }
+
+    @ViewBuilder
+    private func content(of section: ProfileGroup) -> some View {
+        ForEach(section.profiles) { row($0, in: section) }
+        if section.profiles.isEmpty, case .named = section.id {
+            Text("Groupe vide. Glisser un profil ici.")
+                .caption()
+                .padding(.horizontal, DashboardTheme.margin)
+                .padding(.vertical, DashboardTheme.rowSpacing)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .modifier(DropZone(target: "vide\(section.key)", drag: $drag, mark: $dropMark) { drag, _ in
+                    if case .profiles = drag { return .inside } else { return nil }
+                } onDrop: { drag, _ in
+                    if case .profiles(let ids) = drag { profileVM.drop(ids, in: section.id) }
+                })
         }
     }
 
@@ -183,7 +256,7 @@ struct ProfileListView: View {
 
     // MARK: - Lignes
 
-    private func row(_ profile: NetworkProfile) -> some View {
+    private func row(_ profile: NetworkProfile, in section: ProfileGroup) -> some View {
         ProfileRow(
             profile: profile,
             isSelected: hasMultipleSelection
@@ -200,6 +273,19 @@ struct ProfileListView: View {
             Button("Modifier le profil…") { profileVM.editProfile(profile) }
             ProfileSecondaryActions(profile: profile) { profileToDelete = profile }
         }
+        .onDrag {
+            dropMark = nil
+            let drag = ListDrag.profiles(profileVM.movedIDs(with: profile))
+            self.drag = drag
+            return drag.provider
+        }
+        .modifier(DropZone(target: profile.id.uuidString, drag: $drag, mark: $dropMark) { drag, half in
+            guard case .profiles(let ids) = drag, !ids.contains(profile.id) else { return nil }
+            return .edge(half)
+        } onDrop: { drag, place in
+            guard case .profiles(let ids) = drag else { return }
+            profileVM.drop(ids, in: section.id, near: profile.id, after: place == .edge(.bottom))
+        })
     }
 
     private func select(_ profile: NetworkProfile) {
@@ -271,6 +357,24 @@ struct ProfileListView: View {
     }
 }
 
+/// Un groupe se déplace par son titre. Favoris et Sans groupe gardent leur place.
+private struct GroupDrag: ViewModifier {
+    let section: ProfileGroup
+    @Binding var drag: ListDrag?
+
+    func body(content: Content) -> some View {
+        if case .named(let name) = section.id {
+            content.onDrag {
+                let item = ListDrag.group(name)
+                drag = item
+                return item.provider
+            }
+        } else {
+            content
+        }
+    }
+}
+
 private extension ProfileGroup {
     var title: String { group.isEmpty ? "Sans groupe" : group }
 
@@ -292,18 +396,12 @@ struct ProfileSecondaryActions: View {
     let onDelete: () -> Void
     @EnvironmentObject var profileVM: ProfileViewModel
 
-    /// Un profil qui fait partie d'une sélection multiple entraîne toute la sélection.
-    private var idsToMove: Set<UUID> {
-        let selection = profileVM.selectedProfiles
-        return selection.count > 1 && selection.contains(profile.id) ? selection : [profile.id]
-    }
-
     var body: some View {
         Button("Dupliquer le profil") { profileVM.duplicateProfile(profile) }
         Button(profile.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris") {
             profileVM.toggleFavorite(profile)
         }
-        Menu("Déplacer vers un groupe") { MoveToGroupMenu(ids: idsToMove) }
+        Menu("Déplacer vers un groupe") { MoveToGroupMenu(ids: profileVM.movedIDs(with: profile)) }
         Button("Exporter le profil…") { profileVM.exportProfile(profile) }
         Divider()
         Button("Supprimer le profil…", role: .destructive, action: onDelete)

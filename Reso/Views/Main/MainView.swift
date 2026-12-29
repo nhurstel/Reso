@@ -19,6 +19,7 @@ struct MainView: View {
                 // jusqu'à une action et masqueraient les boutons d'en-tête.
                 // Triés par gravité : défaut d'enregistrement, puis accès rapide.
                 StorageIssueBanner(store: vm.services.profileStore, title: "Profils")
+                StorageIssueBanner(store: vm.services.profileStore.groupStore, title: "Groupes")
                 StorageIssueBanner(store: vm.services.historyStore, title: "Historique")
                 StorageIssueBanner(store: vm.services.wolStore, title: "Équipements enregistrés")
                 if privilegeVM.showsBanner { QuickAccessBanner() }
@@ -35,7 +36,7 @@ struct MainView: View {
         .appSurface()
         .sheet(isPresented: $profileVM.showProfileForm) {
             ProfileFormView(
-                viewModel: ProfileFormViewModel(editing: profileVM.profileToEdit),
+                viewModel: ProfileFormViewModel(editing: profileVM.profileToEdit, group: profileVM.newProfileGroup),
                 onSave: { profileVM.saveProfile($0) },
                 onCancel: { profileVM.showProfileForm = false }
             )

@@ -50,8 +50,10 @@ final class ProfileFormViewModel: ObservableObject {
 
     // MARK: - Init
 
-    init(editing profile: NetworkProfile? = nil) {
+    /// - Parameter group: groupe proposé pour un nouveau profil.
+    init(editing profile: NetworkProfile? = nil, group: String = "") {
         original = profile
+        groupName = group
         if let profile { populate(from: profile) }
     }
 

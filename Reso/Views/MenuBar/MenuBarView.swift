@@ -43,8 +43,9 @@ struct MenuBarView: View {
 
     private var profiles: some View {
         section("Appliquer un profil") {
-            ForEach(profileVM.groupedProfiles) { group in
-                if profileVM.groupedProfiles.count > 1 {
+            let groups = profileVM.groupedProfiles.filter { !$0.profiles.isEmpty }
+            ForEach(groups) { group in
+                if groups.count > 1 {
                     Text(group.group.isEmpty ? "Sans groupe" : group.group)
                         .caption()
                         .padding(.horizontal, DashboardTheme.margin)

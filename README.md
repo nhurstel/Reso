@@ -2,7 +2,7 @@
 
 Gestion des profils réseau sur Mac
 
-Version Beta 1.4, documentation du 29 décembre 2026
+Version Beta 1.5, documentation du 30 décembre 2026
 
 ## Présentation
 
@@ -80,8 +80,18 @@ L’interface passe en mode manuel. Les serveurs DNS actuels sont conservés. En
 Résultat : les profils du groupe sont réunis dans la liste et dans la barre des menus.
 
 1. Dans l’écran Profils, sélectionner l’icône « Créer un groupe ».
-2. Saisir un nom, puis cocher les profils.
-3. Sélectionner « Enregistrer le groupe ».
+2. Saisir un nom et, si besoin, cocher des profils. Un groupe peut rester vide.
+3. Sélectionner « Créer le groupe ».
+
+| Action | Méthode |
+|---|---|
+| Ajouter un profil au groupe | « + » à côté du nom du groupe, ou glisser le profil sur le groupe |
+| Changer l’ordre des profils | Glisser un profil entre deux autres |
+| Changer l’ordre des groupes | Glisser le nom du groupe |
+| Déplacer plusieurs profils | Les sélectionner avec ⌘, puis glisser l’un d’eux |
+| Retirer un profil du groupe | Le glisser sur « Sans groupe » |
+
+Déposer un profil sur « Favoris » l’ajoute aux favoris. Le déposer sur « Sans groupe » l’en retire.
 
 Le menu « … » du groupe permet de le modifier ou de le supprimer. La suppression d’un groupe conserve ses profils.
 
@@ -208,7 +218,7 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 
 | Donnée | Traitement |
 |---|---|
-| Profils, historique, équipements Wake-on-LAN | Fichiers chiffrés (AES-256-GCM) dans `~/Library/Application Support/Reso/`. Clé enregistrée dans le trousseau |
+| Profils, groupes, historique, équipements Wake-on-LAN | Fichiers chiffrés (AES-256-GCM) dans `~/Library/Application Support/Reso/`. Clé enregistrée dans le trousseau |
 | Fichier d’export `.resoprofile` | JSON non chiffré, adresses et serveurs compris |
 
 | Service externe | Utilisation |

@@ -51,5 +51,18 @@
 	<string>https://nhurstel.github.io/Reso/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>jLs6+VstWjsaI3qN371PQf/1T3bM0vfPEqd5XOGUr98=</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Élément de la liste des profils</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.reso.profile-list-item</string>
+		</dict>
+	</array>
 </dict>
 </plist>

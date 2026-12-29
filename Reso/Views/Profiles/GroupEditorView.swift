@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - GroupEditorView
-// Création et modification d'un groupe : son nom et les profils qu'il contient.
+// Création et modification d'un groupe : son nom et, si besoin, les profils qu'il contient.
 
 struct GroupEditorView: View {
     @State var draft: ProfileViewModel.GroupDraft
@@ -19,7 +19,7 @@ struct GroupEditorView: View {
                 label: "Nom", text: $draft.name, example: "Tournée",
                 error: draft.nameError(existing: profileStore.groupNames), autofocus: true, onSubmit: save)
             .padding(DashboardTheme.margin)
-            Text("Profils du groupe : \(draft.members.count) sur \(profileStore.profiles.count)")
+            Text("Profils, facultatif : \(draft.members.count) sur \(profileStore.profiles.count)")
                 .bold()
                 .padding(.horizontal, DashboardTheme.margin)
                 .padding(.bottom, 8)

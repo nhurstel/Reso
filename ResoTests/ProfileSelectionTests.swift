@@ -60,8 +60,7 @@ final class ProfileSelectionTests: XCTestCase {
         var grouped = profile("B")
         grouped.groupName = "Favoris"
         let vm = makeViewModel([favorite, grouped])
-        XCTAssertEqual(vm.groupedProfiles.count, 2)
-        XCTAssertEqual(Set(vm.groupedProfiles.map(\.id)).count, 2)
+        XCTAssertEqual(vm.groupedProfiles.map(\.id), [.favorites, .named("Favoris"), .ungrouped])
     }
 
     /// Une erreur disparaissait après 3 secondes ; elle reste jusqu'à ce qu'on la ferme.
