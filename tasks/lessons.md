@@ -31,5 +31,7 @@
 | 2026-12-29 | Libellés au participe ou en style administratif (« interfaces inactives affichées », « rapport d’anomalie ») : jugés bizarres par Nathan | Réglage et bouton à l’infinitif, avec le mot qu’un utilisateur dirait à voix haute |
 | 2026-12-29 | Icône de Reso remplacée par le logo de l’auteur pour suivre la charte | Garder le dessin propre à l’outil et l’adapter à la charte. Demander avant de changer une identité visuelle |
 | 2026-12-29 | `DisclosureGroup` : seule la petite flèche réagit, et le contenu se déplie hors de la fenêtre. « Ne déroule rien » pour l’utilisateur | Tester chaque commande par un clic sur son texte, à la taille réelle de la fenêtre |
+| 2026-12-29 | Réglage technique exposé (« délai entre deux applications ») et nom interne montré à l’utilisateur (« accès rapide », « application automatique ») : incompris | N’afficher un réglage que si quelqu’un a une raison de le changer. Nommer une option par son effet, avec un exemple, et dire ce qui se passe, pour qui, le risque et comment revenir |
+| 2026-12-29 | `git commit` enchaîné à `git status` sans lire la liste : `.claude/STATE.md`, déjà dans l’index, est parti sur GitHub | Lire `git diff --cached --name-only` avant de commiter, dans une commande séparée |
 
 <!-- Format : [YYYY-MM-DD] | description du problème | règle actionnable -->

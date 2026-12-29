@@ -227,7 +227,7 @@ struct ImportReview: View {
                 Rule()
             }
 
-            Text("L’application automatique est désactivée sur les profils importés.").caption()
+            Text("Le changement de profil par Wi-Fi est désactivé sur les profils importés.").caption()
             HStack(spacing: 10) {
                 Spacer()
                 Button("Annuler l’import", action: onCancel)
@@ -285,7 +285,7 @@ private struct ExportConfirmation: ViewModifier {
     }
 }
 
-// MARK: - Accès rapide
+// MARK: - Mot de passe administrateur
 
 struct QuickAccessBanner: View {
     @EnvironmentObject var privilegeVM: PrivilegeViewModel
@@ -300,26 +300,26 @@ struct QuickAccessBanner: View {
     private var message: String {
         if let error = privilegeVM.errorMessage { return error }
         return isOutdated
-            ? "La règle installée par une version antérieure est trop permissive. Reso ne l’utilise plus."
-            : "Facultatif : adresses et DNS modifiables sans mot de passe, par Reso et par tout programme de la session."
+            ? "Elle vient d’une ancienne version ou ne fonctionne plus. En attendant, Reso demande le mot de passe."
+            : "Une autorisation permanente l’évite. Attention : elle vaut aussi pour toutes les autres apps de ce compte. Détails : Réglages, Accès administrateur."
     }
 
     var body: some View {
         NoticeBar(
             level: level,
-            title: isOutdated ? "Accès rapide à mettre à jour" : "Accès rapide désactivé",
+            title: isOutdated ? "Autorisation à renouveler" : "Mot de passe demandé à chaque changement",
             message: message
         ) {
             ActionButton(
-                isOutdated ? "Mettre à jour l’accès rapide" : "Activer l’accès rapide", isBusy: privilegeVM.isWorking
+                isOutdated ? "Renouveler" : "Autoriser", isBusy: privilegeVM.isWorking
             ) {
                 Task { await privilegeVM.install(includesProxy: false) }
             }
             .buttonStyle(.framed)
             if !isOutdated {
-                Button("Ne plus proposer") { privilegeVM.dismissBanner() }
+                Button("Masquer") { privilegeVM.dismissBanner() }
                     .buttonStyle(.framed)
-                    .help("L’accès rapide reste disponible dans les réglages")
+                    .help("L’autorisation reste disponible dans les réglages")
             }
         }
     }

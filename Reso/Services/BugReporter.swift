@@ -39,7 +39,7 @@ enum BugReporter {
         let report = generateReport(logs: logs)
 
         let panel = NSSavePanel()
-        panel.title = "Exporter bug report"
+        panel.title = "Bug report"
         panel.nameFieldStringValue = fileName()
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true

@@ -108,3 +108,23 @@ final class NeighborTests: XCTestCase {
         XCTAssertNil([String]().neighbor(of: nil, offset: 1))
     }
 }
+
+// MARK: - Saisie d'un nombre
+
+final class NumberInputTests: XCTestCase {
+
+    func testTypedNumberIsKeptWithinTheLimits() {
+        let range = AppSettings.historyRange
+        XCTAssertEqual(NumberInput.value(from: "137", in: range), 137)
+        XCTAssertEqual(NumberInput.value(from: " 42 ", in: range), 42)
+        XCTAssertEqual(NumberInput.value(from: "1", in: range), 5)
+        XCTAssertEqual(NumberInput.value(from: "9999", in: range), 200)
+    }
+
+    /// La valeur précédente est conservée.
+    func testInvalidTextIsIgnored() {
+        for text in ["", "abc", "12,5", "99999999999999999999"] {
+            XCTAssertNil(NumberInput.value(from: text, in: AppSettings.historyRange), text)
+        }
+    }
+}

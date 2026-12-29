@@ -29,18 +29,10 @@ struct ProfileListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Rule()
-            if profileStore.profiles.isEmpty {
-                EmptyState(
-                    message: "Aucun profil",
-                    detail: "Créer un profil, ou enregistrer une interface sous un profil depuis l’écran Interfaces. Un profil contient les réglages IP, DNS et proxy.")
-            } else {
-                HStack(spacing: 0) {
-                    list.frame(width: DashboardTheme.listWidth)
-                    Rule(axis: .vertical)
-                    detail.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+            HStack(spacing: 0) {
+                list.frame(width: DashboardTheme.listWidth)
+                Rule(axis: .vertical)
+                detail.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .confirmationDialog(
@@ -77,38 +69,34 @@ struct ProfileListView: View {
         }
     }
 
-    // MARK: - En-tête
+    // MARK: - Actions
 
-    private var header: some View {
-        PageHeader("Profils") {
-            Group {
-                Button("Importer des profils…") { profileVM.importProfiles() }
-                    .help("Importer des profils depuis un fichier (⇧⌘I)")
-                Button("Exporter les profils…") { profileVM.exportAllProfiles() }
-                    .disabled(profileStore.profiles.isEmpty)
-                    .help("Exporter tous les profils dans un fichier (⇧⌘E)")
-                Button("Créer un groupe…") {
-                    profileVM.createGroup(with: hasMultipleSelection ? profileVM.selectedProfiles : [])
-                }
-                .disabled(profileStore.profiles.isEmpty)
-                .help("Ranger des profils dans un groupe")
-            }
-            .buttonStyle(.framed)
-            Button("Créer un profil") { profileVM.addProfile() }
-                .buttonStyle(profileStore.profiles.isEmpty ? .prominent : .framed)
-                .help("Créer un profil réseau (⌘N)")
-        }
+    /// Créer d'abord, puis échanger des fichiers.
+    private var actions: [IconAction] {
+        let isEmpty = profileStore.profiles.isEmpty
+        return [
+            IconAction(title: "Créer un profil", symbol: "plus", shortcut: "⌘N", action: profileVM.addProfile),
+            IconAction(title: "Créer un groupe", symbol: "folder.badge.plus", shortcut: "⇧⌘N", isDisabled: isEmpty) {
+                profileVM.createGroup(with: hasMultipleSelection ? profileVM.selectedProfiles : [])
+            },
+            IconAction(title: "Importer", symbol: "square.and.arrow.down", shortcut: "⇧⌘I", action: profileVM.importProfiles),
+            IconAction(title: "Exporter", symbol: "square.and.arrow.up", shortcut: "⇧⌘E", isDisabled: isEmpty, action: profileVM.exportAllProfiles)
+        ]
     }
 
     // MARK: - Liste
 
     private var list: some View {
         VStack(spacing: 0) {
+            PageHeader("Profils")
+            IconToolbar(actions: actions).padding(.horizontal, DashboardTheme.margin)
             SearchField(label: "Rechercher un profil", hint: "Nom, groupe, interface ou adresse", text: $profileVM.searchText)
                 .padding(.horizontal, DashboardTheme.margin)
                 .padding(.vertical, 12)
             Rule()
-            if profileVM.groupedProfiles.isEmpty {
+            if profileStore.profiles.isEmpty {
+                Spacer(minLength: 0)
+            } else if profileVM.groupedProfiles.isEmpty {
                 EmptyState(message: "Aucun profil trouvé", detail: "Modifier ou effacer la recherche.")
             } else {
                 ScrollView {
@@ -232,9 +220,27 @@ struct ProfileListView: View {
             multipleSelection
         } else if let profile = displayed {
             ProfileDetailView(profile: profile) { profileToDelete = profile }
+        } else if profileStore.profiles.isEmpty {
+            firstProfile
         } else {
             EmptyState(message: "Aucun profil sélectionné", detail: "Sélectionner un profil dans la liste.")
         }
+    }
+
+    private var firstProfile: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: DashboardTheme.titleSpacing) {
+                Text("Aucun profil").bold()
+                Text("Un profil contient les réglages IP, DNS et proxy d’une interface.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) {
+                Button("Créer un profil") { profileVM.addProfile() }.buttonStyle(.prominent)
+                Button("Importer des profils…") { profileVM.importProfiles() }.buttonStyle(.framed)
+            }
+        }
+        .padding(DashboardTheme.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var multipleSelection: some View {

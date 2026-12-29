@@ -238,6 +238,62 @@ extension ButtonStyle where Self == TextLinkButtonStyle {
     static var textLink: TextLinkButtonStyle { TextLinkButtonStyle() }
 }
 
+// MARK: - Barre d'icônes
+
+struct IconAction: Identifiable {
+    let title: String
+    /// Symbole SF.
+    let symbol: String
+    let shortcut: String
+    var isDisabled = false
+    let action: () -> Void
+
+    var id: String { title }
+}
+
+/// Le nom de l'action survolée s'affiche aussitôt à côté : l'infobulle de macOS met plus d'une seconde.
+struct IconToolbar: View {
+    let actions: [IconAction]
+    @State private var hovered: String?
+    @FocusState private var focused: String?
+
+    private var described: IconAction? {
+        actions.first { $0.id == hovered } ?? actions.first { $0.id == focused }
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(actions) { item in
+                Button(action: item.action) {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 15))
+                        .frame(width: 20, height: 22)
+                }
+                .buttonStyle(FramedButtonStyle(isCompact: true))
+                .focused($focused, equals: item.id)
+                .disabled(item.isDisabled)
+                .onHover { isInside in
+                    if isInside { hovered = item.id } else if hovered == item.id { hovered = nil }
+                }
+                .accessibilityLabel(item.title)
+            }
+            if let described {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(described.title)
+                    Text(described.shortcut).foregroundStyle(DashboardTheme.secondary)
+                }
+                .font(DashboardTheme.captionFont)
+                .fixedSize()
+                .padding(.leading, 3)
+                .accessibilityHidden(true)
+            }
+            Spacer(minLength: 0)
+        }
+        // Hauteur fixe : le texte au survol ne déplace pas la liste.
+        .frame(height: 32)
+    }
+}
+
 // MARK: - Onglets
 
 /// L'onglet actif est en gras et souligné de 3 px. Un filet adouci signale le survol des autres.
@@ -387,6 +443,48 @@ struct TextInput: View {
                 .accessibilityHint(error ?? hint ?? "")
         }
         .onAppear { if autofocus { isFocused = true } }
+    }
+}
+
+/// Nombre saisi au clavier ou réglé avec les flèches.
+struct NumberInput: View {
+    let label: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    var step = 1
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(label)
+            TextField(label, text: $text)
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .font(DashboardTheme.dataFont)
+                .multilineTextAlignment(.trailing)
+                .focused($isFocused)
+                .modifier(FieldLine(isFocused: isFocused))
+                .frame(width: 48)
+                .onSubmit(commit)
+            Stepper(label, value: $value, in: range, step: step).labelsHidden()
+        }
+        .onAppear { text = String(value) }
+        .onDisappear(perform: commit)
+        .onChange(of: value) { text = String($0) }
+        // Enregistré en fin de saisie : « 150 » passe par « 1 » puis « 15 ».
+        .onChange(of: isFocused) { if !$0 { commit() } }
+    }
+
+    private func commit() {
+        value = Self.value(from: text, in: range) ?? value
+        text = String(value)
+    }
+
+    /// Ramené aux limites. Nil si le texte n'est pas un nombre entier.
+    static func value(from text: String, in range: ClosedRange<Int>) -> Int? {
+        guard let number = Int(text.trimmingCharacters(in: .whitespaces)) else { return nil }
+        return min(max(number, range.lowerBound), range.upperBound)
     }
 }
 

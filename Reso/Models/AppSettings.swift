@@ -24,6 +24,7 @@ enum AppSettings {
 
     static let defaultCooldown: Int   = 5       // secondes
     static let defaultMaxEntries: Int = 20
+    static let historyRange = 5...200
 
     // MARK: - Lecture
 

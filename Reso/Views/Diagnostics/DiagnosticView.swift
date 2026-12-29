@@ -122,9 +122,9 @@ private struct PingView: View {
                 error: vm.pingError, isData: true, onSubmit: vm.startPing)
             Stepper("Paquets : \(vm.pingCount)", value: $vm.pingCount, in: 1...100)
                 .fixedSize()
-                .help("De 1 à 100 paquets. Par défaut : 10.")
+                .help("De 1 à 100 paquets")
             RunButton(
-                title: "Lancer le ping", stopTitle: "Arrêter le ping", isRunning: vm.isPinging,
+                title: "Ping", stopTitle: "Arrêter", isRunning: vm.isPinging,
                 isDisabled: vm.pingHost.isBlank, start: vm.startPing, stop: vm.stopPing)
         } result: {
             if vm.pingOutput.isEmpty {

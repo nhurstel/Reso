@@ -279,24 +279,24 @@ struct ProfileFormView: View {
         }
     }
 
-    // MARK: - Application automatique
+    // MARK: - Profil par Wi-Fi
 
     private var autoSwitch: some View {
-        FormSection("Application automatique") {
-            Toggle("Appliquer ce profil selon le réseau Wi-Fi", isOn: $viewModel.isAutoSwitchEnabled)
+        FormSection("Profil par Wi-Fi") {
+            Toggle("Appliquer ce profil quand le Mac rejoint un Wi-Fi", isOn: $viewModel.isAutoSwitchEnabled)
                 .toggleStyle(.square)
             if viewModel.isAutoSwitchEnabled {
                 TextInput(
-                    label: "Noms de réseau Wi-Fi (SSID)", text: $viewModel.autoSwitchSSIDsText,
+                    label: "Noms des Wi-Fi", text: $viewModel.autoSwitchSSIDsText,
                     example: "Studio, Bureau", hint: "Séparés par des virgules")
                 if let ssid = networkService.interfaces.first(where: { $0.type == .wifi })?.ssid, !ssid.isEmpty {
-                    Button("Ajouter le réseau « \(ssid) »") { addSSID(ssid) }
+                    Button("Ajouter « \(ssid) »") { addSSID(ssid) }
                         .buttonStyle(.framed)
                 }
                 Stepper(
-                    "Priorité, de 0 à 100 : \(viewModel.autoSwitchPriority)",
+                    "Priorité : \(viewModel.autoSwitchPriority)",
                     value: $viewModel.autoSwitchPriority, in: 0...100, step: 5)
-                Text("Si plusieurs profils correspondent au même réseau, la valeur la plus faible est prioritaire. Par défaut : 50.")
+                Text("Si plusieurs profils visent le même Wi-Fi, le nombre le plus petit l’emporte.")
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
                 LocationPermissionNotice()
