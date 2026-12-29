@@ -33,5 +33,6 @@
 | 2026-12-29 | `DisclosureGroup` : seule la petite flèche réagit, et le contenu se déplie hors de la fenêtre. « Ne déroule rien » pour l’utilisateur | Tester chaque commande par un clic sur son texte, à la taille réelle de la fenêtre |
 | 2026-12-29 | Réglage technique exposé (« délai entre deux applications ») et nom interne montré à l’utilisateur (« accès rapide », « application automatique ») : incompris | N’afficher un réglage que si quelqu’un a une raison de le changer. Nommer une option par son effet, avec un exemple, et dire ce qui se passe, pour qui, le risque et comment revenir |
 | 2026-12-29 | `git commit` enchaîné à `git status` sans lire la liste : `.claude/STATE.md`, déjà dans l’index, est parti sur GitHub | Lire `git diff --cached --name-only` avant de commiter, dans une commande séparée |
+| 2026-12-30 | Glisser-déposer : proposition `.move` alors que la source n’autorise que `.copy`, et type déclaré sans `public.data`. macOS risquait de refuser le dépôt | Comparer l’opération proposée au masque de la source, et les types écoutés par la zone de dépôt au type fourni |
 
 <!-- Format : [YYYY-MM-DD] | description du problème | règle actionnable -->

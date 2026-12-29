@@ -86,6 +86,7 @@
 		8C606DF76869967D22A73521 /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F906CD16F9BBCA9C58BC046 /* CoreLocation.framework */; };
 		8CDBFBC4E38FBF5F6FD81C8A /* SmallWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3FBA06231100EFA3E9A4B5D /* SmallWidgetView.swift */; };
 		92C749ED1ADE89F3D91F4A28 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8488616A5CB8CEAE6F9BB38B /* ServiceManagement.framework */; };
+		941894E402DC87936C39F727 /* ProfileListDrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B948731F4509BD1A6098B86 /* ProfileListDrop.swift */; };
 		94790EFC3B085B8E02F0FD81 /* TracerouteHop.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB756A33770C915A9497D0E /* TracerouteHop.swift */; };
 		94BAE3CECC277768CEEF185F /* MediumWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C10D7432B6BBD76685652BF /* MediumWidgetView.swift */; };
 		969512F461BCF281F2004A93 /* PrivilegeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13DC82C6CBEBF96F6256936C /* PrivilegeViewModel.swift */; };
@@ -197,6 +198,7 @@
 		359E5BD59FBFA78DBC73B669 /* CharterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharterTests.swift; sourceTree = "<group>"; };
 		36B4887B278E8D99FFB4F528 /* ProfileImportExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileImportExport.swift; sourceTree = "<group>"; };
 		384E1519895F9C18B77B92DC /* EncryptedStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedStoreTests.swift; sourceTree = "<group>"; };
+		3B948731F4509BD1A6098B86 /* ProfileListDrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileListDrop.swift; sourceTree = "<group>"; };
 		3FEA7DA3C746183D736CA5AE /* HistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStore.swift; sourceTree = "<group>"; };
 		4073C7AC4814E48D2D86383C /* NetworkInterface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkInterface.swift; sourceTree = "<group>"; };
 		4134B61E765F4CE9F0CA2D90 /* SpeedTestViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedTestViewModel.swift; sourceTree = "<group>"; };
@@ -488,6 +490,7 @@
 				96B264C6E7466A89BAEAF1B5 /* ProfileComparisonView.swift */,
 				929716906FF4E39205275B19 /* ProfileDetailView.swift */,
 				F45B95D8919DA31C1614A8B5 /* ProfileFormView.swift */,
+				3B948731F4509BD1A6098B86 /* ProfileListDrop.swift */,
 				5170758F3952BC7055CD62E1 /* ProfileListView.swift */,
 			);
 			path = Profiles;
@@ -913,6 +916,7 @@
 				E31C97512E992E9D8F868E4C /* ProfileFormView.swift in Sources */,
 				FF044BB48F79597A15237E97 /* ProfileFormViewModel.swift in Sources */,
 				7D09235940B501B748A22860 /* ProfileImportExport.swift in Sources */,
+				941894E402DC87936C39F727 /* ProfileListDrop.swift in Sources */,
 				E2D9358C6A3C0C308FA21192 /* ProfileListView.swift in Sources */,
 				6081ABDF5805E41F4A70F3CF /* ProfileStore.swift in Sources */,
 				57345ED877E59A26ACBAD865 /* ProfileViewModel.swift in Sources */,
@@ -1065,7 +1069,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1086,7 +1090,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = "Beta 1.4";
+				MARKETING_VERSION = "Beta 1.5";
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1152,7 +1156,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1167,7 +1171,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = "Beta 1.4";
+				MARKETING_VERSION = "Beta 1.5";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

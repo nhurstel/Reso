@@ -109,38 +109,42 @@ final class ProfileViewModel: ObservableObject {
     }
 
     private func setupFilterPipeline() {
-        Publishers.CombineLatest(profileStore.$items, $searchText)
-            .map { profiles, searchText -> [NetworkProfile] in
-                guard !searchText.isEmpty else { return profiles }
-                return profiles.filter {
+        Publishers.CombineLatest3(profileStore.$items, profileStore.groupStore.$items, $searchText)
+            .map { profiles, storedGroups, searchText -> ([NetworkProfile], [ProfileGroup]) in
+                let names = ProfileStore.groupNames(stored: storedGroups, profiles: profiles)
+                guard !searchText.isEmpty else {
+                    return (profiles, Self.sections(of: profiles, groups: names, showsEmpty: true))
+                }
+                let filtered = profiles.filter {
                     $0.name.localizedCaseInsensitiveContains(searchText)
                     || $0.interfaceDisplayName.localizedCaseInsensitiveContains(searchText)
                     || $0.ipAddress.contains(searchText)
                     || $0.groupName.localizedCaseInsensitiveContains(searchText)
                 }
+                return (filtered, Self.sections(of: filtered, groups: names, showsEmpty: false))
             }
-            .sink { [weak self] filtered in
-                guard let self else { return }
-                self.filteredProfiles = filtered
-                self.groupedProfiles = Self.buildGroupedProfiles(from: filtered)
+            .sink { [weak self] filtered, sections in
+                self?.filteredProfiles = filtered
+                self?.groupedProfiles = sections
             }
             .store(in: &cancellables)
     }
 
-    private static func buildGroupedProfiles(from profiles: [NetworkProfile]) -> [ProfileGroup] {
-        // Le groupe choisi par l'utilisateur l'emporte : un favori y reste, en tête.
+    /// Dans l'ordre choisi. Un favori reste dans son groupe, à sa place.
+    /// - Parameter showsEmpty: faux pendant une recherche, qui ne montre que ses résultats.
+    private nonisolated static func sections(
+        of profiles: [NetworkProfile], groups: [String], showsEmpty: Bool
+    ) -> [ProfileGroup] {
         let byGroup = Dictionary(grouping: profiles, by: \.groupName)
         let ungrouped = byGroup[""] ?? []
-        let names = byGroup.keys.filter { !$0.isEmpty }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         let sections = [ProfileGroup(id: .favorites, profiles: ungrouped.filter(\.isFavorite))]
-            + names.map { name in
-                let members = byGroup[name] ?? []
-                return ProfileGroup(
-                    id: .named(name), profiles: members.filter(\.isFavorite) + members.filter { !$0.isFavorite })
-            }
+            + groups.map { ProfileGroup(id: .named($0), profiles: byGroup[$0] ?? []) }
             + [ProfileGroup(id: .ungrouped, profiles: ungrouped.filter { !$0.isFavorite })]
-        return sections.filter { !$0.profiles.isEmpty }
+        return sections.filter { section in
+            guard section.profiles.isEmpty else { return true }
+            // « Sans groupe », même vide, permet de sortir un profil de son groupe en le glissant.
+            return showsEmpty && section.id != .favorites && !groups.isEmpty
+        }
     }
 
     func toggleFavorite(_ profile: NetworkProfile) {
@@ -149,7 +153,13 @@ final class ProfileViewModel: ObservableObject {
 
     // MARK: - CRUD
 
-    func addProfile() {
+    /// Groupe proposé dans le formulaire d'un nouveau profil.
+    private(set) var newProfileGroup = ""
+
+    func addProfile() { addProfile(in: "") }
+
+    func addProfile(in group: String) {
+        newProfileGroup = group
         profileToEdit = nil
         showProfileForm = true
     }
@@ -327,7 +337,7 @@ final class ProfileViewModel: ObservableObject {
         }
 
         func isValid(existing: [String]) -> Bool {
-            !name.trimmed.isEmpty && !members.isEmpty && nameError(existing: existing) == nil
+            !name.trimmed.isEmpty && nameError(existing: existing) == nil
         }
     }
 
@@ -349,7 +359,8 @@ final class ProfileViewModel: ObservableObject {
         if let original = draft.original {
             profileStore.replaceGroup(original, with: name, members: draft.members)
         } else {
-            profileStore.move(draft.members, to: name)
+            profileStore.addGroup(name)
+            if !draft.members.isEmpty { profileStore.move(draft.members, to: name) }
         }
         groupDraft = nil
         showFeedback("Groupe « \(name) » enregistré")
@@ -357,13 +368,28 @@ final class ProfileViewModel: ObservableObject {
 
     /// Les profils sont conservés, sans groupe.
     func deleteGroup(_ name: String) {
-        profileStore.replaceGroup(name, with: "", members: [])
+        profileStore.deleteGroup(name)
         showFeedback("Groupe « \(name) » supprimé")
+    }
+
+    /// Un profil qui fait partie d'une sélection multiple entraîne toute la sélection.
+    func movedIDs(with profile: NetworkProfile) -> Set<UUID> {
+        selectedProfiles.count > 1 && selectedProfiles.contains(profile.id) ? selectedProfiles : [profile.id]
     }
 
     func move(_ ids: Set<UUID>, to group: String) {
         profileStore.move(ids, to: group)
         showFeedback(Self.count(ids.count, "déplacé"))
+    }
+
+    /// Dépose des profils dans une section, à côté de `target` ou à la fin. Ils restent là où on les a
+    /// déposés : « Favoris » les ajoute aux favoris, « Sans groupe » les en retire.
+    func drop(_ ids: Set<UUID>, in section: ProfileGroup.Kind, near target: UUID? = nil, after: Bool = false) {
+        switch section {
+        case .favorites:       profileStore.move(ids, to: "", isFavorite: true, near: target, after: after)
+        case .ungrouped:       profileStore.move(ids, to: "", isFavorite: false, near: target, after: after)
+        case .named(let name): profileStore.move(ids, to: name, near: target, after: after)
+        }
     }
 
     // MARK: - Import / Export

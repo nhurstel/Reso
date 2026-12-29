@@ -57,7 +57,7 @@ Reso/
 │   ├── ProcessRunner.swift       # Seul point de lancement de processus (délai, annulation)
 │   ├── PrivilegedShell.swift     # Script administrateur et échappement
 │   ├── EncryptedStore.swift      # Persistance chiffrée commune (sauvegarde, erreurs de lecture)
-│   ├── ProfileStore.swift        # Profils
+│   ├── ProfileStore.swift        # Profils, et ordre des groupes (groups.resodb, vides compris)
 │   ├── HistoryStore.swift        # Historique des applications
 │   ├── MonitoringService.swift   # Monitoring temps réel (1Hz sampling)
 │   ├── ThroughputMeter.swift     # Compteurs 32 bits → débit et volume
@@ -134,6 +134,7 @@ ResoTests/                  # Tests unitaires (aucun accès au trousseau, aux vr
 - Version : `MARKETING_VERSION` et `CURRENT_PROJECT_VERSION` dans `project.yml` ; le second doit augmenter à chaque release (Sparkle)
 - Info.plist et `.entitlements` sont générés par XcodeGen : modifier `project.yml`, pas ces fichiers
 - Tests : `StorageLocation.ephemeral()`, `NetworkApplier.test()`, `NetworkService.simulated()` ; jamais `UserDefaults.standard`
+- Glisser-déposer : `onDrag` n’autorise que la copie, proposer `.copy` (voir `ProfileListDrop.swift`)
 - Changer les règles sudoers → incrémenter `QuickAccessRules.version`
 - Les commandes réseau (`networksetup`) nécessitent sudo → `NetworkApplier` gère l'escalade
 - L'app n'est pas sandboxée (nécessaire pour l'accès réseau bas niveau)

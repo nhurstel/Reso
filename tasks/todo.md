@@ -374,3 +374,18 @@ Usage : application de bureau. Registres : Réglages (préférences, formulaires
 - [x] 6. Profil par Wi-Fi : textes et exemple
 - [x] 7. Accès administrateur : réécriture, bandeau et accueil compris
 - [x] 8. Tests, rendus en clair et en sombre, README, site : 452 tests, 0 échec, Release compilée
+
+## Groupes : vides, glisser-déposer, bouton + (2026-12-29)
+
+### Décisions
+- `groups.resodb` : liste ordonnée des noms, vides compris. `groupName` reste sur chaque profil (anciens fichiers lisibles).
+- Un groupe vidé reste. L'ordre choisi à la main l'emporte : les favoris ne passent plus en tête de leur groupe.
+- Déposer sur « Favoris » ajoute aux favoris ; sur « Sans groupe », sort du groupe et des favoris.
+
+### Étapes
+- [x] 1. Stockage et ordre des groupes, tests
+- [x] 2. Placement d'un ou plusieurs profils, tests
+- [x] 3. Liste : glisser-déposer des profils et des groupes, repère d'insertion
+- [x] 4. Bouton + sur le groupe, groupe vide, éditeur
+- [x] 5. Essais avec de vrais événements, rendus, README
+- [ ] À vérifier par Nathan : un vrai glisser-déposer à la souris
