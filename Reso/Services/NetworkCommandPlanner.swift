@@ -92,6 +92,27 @@ enum NetworkCommandPlanner {
         return plan
     }
 
+    // MARK: - Changer l'adresse
+
+    /// Remplace adresse, masque et passerelle, et garde le reste de l'interface.
+    /// - Parameter dnsInUse: serveurs en cours d'utilisation. En quittant DHCP, ceux du bail
+    ///   disparaissent : sans les réécrire, plus aucun nom ne serait résolu.
+    /// - Throws: `AppError.invalidProfile` si une valeur est invalide.
+    static func commands(
+        for settings: AddressSettings, dnsInUse: [String], from current: ServiceConfiguration, service: String
+    ) throws -> [PrivilegedCommand] {
+        if let problem = settings.problems.first { throw AppError.invalidProfile(problem) }
+        let values = settings.trimmed
+        let gateway = values.gateway.isEmpty ? [] : [values.gateway]
+        var plan = [PrivilegedCommand.networksetup("-setmanual", [service, values.address, values.mask] + gateway)]
+        if case .manual = current.ipv4 { return plan }
+        let servers = dnsInUse.filter(IPValidator.isValidIP)
+        if current.dnsServers.isEmpty, !servers.isEmpty {
+            plan.append(.networksetup("-setdnsservers", [service] + servers))
+        }
+        return plan
+    }
+
     // MARK: - Revenir en arrière
 
     /// Commandes qui remettent le service dans l'état relevé avant `applied`.

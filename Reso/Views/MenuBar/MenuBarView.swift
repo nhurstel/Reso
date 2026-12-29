@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - MenuBarView
-// Dropdown rapide depuis la menu bar
+// Panneau de la barre des menus : état, changement de profil, actions courantes.
 
 struct MenuBarView: View {
     @EnvironmentObject var profileVM: ProfileViewModel
@@ -11,288 +11,215 @@ struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(spacing: 0) {
-            MenuBarHeader()
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 8)
-
-            Divider()
-
-            if let lastProfile = autoSwitchService.lastAutoSwitchedProfileName {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.accentText)
-                    Text(lastProfile)
-                        .font(.callout)
-                        .lineLimit(1)
-                    Spacer()
-                    if let date = autoSwitchService.lastAutoSwitchDate {
-                        Text(date, style: .relative)
-                            .font(.caption2)
-                            .foregroundStyle(DashboardTheme.textTertiary)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-
-                Divider()
-            }
-
+        VStack(alignment: .leading, spacing: 0) {
+            MenuBarConnection()
+            Rule()
+            feedback
             if !profileStore.profiles.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(profileVM.groupedProfiles) { entry in
-                        Text(entry.group.isEmpty ? "PROFILS" : entry.group.uppercased())
-                            .font(.caption2.bold())
-                            .foregroundStyle(DashboardTheme.textTertiary)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 10)
-
-                        ForEach(entry.profiles) { profile in
-                            MenuBarProfileRow(profile: profile)
-                        }
-                    }
-                }
-                .padding(.bottom, 8)
-
-                Divider()
+                profiles
+                Rule()
             }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("INTERFACES")
-                    .font(.caption2.bold())
-                    .foregroundStyle(DashboardTheme.textTertiary)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
-
-                ForEach(networkService.interfaces.filter { $0.isActive }) { iface in
-                    MenuBarInterfaceRow(interface: iface)
-                }
-
-                if networkService.interfaces.filter({ $0.isActive }).isEmpty {
-                    Text("Aucune interface active")
-                        .font(.callout)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 6)
-                }
-            }
-            .padding(.bottom, 8)
-
-            Divider()
-
-            VStack(spacing: 2) {
-                MenuBarAction(title: "Ouvrir Reso", icon: "macwindow") {
-                    openWindow(id: "main")
-                    NSApplication.shared.activate(ignoringOtherApps: true)
-                }
-                .help("Ouvrir la fenêtre principale de Reso")
-                MenuBarAction(title: "Vider le cache DNS", icon: "arrow.clockwise.icloud") {
-                    profileVM.flushDNS()
-                }
-                .help("Vider le cache DNS local (dscacheutil -flushcache)")
-                MenuBarAction(title: "Actualiser les interfaces", icon: "arrow.clockwise") {
-                    networkService.refresh()
-                }
-                .help("Actualiser la liste des interfaces réseau")
-                MenuBarAction(
-                    title: autoSwitchService.isEnabled ? "AutoSwitch : actif" : "AutoSwitch : inactif",
-                    icon: autoSwitchService.isEnabled ? "arrow.triangle.2.circlepath.circle.fill" : "arrow.triangle.2.circlepath.circle"
-                ) {
-                    autoSwitchService.isEnabled.toggle()
-                }
-                Divider().padding(.horizontal, 8)
-                MenuBarAction(title: "Quitter Reso", icon: "power") {
-                    NSApplication.shared.terminate(nil)
-                }
-            }
-            .padding(.vertical, 4)
+            autoSwitch
+            Rule()
+            actions
         }
-        .frame(width: 300)
+        .frame(width: 320)
+        .appSurface()
+    }
+
+    // MARK: - Résultat
+
+    /// La fenêtre principale peut être fermée : le résultat s'affiche aussi ici.
+    @ViewBuilder
+    private var feedback: some View {
+        if let message = profileVM.applyError {
+            NoticeBar(level: .critical, title: message) {}
+        } else if let message = profileVM.applySuccess {
+            NoticeBar(level: .normal, title: message) {}
+        }
+    }
+
+    // MARK: - Profils
+
+    private var profiles: some View {
+        section("Appliquer un profil") {
+            ForEach(profileVM.groupedProfiles) { group in
+                if profileVM.groupedProfiles.count > 1 {
+                    Text(group.group.isEmpty ? "Sans groupe" : group.group)
+                        .caption()
+                        .padding(.horizontal, DashboardTheme.margin)
+                        .padding(.top, 6)
+                }
+                ForEach(group.profiles) { profile in
+                    MenuBarProfileRow(
+                        profile: profile,
+                        isActive: profileVM.activeProfileIDs.contains(profile.id),
+                        operation: profileVM.operation
+                    ) { profileVM.applyProfile(profile) }
+                }
+            }
+        }
+    }
+
+    // MARK: - Application automatique
+
+    private var autoSwitch: some View {
+        Toggle(isOn: $autoSwitchService.isEnabled) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Application automatique")
+                if let name = autoSwitchService.lastAutoSwitchedProfileName,
+                   let date = autoSwitchService.lastAutoSwitchDate {
+                    Text("Dernière application : \(name), \(Measure.dayAndTime(date))")
+                        .caption()
+                        .lineLimit(2)
+                }
+            }
+        }
+        .toggleStyle(.square)
+        .help("Application du profil associé au réseau Wi-Fi, à la connexion")
+        .padding(.horizontal, DashboardTheme.margin)
+        .padding(.vertical, 10)
+    }
+
+    // MARK: - Actions
+
+    private var actions: some View {
+        VStack(spacing: 0) {
+            MenuBarRow(action: {
+                openWindow(id: "main")
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }) { Text("Ouvrir Reso") }
+            MenuBarRow(isBusy: networkService.isRefreshing, action: networkService.refresh) {
+                Text("Actualiser les interfaces")
+            }
+            MenuBarRow(isBusy: profileVM.operation == .flushDNS, action: profileVM.flushDNS) {
+                Text("Vider le cache DNS")
+            }
+            .disabled(profileVM.isApplying && profileVM.operation != .flushDNS)
+            MenuBarRow(action: { NSApplication.shared.terminate(nil) }) { Text("Quitter Reso") }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionTitle(title)
+                .padding(.horizontal, DashboardTheme.margin)
+                .padding(.top, 10)
+                .padding(.bottom, 4)
+            content()
+        }
+        .padding(.bottom, 8)
     }
 }
 
-// MARK: - Header
+// MARK: - Connexion
 
-struct MenuBarHeader: View {
+private struct MenuBarConnection: View {
     @EnvironmentObject var networkService: NetworkService
     @EnvironmentObject var monitoringService: MonitoringService
 
-    var activeInterface: NetworkInterface? {
-        networkService.primaryInterface
+    private var active: [NetworkInterface] {
+        networkService.interfaces.filter { $0.isActive && $0.type != .loopback }
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: activeInterface?.type.icon ?? "network.slash")
-                .font(.title2)
-                .foregroundStyle(activeInterface != nil ? DashboardTheme.success : DashboardTheme.destructive)
-                .frame(width: 32)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(activeInterface?.displayName ?? "Non connecté")
-                    .font(.headline)
-                if let ip = activeInterface?.ipv4Address {
-                    Text(ip)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                } else if let iface = activeInterface {
-                    Text(iface.isActive ? "Actif" : "Inactif")
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                }
-                if let ssid = activeInterface?.ssid {
-                    Text(ssid)
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-                if monitoringService.isMonitoring {
-                    MenuBarThroughputRow(
-                        rxBps: monitoringService.currentThroughputIn,
-                        txBps: monitoringService.currentThroughputOut
-                    )
+        VStack(alignment: .leading, spacing: 0) {
+            if let date = monitoringService.lostSince { ConnectionLostBanner(lastReception: date) }
+            VStack(alignment: .leading, spacing: 12) {
+                if active.isEmpty { StatusLabel(.alert, "Aucune interface active") }
+                ForEach(active, content: row)
+                if monitoringService.isMonitoring, monitoringService.lostSince == nil,
+                   let sample = monitoringService.samples.last {
+                    HStack(spacing: DashboardTheme.linkSpacing) {
+                        Text("Entrant : \(MonitoringSample.formatThroughput(sample.throughputIn))")
+                        Text("Sortant : \(MonitoringSample.formatThroughput(sample.throughputOut))")
+                    }
+                    .font(DashboardTheme.captionFont)
+                    .monospacedDigit()
                 }
             }
-
-            Spacer()
-
-            StatusDot(color: activeInterface != nil ? DashboardTheme.success : DashboardTheme.destructive, isActive: activeInterface != nil, animated: false)
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.vertical, 12)
         }
     }
-}
 
-// MARK: - Throughput row (affiché uniquement quand le monitoring est actif)
-
-private struct MenuBarThroughputRow: View {
-    let rxBps: Double
-    let txBps: Double
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Label(formatBps(rxBps), systemImage: "arrow.down")
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(DashboardTheme.chartBlue)
-            Label(formatBps(txBps), systemImage: "arrow.up")
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundStyle(DashboardTheme.accentText)
-        }
-        .labelStyle(.titleAndIcon)
-    }
-
-    private func formatBps(_ bps: Double) -> String {
-        switch bps {
-        case ..<1_000:          return String(format: "%.0f o/s", bps)
-        case ..<1_000_000:      return String(format: "%.1f Ko/s", bps / 1_000)
-        default:                return String(format: "%.1f Mo/s", bps / 1_000_000)
-        }
-    }
-}
-
-// MARK: - Profile row
-
-struct MenuBarProfileRow: View {
-    let profile: NetworkProfile
-    @EnvironmentObject var profileVM: ProfileViewModel
-
-    var body: some View {
-        Button {
-            profileVM.applyProfile(profile)
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: profile.icon)
-                    .frame(width: 16)
-                    .foregroundStyle(profile.profileColor.color)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(profile.name)
-                        .font(.callout)
-                    Text(profile.summary)
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                }
-                Spacer()
-                if profile.isDefault {
-                    Image(systemName: "star.fill")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.brandPeach)
-                }
-                Image(systemName: "bolt")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textTertiary)
+    private func row(_ interface: NetworkInterface) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(interface.displayName).bold()
+                Spacer(minLength: 8)
+                if let ssid = interface.ssid { Text(ssid).caption() }
             }
-            .contentShape(Rectangle())
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+            .lineLimit(1)
+            HStack(alignment: .firstTextBaseline) {
+                MonoText(interface.ipDisplay)
+                Spacer(minLength: 8)
+                if let address = interface.ipv4Address {
+                    Button("Copier l’adresse") { address.copyToPasteboard() }
+                        .buttonStyle(.compact)
+                        .accessibilityLabel("Copier l’adresse de \(interface.displayName)")
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .background(Color.clear)
-        .hoverEffect()
     }
 }
 
-// MARK: - Interface row
+// MARK: - Lignes
 
-struct MenuBarInterfaceRow: View {
-    let interface: NetworkInterface
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: interface.type.icon)
-                .frame(width: 16)
-                .foregroundStyle(DashboardTheme.textSecondary)
-            Text(interface.displayName)
-                .font(.callout)
-            Spacer()
-            Text(interface.ipDisplay)
-                .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(DashboardTheme.textSecondary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 5)
-    }
-}
-
-// MARK: - Action button
-
-struct MenuBarAction: View {
-    let title: String
-    let icon: String
+/// Action sur toute la largeur du panneau. Les graduations signalent l'action en cours.
+private struct MenuBarRow<Content: View>: View {
+    var isBusy = false
     let action: () -> Void
+    @ViewBuilder let content: Content
+    @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .frame(width: 16)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Text(title)
-                    .font(.callout)
-                Spacer()
+        Button {
+            if !isBusy { action() }
+        } label: {
+            HStack(spacing: 8) {
+                content
+                if isBusy {
+                    Spacer(minLength: 0)
+                    BusyGraduations()
+                }
             }
-            .contentShape(Rectangle())
-            .padding(.horizontal, 16)
-            .padding(.vertical, 7)
-            .background(isHovered ? Color.secondary.opacity(0.15) : Color.clear)
+            .modifier(RowStyle(isHovered: isHovered && isEnabled && !isBusy, hasRule: false))
         }
         .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : DashboardTheme.disabledOpacity)
         .onHover { isHovered = $0 }
+        .accessibilityValue(isBusy ? "Action en cours" : "")
     }
 }
 
-// Hover effect helper
-extension View {
-    func hoverEffect() -> some View {
-        modifier(HoverEffectModifier())
-    }
-}
+private struct MenuBarProfileRow: View {
+    let profile: NetworkProfile
+    let isActive: Bool
+    let operation: ProfileViewModel.Operation?
+    let onApply: () -> Void
 
-struct HoverEffectModifier: ViewModifier {
-    @State private var hovered = false
-    func body(content: Content) -> some View {
-        content
-            .background(hovered ? Color.secondary.opacity(0.12) : Color.clear)
-            .onHover { hovered = $0 }
+    private var isBusy: Bool { operation == .apply(profile.id) }
+
+    var body: some View {
+        MenuBarRow(isBusy: isBusy, action: onApply) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                ProfileIcon(icon: profile.icon, color: profile.profileColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(profile.name).lineLimit(1)
+                    Text("\(profile.ipMode == .staticIP ? profile.ipAddress : "DHCP"), \(profile.interfaceDisplayName)")
+                        .caption()
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if isActive && !isBusy { StatusLabel(.normal, "Actif") }
+            }
+        }
+        .disabled(operation != nil && !isBusy)
+        .accessibilityLabel("Appliquer le profil \(profile.name)")
+        .accessibilityValue(isBusy ? "Action en cours" : isActive ? "Actif" : "Inactif")
     }
 }
 

@@ -1,227 +1,128 @@
 import SwiftUI
 
 // MARK: - DebugConsoleView
-// Panel de logs intégré en bas de la fenêtre principale.
+// Journal des commandes, en bas de la fenêtre principale.
 
 struct DebugConsoleView: View {
     @EnvironmentObject var console: DebugConsoleService
     @State private var isCollapsed = false
-    @State private var consoleHeight: CGFloat = 200
-
-    private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss.SSS"
-        return f
-    }()
 
     var body: some View {
         VStack(spacing: 0) {
-            // Barre de titre
-            consoleToolbar
-
+            toolbar
             if !isCollapsed {
-                DashboardDivider()
-
-                // Contenu des logs
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 1) {
-                            ForEach(console.filteredEntries) { entry in
-                                ConsoleLogRow(entry: entry)
-                                    .id(entry.id)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, 8)
-                    }
-                    .onChange(of: console.entries.count) { _ in
-                        if let last = console.filteredEntries.last {
-                            withAnimation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.15)) {
-                                proxy.scrollTo(last.id, anchor: .bottom)
-                            }
-                        }
-                    }
-                }
-                .frame(height: consoleHeight)
+                Rule()
+                journal.frame(height: 180)
             }
         }
-        .background(DashboardTheme.surfaceBase)
     }
 
-    // MARK: - Toolbar
+    // MARK: - Barre
 
-    private var consoleToolbar: some View {
-        HStack(spacing: 8) {
-            // Titre
-            HStack(spacing: 6) {
-                Image(systemName: "terminal")
-                    .font(.caption2)
-                    .foregroundStyle(DashboardTheme.accentText)
-                Text("CONSOLE")
-                    .font(.caption.weight(.bold))
-                    .tracking(1.2)
-                    .foregroundStyle(DashboardTheme.textTertiary)
+    private var toolbar: some View {
+        HStack(alignment: .fieldLine, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                SectionTitle("Console")
+                Text("Messages : \(console.filteredEntries.count) sur \(console.entries.count)").monospacedDigit()
             }
-
-            // Badge nombre d'entrées
-            Text("\(console.filteredEntries.count)")
-                .font(.caption2.bold())
-                .foregroundStyle(DashboardTheme.accentText)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(DashboardTheme.accentDim, in: Capsule())
-
+            .padding(.bottom, 7)
             Spacer()
-
             if !isCollapsed {
-                // Filtre catégorie
-                Menu {
-                    Button("Toutes") {
-                        console.filterCategory = nil
-                    }
-                    Divider()
-                    ForEach(console.availableCategories, id: \.self) { cat in
-                        Button(cat) {
-                            console.filterCategory = cat
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "line.3.horizontal.decrease")
-                            .font(.caption2)
-                        Text(console.filterCategory ?? "Catégorie")
-                            .font(.caption2)
-                    }
-                    .foregroundStyle(console.filterCategory != nil ? DashboardTheme.accentText : DashboardTheme.textSecondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(DashboardTheme.subtleBorder, in: RoundedRectangle(cornerRadius: 4))
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-
-                // Filtre niveau
-                Menu {
-                    Button("Tous") {
-                        console.filterLevel = nil
-                    }
-                    Divider()
-                    ForEach(DebugConsoleService.LogLevel.allCases) { level in
-                        Button {
-                            console.filterLevel = level
-                        } label: {
-                            Label(level.label, systemImage: level.icon)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: console.filterLevel?.icon ?? "slider.horizontal.3")
-                            .font(.caption2)
-                        Text(console.filterLevel?.label ?? "Niveau")
-                            .font(.caption2)
-                    }
-                    .foregroundStyle(console.filterLevel != nil ? DashboardTheme.accentText : DashboardTheme.textSecondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(DashboardTheme.subtleBorder, in: RoundedRectangle(cornerRadius: 4))
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-
-                // Bouton clear
-                Button {
-                    console.clear()
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                }
-                .buttonStyle(.plain)
-                .help("Effacer le journal")
+                SelectMenu(
+                    label: "Catégorie",
+                    options: [nil] + console.availableCategories.map(Optional.some),
+                    selection: $console.filterCategory,
+                    title: { $0 ?? "Toutes les catégories" })
+                SelectMenu(
+                    label: "Niveau",
+                    options: [nil] + DebugConsoleService.LogLevel.allCases.map(Optional.some),
+                    selection: $console.filterLevel,
+                    title: { $0?.title ?? "Tous les niveaux" })
+                Button("Vider le journal") { console.clear() }
+                    .buttonStyle(.compact)
+                    .disabled(console.entries.isEmpty)
             }
-
-            // Bouton collapse/expand
-            Button {
-                withAnimation(DashboardTheme.prefersReducedMotion ? nil : .easeInOut(duration: 0.2)) {
-                    isCollapsed.toggle()
-                }
-            } label: {
-                Image(systemName: isCollapsed ? "chevron.up" : "chevron.down")
-                    .font(.caption2)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-            }
-            .buttonStyle(.plain)
-            .help(isCollapsed ? "Afficher la console" : "Réduire la console")
+            Button(isCollapsed ? "Déplier la console" : "Replier la console") { isCollapsed.toggle() }
+                .buttonStyle(.compact)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.horizontal, DashboardTheme.margin)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Journal
+
+    private var journal: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 4) {
+                    ForEach(console.filteredEntries) { entry in
+                        ConsoleLogRow(entry: entry).id(entry.id)
+                    }
+                }
+                .padding(.vertical, 6)
+                .padding(.horizontal, DashboardTheme.margin)
+            }
+            .onChange(of: console.entries.count) { _ in
+                if let last = console.filteredEntries.last { proxy.scrollTo(last.id, anchor: .bottom) }
+            }
+        }
     }
 }
 
-// MARK: - Console Log Row
+// MARK: - ConsoleLogRow
 
-struct ConsoleLogRow: View {
+private struct ConsoleLogRow: View {
     let entry: DebugConsoleService.LogEntry
 
     private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss.SSS"
-        return f
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss.SSS"
+        return formatter
     }()
 
-    var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            // Timestamp
-            Text(Self.timeFormatter.string(from: entry.timestamp))
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(DashboardTheme.textTertiary)
-                .frame(width: 76, alignment: .leading)
-
-            // Level icon
-            Image(systemName: entry.level.icon)
-                .font(.system(size: 9))
-                .foregroundStyle(entry.level.color)
-                .frame(width: 12)
-
-            // Category badge
-            Text(entry.category.uppercased())
-                .font(.system(size: 8, weight: .bold, design: .monospaced))
-                .foregroundStyle(DashboardTheme.accentText)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 1)
-                .background(DashboardTheme.accentDim, in: RoundedRectangle(cornerRadius: 3))
-
-            // Message
-            Text(entry.message)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(entry.level.color)
-                .lineLimit(3)
-                .textSelection(.enabled)
+    /// Seuls les niveaux qui demandent une vérification portent un symbole.
+    private var status: StatusLevel? {
+        switch entry.level {
+        case .error:        return .critical
+        case .warning:      return .alert
+        case .info, .debug: return nil
         }
-        .padding(.vertical, 2)
-        .padding(.horizontal, 4)
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(Self.timeFormatter.string(from: entry.timestamp))
+                .font(DashboardTheme.dataFont)
+                .column(Column(width: 98))
+            Group {
+                if let status {
+                    StatusLabel(status, entry.level.title)
+                } else {
+                    Text(entry.level.title)
+                }
+            }
+            .column(Column(width: 120))
+            Text(entry.category).column(Column(width: 90))
+            MonoText(entry.message)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
 // MARK: - Preview
 
 #Preview {
-    VStack(spacing: 0) {
-        Spacer()
-        DashboardDivider()
-        DebugConsoleView()
-    }
-    .environmentObject({
-        let console = DebugConsoleService()
-        console.log("Application démarrée", category: "ui", level: .info)
-        console.log("3 profils chargés", category: "profiles", level: .info)
-        console.log("SSID initial : MonWiFi", category: "autoswitch", level: .info)
-        console.log("networksetup -setdhcp Wi-Fi", category: "apply", level: .debug)
-        console.log("Profil 'Bureau' appliqué via sudo", category: "apply", level: .info)
-        console.log("Validation sudoers échouée", category: "apply", level: .warning)
-        console.log("Erreur réseau : timeout", category: "network", level: .error)
-        return console
-    }())
-    .frame(width: 800, height: 400)
-    .background(DashboardTheme.background)
+    DebugConsoleView()
+        .environmentObject({
+            let console = DebugConsoleService()
+            console.log("Application démarrée", category: "ui", level: .info)
+            console.log("networksetup -setdhcp Wi-Fi", category: "apply", level: .debug)
+            console.log("Validation sudoers échouée", category: "apply", level: .warning)
+            console.log("Erreur réseau : délai dépassé", category: "network", level: .error)
+            return console
+        }())
+        .appSurface()
+        .frame(width: 800, height: 240)
 }

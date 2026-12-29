@@ -139,15 +139,13 @@ final class ProfileImportTests: XCTestCase {
         return try encoder.encode(ProfileExportWrapper(profiles: profiles))
     }
 
-    /// Un fichier reçu ne doit rien appliquer tout seul ni prendre la place du profil par défaut.
+    /// Un fichier reçu ne doit rien appliquer tout seul.
     func testImportedProfilesCannotActOnTheirOwn() throws {
         var shared = profile("Partagé", ip: "10.0.0.5")
-        shared.isDefault = true
         shared.isAutoSwitchEnabled = true
         shared.autoSwitchSSIDs = ["*"]
         let preview = try ProfileImport.read(file([shared]))
         let imported = try XCTUnwrap(preview.profiles.first)
-        XCTAssertFalse(imported.isDefault)
         XCTAssertFalse(imported.isAutoSwitchEnabled)
         XCTAssertEqual(imported.autoSwitchSSIDs, ["*"], "conservés pour une réactivation manuelle")
         XCTAssertNotEqual(imported.id, shared.id)

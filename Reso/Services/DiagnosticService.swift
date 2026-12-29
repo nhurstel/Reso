@@ -17,47 +17,36 @@ enum DiagnosticService {
 
     // MARK: - DNS Lookup
 
-    /// Exécute un dig vers le host et retourne la sortie complète.
-    static func dnsLookup(host: String, recordType: String = "A") async -> String {
+    /// Réponse de `dig`, vide si aucun enregistrement n'existe.
+    static func dnsLookup(host: String, recordType: String = "A") async throws -> String {
         ResoLogger.diagnostic.info("DNS lookup : \(host) \(recordType)")
         // Un PTR se demande sur le nom inversé ; `-x` le construit à partir de l'adresse.
         let query = recordType == "PTR" && IPValidator.isValidIP(host) ? ["-x", host] : [host, recordType]
         do {
-            let output = try await ProcessRunner.run("/usr/bin/dig", query + ["+short", "+time=5", "+tries=2"], timeout: 15)
-            return output.message.isEmpty ? "Aucun résultat" : output.message
+            return try await ProcessRunner.run(
+                "/usr/bin/dig", query + ["+short", "+time=5", "+tries=2"], timeout: 15).message
         } catch {
             ResoLogger.diagnostic.error("DNS lookup échoué : \(error.localizedDescription)")
-            return "Erreur : \(error.localizedDescription)"
+            throw error
         }
     }
 
     // MARK: - External IP
 
     /// Récupère l'adresse IP publique via un service HTTPS.
-    static func fetchExternalIP() async -> String {
+    static func fetchExternalIP() async throws -> String {
         ResoLogger.diagnostic.info("Récupération de l'IP externe")
-
-        guard let url = URL(string: "https://api.ipify.org?format=json") else {
-            return "Erreur : URL invalide"
-        }
-
+        guard let url = URL(string: "https://api.ipify.org?format=json") else { throw URLError(.badURL) }
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else {
-                let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-                ResoLogger.diagnostic.error("IP externe : HTTP \(code)")
-                return "Erreur HTTP : \(code)"
-            }
-            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: String],
-               let ip = json["ip"] {
-                ResoLogger.diagnostic.info("IP externe : \(ip)")
-                return ip
-            }
-            return String(data: data, encoding: .utf8) ?? "Erreur : réponse illisible"
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: String]
+            guard let ip = json?["ip"], IPValidator.isValidIP(ip) else { throw URLError(.cannotParseResponse) }
+            ResoLogger.diagnostic.info("IP externe : \(ip)")
+            return ip
         } catch {
             ResoLogger.diagnostic.error("IP externe échoué : \(error.localizedDescription)")
-            return "Erreur : \(error.localizedDescription)"
+            throw error
         }
     }
 

@@ -9,7 +9,6 @@ final class AutoSwitchServiceTests: XCTestCase {
         name: String,
         ssids: [String] = [],
         priority: Int = 50,
-        isDefault: Bool = false,
         isAutoSwitch: Bool = true
     ) -> NetworkProfile {
         var p = NetworkProfile(
@@ -20,7 +19,6 @@ final class AutoSwitchServiceTests: XCTestCase {
         p.autoSwitchSSIDs = ssids
         p.autoSwitchPriority = priority
         p.isAutoSwitchEnabled = isAutoSwitch
-        p.isDefault = isDefault
         return p
     }
 
@@ -71,18 +69,6 @@ final class AutoSwitchServiceTests: XCTestCase {
         let service = AutoSwitchService(networkService: ns, profileStore: ps)
         let match = service.findMatchingProfile(for: "WiFi")
         XCTAssertEqual(match?.name, "HighPriority")
-    }
-
-    @MainActor
-    func testFindMatchingProfileDefaultTiebreaker() {
-        let ns = NetworkService.simulated()
-        let ps = ProfileStore(storage: .ephemeral())
-        ps.add(makeProfile(name: "NonDefault", ssids: ["WiFi"], priority: 50, isDefault: false))
-        ps.add(makeProfile(name: "Default", ssids: ["WiFi"], priority: 50, isDefault: true))
-
-        let service = AutoSwitchService(networkService: ns, profileStore: ps)
-        let match = service.findMatchingProfile(for: "WiFi")
-        XCTAssertEqual(match?.name, "Default")
     }
 
     @MainActor

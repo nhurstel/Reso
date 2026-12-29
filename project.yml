@@ -119,6 +119,10 @@ targets:
     sources:
       - path: ResoWidget
       - path: Shared
+      # Mêmes couleurs, traits, symboles d'état et formats de mesure que l'app
+      - path: Reso/Theme/DashboardTheme.swift
+      - path: Reso/Theme/StatusSymbol.swift
+      - path: Reso/Models/MonitoringSample.swift
     info:
       path: ResoWidget/Info.plist
       properties:

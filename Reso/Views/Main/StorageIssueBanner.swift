@@ -11,33 +11,22 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
 
     var body: some View {
         if let issue = store.storageIssue {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "externaldrive.badge.exclamationmark")
-                    .font(.title3)
-                    .foregroundStyle(DashboardTheme.warning)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(headline(issue))
-                        .font(.callout.bold())
-                        .foregroundStyle(DashboardTheme.textPrimary)
-                    Text(detail(issue))
-                        .font(.caption)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    actions(issue)
-                }
-                Spacer(minLength: 0)
+            NoticeBar(level: level(issue), title: headline(issue), message: detail(issue)) {
+                actions(issue)
             }
-            .glassCard(padding: 12)
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .confirmationDialog("Créer une liste vide ?", isPresented: $confirmsStartOver) {
+            .confirmationDialog("Créer une liste vide ?", isPresented: $confirmsStartOver, titleVisibility: .visible) {
                 Button("Créer une liste vide", role: .destructive) { store.startOver() }
-                Button("Annuler", role: .cancel) {}
+                Button("Annuler la création", role: .cancel) {}
             } message: {
-                Text("Le fichier illisible est conservé dans le même dossier.")
+                Text("La liste sera vide. Le fichier illisible est conservé dans le même dossier.")
             }
         }
+    }
+
+    /// Critique quand des données ne peuvent plus être lues ou enregistrées.
+    private func level(_ issue: StorageIssue) -> StatusLevel {
+        if case .recovered = issue { return .alert }
+        return .critical
     }
 
     private func headline(_ issue: StorageIssue) -> String {
@@ -51,7 +40,7 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
     private func detail(_ issue: StorageIssue) -> String {
         switch issue {
         case .unreadable(let reason):
-            return "\(reason). Le fichier n’a pas été modifié. Aucun enregistrement n’est possible tant que le problème persiste."
+            return "\(reason). Le fichier n’a pas été modifié. Aucun enregistrement n’est possible tant qu’il reste illisible."
         case .recovered:
             return "Le fichier principal était illisible. Vérifier la présence des dernières modifications."
         case .writeFailed(let reason):
@@ -59,33 +48,21 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
         }
     }
 
-    @ViewBuilder
     private func actions(_ issue: StorageIssue) -> some View {
-        HStack(spacing: 8) {
+        VStack(alignment: .trailing, spacing: 8) {
             switch issue {
             case .unreadable:
-                Button("Réessayer") { store.reload() }
-                    .buttonStyle(DashboardPrimaryButtonStyle())
-                showInFinder
-                Button("Créer une liste vide…") { confirmsStartOver = true }
-                    .buttonStyle(DashboardSecondaryButtonStyle())
+                Button("Relire le fichier") { store.reload() }.buttonStyle(.framed)
+                Button("Créer une liste vide…") { confirmsStartOver = true }.buttonStyle(.framed)
             case .recovered:
-                Button("Fermer") { store.dismissIssue() }
-                    .buttonStyle(DashboardPrimaryButtonStyle())
-                showInFinder
+                Button("Fermer le message") { store.dismissIssue() }.buttonStyle(.framed)
             case .writeFailed:
-                Button("Réessayer") { store.save() }
-                    .buttonStyle(DashboardPrimaryButtonStyle())
-                showInFinder
+                Button("Enregistrer de nouveau") { store.save() }.buttonStyle(.framed)
             }
+            Button("Afficher le fichier") {
+                NSWorkspace.shared.activateFileViewerSelecting([store.fileURL])
+            }
+            .buttonStyle(.framed)
         }
-        .padding(.top, 4)
-    }
-
-    private var showInFinder: some View {
-        Button("Afficher dans le Finder") {
-            NSWorkspace.shared.activateFileViewerSelecting([store.fileURL])
-        }
-        .buttonStyle(DashboardSecondaryButtonStyle())
     }
 }

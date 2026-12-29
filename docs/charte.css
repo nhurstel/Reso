@@ -1,0 +1,762 @@
+/* Charte de Nathan HURSTEL, version 4.7 (2026-12-29). Exemples de composants, à adapter selon l'usage : voir CHARTE.md.
+   Fond sombre : <html class="noir">, ou class="noir" sur un seul bloc.
+   Réglage du système : <html class="auto">.
+   Lecture à distance : <html class="noir distance" style="--distance: 2">, distance en mètres.
+   PDF destiné à l'écran, couleurs conservées : <html class="ecran">.
+   Navigateurs : Chrome 111, Safari 16.2, Firefox 121 au minimum. */
+
+:root {
+  --clair: #fafbfb;
+  --sombre: #111316;
+
+  --fond: var(--clair);
+  --encre: var(--sombre);
+
+  /* États. Texte : 7:1 au minimum. Fond plein critique : 4,5:1 au minimum, texte en gras. */
+  --critique: #8f1d1d;
+  --critique-fond: #c62828;
+  --critique-texte: var(--clair);
+  --alerte: var(--sombre);
+  --alerte-fond: #ffb300;
+  --ok: #1c5434;
+  --perte-fond: var(--sombre);
+
+  --police: 'Helvetica Neue', 'TeX Gyre Heros', Helvetica, Arial, sans-serif;
+  --chasse-fixe: ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --corps: 1.0625rem; /* 17 px ; 16 px sur téléphone ; 13 à 15 px dans une application de bureau */
+  --petit: max(0.8125em, 12px); /* légende, note */
+  --technique: max(0.8125em, 13px); /* adresse, version, code */
+  --titre: 1.4em;
+
+  --filet: 1px; /* état normal */
+  --anneau: 2px; /* focus clavier */
+  --appui: 3px; /* onglet actif, élément prioritaire, erreur */
+  --barre: 5px; /* élément sélectionné */
+
+  --rayon: 6px; /* message, ligne de tableau */
+  --rayon-bloc: 12px; /* carte, boîte de dialogue, photographie */
+
+  --bord: 20px;
+  --lecture: 36em;
+  --repere: 6.4em; /* largeur de la colonne des libellés */
+
+  color-scheme: light;
+}
+
+.noir {
+  --fond: var(--sombre);
+  --encre: var(--clair);
+  --critique: #ff958c;
+  --alerte: #ffb300;
+  --alerte-fond: transparent;
+  --ok: #88c19b;
+  --perte-fond: #4b4d4f;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .auto {
+    --fond: var(--sombre);
+    --encre: var(--clair);
+    --critique: #ff958c;
+    --alerte: #ffb300;
+    --alerte-fond: transparent;
+    --ok: #88c19b;
+    --perte-fond: #4b4d4f;
+    color-scheme: dark;
+  }
+}
+
+/* Lecture à distance : capitales de 20 minutes d'arc.
+   --distance : distance de lecture, en mètres.
+   --pas : largeur d'un pixel CSS, en millimètres. 0,277 pour un écran de 24 pouces en 1920 × 1080. */
+.distance {
+  --distance: 1;
+  --pas: 0.277;
+  --corps: calc(var(--distance) * 8.2px / var(--pas));
+
+  font-size: var(--corps);
+}
+
+/* Nuances dérivées de l'encre, recalculées sur chaque fond */
+:root,
+.noir {
+  --secondaire: color-mix(in srgb, var(--encre) 80%, var(--fond)); /* légende, note, donnée périmée */
+  --separation: color-mix(in srgb, var(--encre) 25%, var(--fond)); /* filet sans fonction, jamais le cadre d'un bouton ou d'un champ */
+  --surface: color-mix(in srgb, var(--encre) 6%, var(--fond)); /* carte, encadré, ligne sélectionnée */
+  --support: var(--fond); /* couleur placée sous le composant */
+}
+
+/* Réglage système de contraste élevé : noir et blanc purs */
+@media (prefers-contrast: more) {
+  :root {
+    --clair: #fff;
+    --sombre: #000;
+  }
+
+  :root,
+  .noir {
+    --secondaire: var(--encre);
+    --separation: var(--encre);
+  }
+}
+
+/* Téléphone */
+@media (max-width: 820px) and (orientation: portrait) {
+  :root:not(.distance) {
+    --corps: 1rem;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --bord: 10px;
+  }
+}
+
+/* Impression : noir seul sur papier blanc, y compris pour un bloc sombre */
+@media print {
+  :root:not(.ecran),
+  :root:not(.ecran) .noir {
+    --fond: #fff;
+    --encre: #000;
+    --secondaire: #000;
+    --separation: #000;
+    --surface: #fff;
+    --support: #fff;
+    --critique: #000;
+    --critique-fond: #000;
+    --critique-texte: #fff;
+    --alerte: #000;
+    --alerte-fond: transparent;
+    --ok: #000;
+    --perte-fond: #000;
+    --petit: max(0.8125em, 8pt);
+    --technique: max(0.8125em, 8pt);
+    color-scheme: light;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body,
+.noir {
+  background: var(--fond);
+  color: var(--encre);
+}
+
+body {
+  font: var(--corps) / 1.5 var(--police);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Texte */
+
+h1,
+h2,
+h3 {
+  font: inherit;
+  font-weight: 700;
+}
+
+h1 {
+  margin-bottom: 0.6em;
+  font-size: var(--titre);
+  line-height: 1.2;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Texte long : espacements automatiques entre les blocs d'une page de documentation */
+.texte > * + * {
+  margin-top: 1em;
+}
+
+.texte > * + :is(h2, h3) {
+  margin-top: 2em;
+}
+
+.texte > :is(h2, h3) + * {
+  margin-top: 0.6em;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: var(--filet);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: var(--anneau);
+}
+
+:focus-visible {
+  outline: var(--anneau) solid var(--encre);
+  outline-offset: 3px;
+}
+
+.petit {
+  font-size: var(--petit);
+}
+
+.secondaire {
+  color: var(--secondaire);
+}
+
+/* Donnée technique : adresse, version, langage, code */
+.technique,
+code,
+pre {
+  font: var(--technique) / 1.4 var(--chasse-fixe);
+}
+
+pre {
+  overflow-x: auto;
+}
+
+.liste {
+  padding: 0;
+  list-style: none;
+}
+
+.liste li {
+  padding: 0.22em 0;
+}
+
+/* Libellé à gauche, contenu à droite */
+.rang {
+  display: grid;
+  grid-template-columns: var(--repere) minmax(0, 1fr);
+  align-items: baseline;
+}
+
+/* Carte : bloc de contenu, sans cadre */
+.carte {
+  --support: var(--surface);
+
+  padding: 1.6em;
+  border-radius: var(--rayon-bloc);
+  background: var(--surface);
+}
+
+/* Encadré : intitulé obligatoire, sans cadre, pour éviter la confusion avec un bouton */
+.case {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2em;
+  width: fit-content;
+  padding: 0.8em 1.1em;
+  border-radius: var(--rayon);
+  background: color-mix(in srgb, var(--encre) 6%, var(--support));
+}
+
+img.photo,
+video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--rayon-bloc);
+  filter: grayscale(1);
+}
+
+/* Boutons et champs : des lignes fines, sans fond au repos */
+
+button,
+.bouton,
+input,
+select,
+textarea {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--encre);
+  font: inherit;
+}
+
+/* Bouton : cadre fin, rempli au survol */
+button,
+.bouton {
+  display: inline-block;
+  padding: 0.55em 1.2em;
+  border: var(--filet) solid color-mix(in srgb, var(--encre) 55%, var(--support));
+  border-radius: var(--rayon);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Action principale : cadre de 2 px. La marge intérieure compense, la hauteur reste la même. */
+.principal {
+  padding: calc(0.55em - 1px) calc(1.2em - 1px);
+  border: 2px solid var(--encre);
+  font-weight: 700;
+}
+
+/* Sur un écran tactile, le survol resterait affiché après l'appui */
+@media (hover: hover) {
+  :is(button, .bouton):hover:not(:disabled, [aria-busy='true']) {
+    border-color: var(--encre);
+    background: var(--encre);
+    color: var(--fond);
+  }
+}
+
+/* Action en cours : aria-busy="true". Les graduations remplacent le texte, la largeur ne change pas. */
+:is(button, .bouton)[aria-busy='true'] {
+  position: relative;
+  color: transparent;
+  cursor: default;
+}
+
+:is(button, .bouton)[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 28px;
+  height: 14px;
+  margin: auto;
+  background:
+    repeating-linear-gradient(90deg, var(--encre) 0 4px, transparent 0 6px) 0 0 / 18px 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--encre) 0 1px, transparent 0 6px);
+  animation: graduations 0.6s steps(6, jump-none) infinite;
+}
+
+@keyframes graduations {
+  from { background-size: 0 100%, 100% 100%; }
+  to { background-size: 30px 100%, 100% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, .bouton)[aria-busy='true']::after {
+    animation: none;
+  }
+}
+
+:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+label {
+  display: block;
+}
+
+:is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range']) {
+  display: block;
+  width: 100%;
+  padding: 0.35em 0 0.45em;
+  border-bottom: var(--filet) solid var(--encre);
+}
+
+/* Champ : la ligne s'épaissit au survol, puis à la saisie */
+:is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range'], :disabled):hover {
+  box-shadow: inset 0 -1px var(--encre);
+}
+
+:is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range']):focus-visible {
+  outline: 0;
+  box-shadow: inset 0 calc(-1 * var(--appui)) var(--encre);
+}
+
+:is(input, select, textarea):not([type='checkbox'], [type='radio'])[aria-invalid='true'] {
+  border-color: var(--critique);
+  box-shadow: inset 0 calc(var(--filet) - var(--appui)) var(--critique);
+}
+
+:is(input, select, textarea):not([type='checkbox'], [type='radio'])[aria-invalid='true']:focus-visible {
+  box-shadow: inset 0 calc(-1 * var(--appui)) var(--critique);
+}
+
+select {
+  padding-right: 1.4em !important;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--encre) 50%) calc(100% - 0.35em) 50% / 0.35em 0.35em no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--encre) 50%) 100% 50% / 0.35em 0.35em no-repeat;
+  cursor: pointer;
+  appearance: none;
+}
+
+[type='checkbox'],
+[type='radio'] {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.5em;
+  border: var(--filet) solid var(--encre);
+  border-radius: 0.2em;
+  vertical-align: -0.18em;
+  appearance: none;
+}
+
+[type='radio'] {
+  border-radius: 50%;
+}
+
+:is([type='checkbox'], [type='radio']):checked {
+  background: var(--encre);
+  box-shadow: inset 0 0 0 0.18em var(--fond);
+}
+
+:is([type='checkbox'], [type='radio']):not(:disabled):hover {
+  border-width: var(--anneau);
+}
+
+/* Progression : graduations fines, épaissies jusqu'à la valeur atteinte. Toujours accompagnée d'un texte. */
+progress {
+  --reste: repeating-linear-gradient(90deg, color-mix(in srgb, var(--encre) 55%, var(--support)) 0 1px, transparent 0 6px);
+  --fait: repeating-linear-gradient(90deg, var(--encre) 0 4px, var(--support) 0 6px);
+
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin-top: 0.4em;
+  border: 0;
+  background: var(--reste);
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: none;
+}
+
+progress::-webkit-progress-value {
+  background: var(--fait);
+}
+
+progress::-moz-progress-bar {
+  background: var(--fait);
+}
+
+/* Curseur : trait vertical posé sur une ligne, épaisse jusqu'à la valeur choisie */
+[type='range'] {
+  --poignee: 6px;
+
+  display: block;
+  width: 100%;
+  height: 28px;
+  overflow: hidden;
+  background: linear-gradient(var(--encre), var(--encre)) center / 100% var(--filet) no-repeat;
+  cursor: pointer;
+  appearance: none;
+}
+
+[type='range']:not(:disabled):hover {
+  --poignee: 10px;
+}
+
+[type='range']::-webkit-slider-thumb {
+  width: var(--poignee);
+  height: 28px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--encre);
+  box-shadow: 0 0 0 5px var(--support);
+  border-image: linear-gradient(90deg, var(--encre) 50%, transparent 0) 0 1 / 12px 100vw / 0 calc(100vw + 5px);
+  appearance: none;
+}
+
+[type='range']::-moz-range-thumb {
+  width: var(--poignee);
+  height: 28px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--encre);
+  box-shadow: 0 0 0 5px var(--support);
+  border-image: linear-gradient(90deg, var(--encre) 50%, transparent 0) 0 1 / 12px 100vw / 0 calc(100vw + 5px);
+}
+
+/* Onglets : liens sans soulignement, onglet actif en gras et souligné d'un trait épais */
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.6em;
+}
+
+.onglets a {
+  padding: 0.25em 0;
+  border-bottom: var(--appui) solid transparent;
+  text-decoration: none;
+}
+
+.onglets a:hover {
+  border-color: var(--separation);
+}
+
+.onglets a[aria-current] {
+  border-color: var(--encre);
+  font-weight: 700;
+}
+
+/* Tableaux */
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.4em 1.2em 0.4em 0.9em;
+  border-bottom: var(--filet) solid var(--separation);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+thead th {
+  border-bottom: var(--appui) solid var(--encre);
+}
+
+.nombre {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Ligne sélectionnée : surface, barre latérale et gras */
+tr[aria-selected='true'] > * {
+  --ligne: color-mix(in srgb, var(--encre) 6%, var(--support));
+
+  background: var(--ligne);
+  font-weight: 700;
+}
+
+tr[aria-selected='true'] > :first-child {
+  position: relative;
+}
+
+tr[aria-selected='true'] > :first-child::before {
+  content: '';
+  position: absolute;
+  inset: 0.45em auto 0.45em 0.3em;
+  width: var(--barre);
+  background: currentColor;
+}
+
+/* Recouvrement de 1 px : aucune jointure visible entre les cellules */
+:is(tr[aria-selected='true'], tr:has(.critique:not(.acquitte))) > :not(:last-child) {
+  box-shadow: 1px 0 var(--ligne);
+}
+
+:is(tr[aria-selected='true'], tr:has(.critique:not(.acquitte))) > :first-child {
+  border-radius: var(--rayon) 0 0 var(--rayon);
+}
+
+:is(tr[aria-selected='true'], tr:has(.critique:not(.acquitte))) > :last-child {
+  border-radius: 0 var(--rayon) var(--rayon) 0;
+}
+
+/* États : symbole, texte et couleur. Symbole plein : à traiter. Symbole vide : acquitté. */
+
+.etat::before {
+  display: inline-block;
+  width: 1.3em;
+}
+
+.critique::before {
+  content: '■';
+  content: '■' / '';
+}
+
+.critique.acquitte::before {
+  content: '□';
+  content: '□' / '';
+}
+
+.alerte::before {
+  content: '▲';
+  content: '▲' / '';
+}
+
+.alerte.acquitte::before {
+  content: '△';
+  content: '△' / '';
+}
+
+.perte::before {
+  content: '×';
+  content: '×' / '';
+}
+
+.perime::before {
+  content: '◇';
+  content: '◇' / '';
+}
+
+.inconnu::before {
+  content: '?';
+  content: '?' / '';
+}
+
+.rien::before {
+  content: '○';
+  content: '○' / '';
+}
+
+.ok::before {
+  content: '●';
+  content: '●' / '';
+}
+
+td .etat {
+  white-space: nowrap;
+}
+
+.critique,
+.alerte,
+.perte {
+  font-weight: 700;
+}
+
+.critique {
+  color: var(--critique);
+}
+
+/* Étiquette ambre sur fond clair, texte ambre sur fond sombre */
+.alerte:not(.acquitte) {
+  border-radius: 0.1em;
+  background: var(--alerte-fond);
+  box-shadow: 0 0 0 0.22em var(--alerte-fond);
+  color: var(--alerte);
+}
+
+.acquitte {
+  font-weight: 400;
+}
+
+/* Dernière valeur connue, toujours accompagnée de son âge */
+.perime,
+.valeur-perimee {
+  color: var(--secondaire);
+}
+
+.ok::before {
+  color: var(--ok);
+}
+
+/* État critique : bandeau ou ligne entière sur fond plein */
+.bandeau,
+tr:has(.critique:not(.acquitte)) > * {
+  --ligne: var(--critique-fond);
+
+  border-color: transparent;
+  background: var(--ligne);
+  color: var(--critique-texte);
+  font-weight: 700;
+}
+
+:is(.bandeau, td) > .critique:not(.acquitte) {
+  color: inherit;
+}
+
+.bandeau {
+  padding: 0.6em var(--bord);
+  border-radius: var(--rayon);
+}
+
+/* Connexion perdue : bandeau neutre, les valeurs affichées ne sont plus actualisées */
+.bandeau:has(> .perte) {
+  --ligne: var(--perte-fond);
+}
+
+/* Les fonds porteurs d'information sont imprimés même si l'impression des arrière-plans est désactivée */
+.bandeau,
+tr:has(.critique:not(.acquitte)) > *,
+tr[aria-selected='true'] > :first-child::before,
+button,
+.bouton,
+[type='checkbox'],
+[type='radio'],
+[type='range'],
+progress {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Boîte de dialogue */
+dialog {
+  max-width: min(var(--lecture), 100vw - 2 * var(--bord));
+  margin: auto;
+  padding: 1.6em;
+  border: var(--filet) solid var(--encre);
+  border-radius: var(--rayon-bloc);
+  background: var(--fond);
+  color: var(--encre);
+}
+
+dialog::backdrop {
+  background: var(--fond);
+  opacity: 0.85;
+}
+
+/* Graphiques : séries distinguées par l'épaisseur du trait */
+.graphique {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--encre);
+  stroke-width: var(--filet);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graphique .principale {
+  stroke-width: var(--appui);
+}
+
+.graphique .seuil {
+  stroke-dasharray: 2 5;
+}
+
+.graphique text {
+  fill: var(--encre);
+  stroke: none;
+  font: 13px var(--police);
+}
+
+/* Dernière valeur : chiffre en gras à l'extrémité de la courbe */
+.graphique .valeur {
+  font-weight: 700;
+}
+
+@media (pointer: coarse) {
+  button,
+  .bouton,
+  select,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: 44px;
+  }
+
+  .onglets a,
+  label:has([type='checkbox'], [type='radio']) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Contraste élevé de Windows : composants natifs */
+@media (forced-colors: active) {
+  :is(button, .bouton)[aria-busy='true']::after {
+    content: none;
+  }
+
+  [type='checkbox'],
+  [type='radio'],
+  [type='range'],
+  progress,
+  select {
+    appearance: auto;
+  }
+}

@@ -1,389 +1,376 @@
 import SwiftUI
-import AppKit
 
 // MARK: - ProfileListView
 
 struct ProfileListView: View {
     @EnvironmentObject var profileVM: ProfileViewModel
     @EnvironmentObject var profileStore: ProfileStore
+
     @State private var profileToDelete: NetworkProfile?
-    @State private var showBatchDeleteConfirmation = false
-    @State private var showExportWarning = false
+    @State private var groupToDelete: String?
+    @State private var confirmsBatchDelete = false
+    /// Sections repliées, une par ligne.
+    @AppStorage(AppSettings.collapsedGroupsKey) private var collapsedGroups = ""
+    @FocusState private var isListFocused: Bool
+
+    /// Dans l'ordre affiché, sans les groupes repliés.
+    private var visibleProfiles: [NetworkProfile] {
+        profileVM.groupedProfiles.filter { !isCollapsed($0) }.flatMap(\.profiles)
+    }
+
+    /// Sans choix explicite, l'écran affiche le profil actif, à défaut le premier.
+    private var displayed: NetworkProfile? {
+        profileVM.selectedProfile
+            ?? visibleProfiles.first { profileVM.activeProfileIDs.contains($0.id) }
+            ?? visibleProfiles.first
+    }
+
+    private var hasMultipleSelection: Bool { profileVM.selectedProfiles.count > 1 }
 
     var body: some View {
-        HStack(spacing: 0) {
-            profileSidebar
-            DashboardDivider(vertical: true)
-            profileDetail
-        }
-        .background(DashboardTheme.background)
-        .confirmationDialog(
-            "Supprimer « \(profileToDelete?.name ?? "") » ?",
-            isPresented: Binding(
-                get: { profileToDelete != nil },
-                set: { if !$0 { profileToDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Supprimer", role: .destructive) {
-                if let profile = profileToDelete {
-                    profileVM.deleteProfile(profile)
-                    profileToDelete = nil
-                }
-            }
-            Button("Annuler", role: .cancel) {
-                profileToDelete = nil
-            }
-        } message: {
-            Text("Le profil sera supprimé définitivement.")
-        }
-        .confirmationDialog(
-            "Supprimer \(profileVM.selectedProfiles.count) profils ?",
-            isPresented: $showBatchDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Supprimer \(profileVM.selectedProfiles.count) profils", role: .destructive) {
-                profileVM.deleteSelectedProfiles()
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("Les profils sélectionnés seront supprimés définitivement.")
-        }
-        .alert("Exporter les profils", isPresented: $showExportWarning) {
-            Button("Exporter sans chiffrement") {
-                profileVM.exportAllProfiles()
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("Le fichier JSON n’est pas chiffré. Les données de configuration réseau (DNS, proxy, SSID) y sont lisibles.")
-        }
-    }
-
-    // MARK: - Sidebar
-
-    private var profileSidebar: some View {
         VStack(spacing: 0) {
-            profileHeader
-            DashboardSearchBar(text: $profileVM.searchText)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
-            DashboardDivider()
-            profileList
-        }
-        .frame(width: 300)
-        .background(DashboardTheme.surfaceBase)
-    }
-
-    // MARK: - Header
-
-    private var profileHeader: some View {
-        HStack {
-            Text("Profils")
-                .font(.title3.bold())
-                .foregroundStyle(DashboardTheme.textPrimary)
-
-            if profileVM.selectedProfiles.count > 1 {
-                Text("\(profileVM.selectedProfiles.count)")
-                    .font(.caption2.bold())
-                    .foregroundStyle(DashboardTheme.accentText)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(DashboardTheme.accentDim, in: Capsule())
-            }
-
-            Spacer()
-
-            profileActions
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-    }
-
-    // MARK: - Action buttons
-
-    private var profileActions: some View {
-        HStack(spacing: 6) {
-            if profileVM.selectedProfiles.count > 1 {
-                Button {
-                    showBatchDeleteConfirmation = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "trash")
-                            .font(.caption)
-                        Text("\(profileVM.selectedProfiles.count)")
-                            .font(.caption)
-                    }
+            header
+            Rule()
+            if profileStore.profiles.isEmpty {
+                EmptyState(
+                    message: "Aucun profil",
+                    detail: "Créer un profil, ou enregistrer une interface sous un profil depuis l’écran Interfaces. Un profil contient les réglages IP, DNS et proxy.")
+            } else {
+                HStack(spacing: 0) {
+                    list.frame(width: DashboardTheme.listWidth)
+                    Rule(axis: .vertical)
+                    detail.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .buttonStyle(DashboardDestructiveButtonStyle())
-                .help("Supprimer les \(profileVM.selectedProfiles.count) profils sélectionnés")
             }
-
-            Button { profileVM.importProfiles() } label: {
-                Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 14, weight: .medium))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(DashboardTheme.textSecondary)
-            .frame(width: 28, height: 28)
-            .background(DashboardTheme.hoverFill, in: RoundedRectangle(cornerRadius: 6))
-            .help("Importer des profils depuis un fichier JSON")
-
-            Button { showExportWarning = true } label: {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 14, weight: .medium))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(DashboardTheme.textSecondary)
-            .frame(width: 28, height: 28)
-            .background(DashboardTheme.hoverFill, in: RoundedRectangle(cornerRadius: 6))
-            .help("Exporter tous les profils en fichier JSON")
-            .disabled(profileStore.profiles.isEmpty)
-
-            Button { profileVM.snapshotCurrentInterface(nil) } label: {
-                Image(systemName: "camera.fill")
-                    .font(.system(size: 13, weight: .medium))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(DashboardTheme.textSecondary)
-            .frame(width: 28, height: 28)
-            .background(DashboardTheme.hoverFill, in: RoundedRectangle(cornerRadius: 6))
-            .help("Capturer la configuration de l’interface active dans un nouveau profil")
-
-            Button { profileVM.addProfile() } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(DashboardTheme.onAccent)
-            }
-            .buttonStyle(.plain)
-            .frame(width: 28, height: 28)
-            .background(DashboardTheme.accent, in: RoundedRectangle(cornerRadius: 6))
-            .help("Créer un profil réseau")
+        }
+        .confirmationDialog(
+            "Supprimer « \(profileToDelete?.name ?? "") » ?",
+            isPresented: Binding(get: { profileToDelete != nil }, set: { if !$0 { profileToDelete = nil } }),
+            titleVisibility: .visible,
+            presenting: profileToDelete
+        ) { profile in
+            Button("Supprimer le profil", role: .destructive) { profileVM.deleteProfile(profile) }
+            Button("Conserver le profil", role: .cancel) {}
+        } message: { _ in
+            Text("Le profil sera supprimé définitivement. La configuration réseau du Mac ne change pas.")
+        }
+        .confirmationDialog(
+            "Supprimer \(profileVM.selectedProfiles.count) profils ?",
+            isPresented: $confirmsBatchDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Supprimer les profils", role: .destructive) { profileVM.deleteSelectedProfiles() }
+            Button("Conserver les profils", role: .cancel) {}
+        } message: {
+            Text("Les profils seront supprimés définitivement. La configuration réseau du Mac ne change pas.")
+        }
+        .confirmationDialog(
+            "Supprimer le groupe « \(groupToDelete ?? "") » ?",
+            isPresented: Binding(get: { groupToDelete != nil }, set: { if !$0 { groupToDelete = nil } }),
+            titleVisibility: .visible,
+            presenting: groupToDelete
+        ) { group in
+            Button("Supprimer le groupe", role: .destructive) { profileVM.deleteGroup(group) }
+            Button("Conserver le groupe", role: .cancel) {}
+        } message: { _ in
+            Text("Ses profils sont conservés, sans groupe.")
         }
     }
 
-    // MARK: - Profile list
+    // MARK: - En-tête
 
-    @ViewBuilder
-    private var profileList: some View {
-        if profileStore.profiles.isEmpty {
-            profileEmptyState
-        } else {
-            profileScrollList
-        }
-    }
-
-    private var profileEmptyState: some View {
-        VStack {
-            Spacer()
-            VStack(spacing: 16) {
-                Image(systemName: "rectangle.stack.badge.plus")
-                    .font(.system(size: 42))
-                    .foregroundStyle(DashboardTheme.textTertiary)
-                    .symbolRenderingMode(.hierarchical)
-                Text("Aucun profil")
-                    .font(.headline)
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                Text("Créer un profil réseau ou en importer un.")
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .font(.caption)
-                    .frame(maxWidth: 200)
-                Button("Créer un profil") { profileVM.addProfile() }
-                    .buttonStyle(DashboardPrimaryButtonStyle())
+    private var header: some View {
+        PageHeader("Profils") {
+            Group {
+                Button("Importer des profils…") { profileVM.importProfiles() }
+                    .help("Importer des profils depuis un fichier (⇧⌘I)")
+                Button("Exporter les profils…") { profileVM.exportAllProfiles() }
+                    .disabled(profileStore.profiles.isEmpty)
+                    .help("Exporter tous les profils dans un fichier (⇧⌘E)")
+                Button("Créer un groupe…") {
+                    profileVM.createGroup(with: hasMultipleSelection ? profileVM.selectedProfiles : [])
+                }
+                .disabled(profileStore.profiles.isEmpty)
+                .help("Ranger des profils dans un groupe")
             }
-            Spacer()
+            .buttonStyle(.framed)
+            Button("Créer un profil") { profileVM.addProfile() }
+                .buttonStyle(profileStore.profiles.isEmpty ? .prominent : .framed)
+                .help("Créer un profil réseau (⌘N)")
         }
     }
 
-    private var profileScrollList: some View {
-        ScrollView {
-            VStack(spacing: 2) {
-                ForEach(profileVM.groupedProfiles) { entry in
-                    SectionHeader(entry.group.isEmpty ? "Profils" : entry.group)
+    // MARK: - Liste
 
-                    ForEach(entry.profiles) { profile in
-                        ProfileRowView(profile: profile) { handleProfileTap(profile) }
-                            .contextMenu { profileContextMenu(profile) }
+    private var list: some View {
+        VStack(spacing: 0) {
+            SearchField(label: "Rechercher un profil", hint: "Nom, groupe, interface ou adresse", text: $profileVM.searchText)
+                .padding(.horizontal, DashboardTheme.margin)
+                .padding(.vertical, 12)
+            Rule()
+            if profileVM.groupedProfiles.isEmpty {
+                EmptyState(message: "Aucun profil trouvé", detail: "Modifier ou effacer la recherche.")
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(profileVM.groupedProfiles) { section in
+                            groupHeader(section)
+                            if !isCollapsed(section) { ForEach(section.profiles) { row($0) } }
+                        }
+                    }
+                    .padding(.top, 6)
+                    .padding(.bottom, DashboardTheme.margin)
+                }
+                .arrowSelection(isFocused: $isListFocused) { offset in
+                    let next = visibleProfiles.map(\.id).neighbor(of: displayed?.id, offset: offset)
+                    if let profile = visibleProfiles.first(where: { $0.id == next }) {
+                        profileVM.toggleProfileSelection(profile, extend: false)
                     }
                 }
             }
-            .padding(.vertical, 4)
         }
     }
 
-    // MARK: - Detail
+    // MARK: - Groupes
+
+    /// Une recherche montre tous ses résultats, même dans un groupe replié.
+    private func isCollapsed(_ section: ProfileGroup) -> Bool {
+        hasGroupHeaders && profileVM.searchText.isEmpty
+            && collapsedGroups.components(separatedBy: "\n").contains(section.key)
+    }
+
+    private func toggleCollapse(_ section: ProfileGroup) {
+        var keys = collapsedGroups.components(separatedBy: "\n").filter { !$0.isEmpty }
+        if keys.contains(section.key) {
+            keys.removeAll { $0 == section.key }
+        } else {
+            keys.append(section.key)
+        }
+        collapsedGroups = keys.joined(separator: "\n")
+    }
+
+    /// Une seule section sans nom : le titre n'apporterait rien.
+    private var hasGroupHeaders: Bool {
+        profileVM.groupedProfiles.count > 1 || profileVM.groupedProfiles.first?.id != .ungrouped
+    }
 
     @ViewBuilder
-    private var profileDetail: some View {
-        if let profile = profileVM.selectedProfile {
-            ProfileDetailView(profile: profile)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            PlaceholderView(
-                title: "Aucun profil sélectionné",
-                icon: "rectangle.stack",
-                description: "Sélectionner un profil dans la liste ou en créer un."
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private func groupHeader(_ section: ProfileGroup) -> some View {
+        if hasGroupHeaders {
+            HStack(spacing: 8) {
+                Button { toggleCollapse(section) } label: {
+                    HStack(spacing: 2) {
+                        DisclosureMark(isExpanded: !isCollapsed(section)).caption()
+                        ListSectionTitle(title: section.title, count: section.profiles.count)
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(isCollapsed(section) ? "Replié" : "Déplié")
+
+                if case .named(let name) = section.id {
+                    Menu { groupActions(name) } label: { Text("…").bold().padding(.horizontal, 6) }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .help("Modifier ou supprimer le groupe")
+                        .accessibilityLabel("Actions du groupe \(name)")
+                }
+            }
+            .contextMenu { if case .named(let name) = section.id { groupActions(name) } }
+            .padding(.leading, DashboardTheme.margin)
+            .padding(.trailing, DashboardTheme.margin - 6)
+            .padding(.top, 12)
+            .padding(.bottom, 6)
         }
     }
 
-    // MARK: - Helpers
+    @ViewBuilder
+    private func groupActions(_ name: String) -> some View {
+        Button("Modifier le groupe…") { profileVM.editGroup(name) }
+        Button("Supprimer le groupe…", role: .destructive) { groupToDelete = name }
+    }
 
-    private func handleProfileTap(_ profile: NetworkProfile) {
+    // MARK: - Lignes
+
+    private func row(_ profile: NetworkProfile) -> some View {
+        ProfileRow(
+            profile: profile,
+            isSelected: hasMultipleSelection
+                ? profileVM.selectedProfiles.contains(profile.id)
+                : displayed?.id == profile.id,
+            isActive: profileVM.activeProfileIDs.contains(profile.id),
+            operation: profileVM.operation,
+            onSelect: { select(profile) },
+            onApply: { profileVM.applyProfile(profile) })
+        .contextMenu {
+            Button("Appliquer le profil") { profileVM.applyProfile(profile) }
+                .disabled(profileVM.isApplying)
+            Divider()
+            Button("Modifier le profil…") { profileVM.editProfile(profile) }
+            ProfileSecondaryActions(profile: profile) { profileToDelete = profile }
+        }
+    }
+
+    private func select(_ profile: NetworkProfile) {
         let flags = NSApp.currentEvent?.modifierFlags ?? []
         if flags.contains(.shift) {
-            profileVM.selectRange(to: profile)
-        } else if flags.contains(.command) {
-            profileVM.toggleProfileSelection(profile, extend: true)
+            profileVM.selectRange(to: profile, in: visibleProfiles)
         } else {
-            profileVM.toggleProfileSelection(profile, extend: false)
+            profileVM.toggleProfileSelection(profile, extend: flags.contains(.command))
+        }
+        isListFocused = true
+    }
+
+    // MARK: - Détail
+
+    @ViewBuilder
+    private var detail: some View {
+        if hasMultipleSelection {
+            multipleSelection
+        } else if let profile = displayed {
+            ProfileDetailView(profile: profile) { profileToDelete = profile }
+        } else {
+            EmptyState(message: "Aucun profil sélectionné", detail: "Sélectionner un profil dans la liste.")
         }
     }
 
-    @ViewBuilder
-    private func profileContextMenu(_ profile: NetworkProfile) -> some View {
-        Button {
-            profileVM.applyProfile(profile)
-        } label: {
-            Label("Appliquer", systemImage: "bolt.fill")
-        }
-        Divider()
-        Button {
-            profileVM.editProfile(profile)
-        } label: {
-            Label("Modifier", systemImage: "pencil")
-        }
-        Button {
-            profileVM.duplicateProfile(profile)
-        } label: {
-            Label("Dupliquer", systemImage: "doc.on.doc")
-        }
-        Button {
-            profileVM.toggleFavorite(profile)
-        } label: {
-            Label(profile.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: profile.isFavorite ? "heart.fill" : "heart")
-        }
-        Button {
-            profileVM.profileStore.setDefault(profile)
-        } label: {
-            Label(profile.isDefault ? "Par défaut ✓" : "Définir par défaut", systemImage: "star")
-        }
-        Button {
-            profileVM.exportProfile(profile)
-        } label: {
-            Label("Exporter", systemImage: "square.and.arrow.up")
-        }
-        Divider()
-        Button(role: .destructive) {
-            profileToDelete = profile
-        } label: {
-            Label("Supprimer", systemImage: "trash")
+    private var multipleSelection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader("Profils sélectionnés : \(profileVM.selectedProfiles.count) sur \(profileStore.profiles.count)")
+            HStack(spacing: 10) {
+                Menu { MoveToGroupMenu(ids: profileVM.selectedProfiles) } label: { Text("Déplacer vers  ▾") }
+                    .menuStyle(.button)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .accessibilityLabel("Déplacer vers un groupe")
+                Button("Supprimer…") { confirmsBatchDelete = true }
+                    .accessibilityLabel("Supprimer les profils sélectionnés")
+                Button("Annuler la sélection") { profileVM.selectedProfiles = [] }
+            }
+            .buttonStyle(.framed)
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.bottom, 14)
+            Rule()
+            ScrollView {
+                VStack(alignment: .leading, spacing: DashboardTheme.rowSpacing) {
+                    ForEach(profileVM.selectedProfileObjects) { Text($0.name) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(DashboardTheme.margin)
+            }
         }
     }
 }
 
-// MARK: - Profile row
+private extension ProfileGroup {
+    var title: String { group.isEmpty ? "Sans groupe" : group }
 
-struct ProfileRowView: View {
+    /// Identifie la section dans les préférences.
+    var key: String {
+        switch id {
+        case .favorites:       return ":favoris"
+        case .ungrouped:       return ":sans-groupe"
+        case .named(let name): return "=\(name)"
+        }
+    }
+}
+
+// MARK: - Actions secondaires
+
+/// Communes au menu contextuel de la liste et au menu du détail.
+struct ProfileSecondaryActions: View {
     let profile: NetworkProfile
-    let onSelect: () -> Void
+    let onDelete: () -> Void
     @EnvironmentObject var profileVM: ProfileViewModel
-    @State private var isHovered = false
 
-    private var isSelected: Bool {
-        profileVM.selectedProfiles.contains(profile.id)
+    /// Un profil qui fait partie d'une sélection multiple entraîne toute la sélection.
+    private var idsToMove: Set<UUID> {
+        let selection = profileVM.selectedProfiles
+        return selection.count > 1 && selection.contains(profile.id) ? selection : [profile.id]
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        Button("Dupliquer le profil") { profileVM.duplicateProfile(profile) }
+        Button(profile.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris") {
+            profileVM.toggleFavorite(profile)
+        }
+        Menu("Déplacer vers un groupe") { MoveToGroupMenu(ids: idsToMove) }
+        Button("Exporter le profil…") { profileVM.exportProfile(profile) }
+        Divider()
+        Button("Supprimer le profil…", role: .destructive, action: onDelete)
+    }
+}
+
+// MARK: - Icône
+
+/// La couleur choisie par l'utilisateur identifie le profil ; le nom l'accompagne toujours.
+struct ProfileIcon: View {
+    let icon: String
+    let color: ProfileColor
+    var size: CGFloat = 13
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size))
+            .foregroundStyle(color.color)
+            .frame(width: size + 7)
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Ligne
+
+private struct ProfileRow: View {
+    let profile: NetworkProfile
+    let isSelected: Bool
+    let isActive: Bool
+    let operation: ProfileViewModel.Operation?
+    let onSelect: () -> Void
+    let onApply: () -> Void
+    @State private var isHovered = false
+    @FocusState private var isApplyFocused: Bool
+
+    private var isBusy: Bool { operation == .apply(profile.id) }
+
+    var body: some View {
+        HStack(spacing: 8) {
             // Vrai bouton : atteignable au clavier et annoncé par VoiceOver.
             Button(action: onSelect) {
-                HStack(spacing: 12) {
-                    profileIcon
-                    profileInfo
-                    Spacer()
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    ProfileIcon(icon: profile.icon, color: profile.profileColor)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(profile.isFavorite ? "\(profile.name) ★" : profile.name)
+                            .accessibilityLabel(profile.isFavorite ? "\(profile.name), favori" : profile.name)
+                        Text("\(profile.summary), \(profile.interfaceDisplayName)")
+                            .caption()
+                            .monospacedDigit()
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
-            applyButton
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(isSelected ? DashboardTheme.accentDim : (isHovered ? DashboardTheme.hoverFill : .clear))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(isSelected ? DashboardTheme.accent.opacity(0.3) : .clear, lineWidth: 0.5)
-        )
-        .padding(.horizontal, 8)
-        .onHover { isHovered = $0 }
-    }
 
-    private var profileIcon: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(profile.profileColor.color.opacity(0.15))
-                .frame(width: 34, height: 34)
-            Image(systemName: profile.icon)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(profile.profileColor.color)
-        }
-    }
-
-    private var profileInfo: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Text(profile.name)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                    .lineLimit(1)
-                if profileVM.activeProfileIDs.contains(profile.id) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.success)
-                        .accessibilityLabel("Profil actif")
-                }
-                if profile.isFavorite {
-                    Image(systemName: "heart.fill")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.brandRed)
-                }
-                if profile.isDefault {
-                    Image(systemName: "star.fill")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.brandPeach)
-                }
-                if profile.isAutoSwitchEnabled {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.accentText)
-                }
+            if isActive && !isBusy {
+                StatusLabel(.normal, "Actif")
+            } else {
+                // Affiché sur la ligne visée seulement : répété partout, il chargeait la liste.
+                ActionButton("Appliquer", isBusy: isBusy, action: onApply)
+                    .buttonStyle(.compact)
+                    .focused($isApplyFocused)
+                    .disabled(operation != nil && !isBusy)
+                    .opacity(isHovered || isSelected || isApplyFocused || isBusy ? 1 : 0)
+                    .help("Appliquer le profil « \(profile.name) »")
+                    .accessibilityLabel("Appliquer le profil \(profile.name)")
             }
-            Text("\(profile.interfaceDisplayName) · \(profile.summary)")
-                .font(.caption)
-                .foregroundStyle(DashboardTheme.textSecondary)
-                .lineLimit(1)
         }
-    }
-
-    private var applyButton: some View {
-        Button {
-            profileVM.applyProfile(profile)
-        } label: {
-            Image(systemName: "bolt.fill")
-                .font(.caption2)
-                .foregroundStyle(profile.profileColor.color)
-                .padding(6)
-                .background(profile.profileColor.color.opacity(0.12), in: Circle())
-        }
-        .buttonStyle(.plain)
-        .help("Appliquer ce profil")
-        .accessibilityLabel("Appliquer \(profile.name)")
+        .modifier(RowStyle(isSelected: isSelected, isHovered: isHovered, hasRule: false))
+        .onHover { isHovered = $0 }
     }
 }
 
@@ -393,5 +380,6 @@ struct ProfileRowView: View {
     ProfileListView()
         .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
         .environmentObject(ProfileStore(storage: .ephemeral()))
+        .appSurface()
         .frame(width: 800, height: 500)
 }

@@ -58,21 +58,43 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         copy.id = UUID()
         copy.name = "\(profile.name) (copie)"
         copy.createdAt = Date()
-        copy.isDefault = false
         add(copy)
-    }
-
-    func setDefault(_ profile: NetworkProfile) {
-        mutate { profiles in
-            for index in profiles.indices {
-                profiles[index].isDefault = profiles[index].id == profile.id
-            }
-        }
     }
 
     func toggleFavorite(_ profile: NetworkProfile) {
         guard let index = profiles.firstIndex(where: { $0.id == profile.id }) else { return }
         mutate { $0[index].isFavorite.toggle() }
+    }
+
+    // MARK: - Groupes
+    // Un groupe est le nom porté par ses profils : il existe tant qu'il en contient un.
+
+    /// Triés, sans doublon.
+    var groupNames: [String] {
+        Set(profiles.map(\.groupName)).subtracting([""])
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// Range les profils `ids` dans `group`. Un nom vide les sort de leur groupe.
+    func move(_ ids: Set<UUID>, to group: String) {
+        mutate { profiles in
+            for index in profiles.indices where ids.contains(profiles[index].id) {
+                profiles[index].groupName = group
+            }
+        }
+    }
+
+    /// Donne au groupe `name` son nouveau nom et exactement les profils `members`.
+    func replaceGroup(_ name: String, with newName: String, members: Set<UUID>) {
+        mutate { profiles in
+            for index in profiles.indices {
+                if members.contains(profiles[index].id) {
+                    profiles[index].groupName = newName
+                } else if profiles[index].groupName == name {
+                    profiles[index].groupName = ""
+                }
+            }
+        }
     }
 
     // MARK: - Lecture
@@ -83,10 +105,6 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
 
     var favoriteProfiles: [NetworkProfile] {
         profiles.filter { $0.isFavorite }
-    }
-
-    var defaultProfile: NetworkProfile? {
-        profiles.first { $0.isDefault }
     }
 
     func profiles(for group: String) -> [NetworkProfile] {

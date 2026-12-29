@@ -5,43 +5,34 @@ import XCTest
 
 final class MonitoringSampleTests: XCTestCase {
 
+    // Virgule décimale et espace insécable avant l'unité, quelle que soit la langue du Mac.
+
     func testFormatThroughputBytes() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(0), "0 o/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(512), "512 o/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(0), "0\u{A0}o/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(512), "512\u{A0}o/s")
     }
 
-    func testFormatThroughputKB() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(1024), "1.0 Ko/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(10240), "10.0 Ko/s")
-    }
-
-    func testFormatThroughputMB() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(1_048_576), "1.0 Mo/s")
-    }
-
-    func testFormatThroughputGB() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(1_073_741_824), "1.00 Go/s")
+    /// Puissances de 1 000 : 1 ko vaut 1 000 octets.
+    func testFormatThroughputUnits() {
+        XCTAssertEqual(MonitoringSample.formatThroughput(999), "999\u{A0}o/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_000), "1,0\u{A0}ko/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(10_000), "10,0\u{A0}ko/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_000_000), "1,0\u{A0}Mo/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_000_000_000), "1,00\u{A0}Go/s")
     }
 
     func testFormatDataVolume() {
-        XCTAssertEqual(MonitoringSample.formatDataVolume(0), "0 o")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1024), "1.0 Ko")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1_048_576), "1.0 Mo")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1_073_741_824), "1.00 Go")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(0), "0\u{A0}o")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000), "1,0\u{A0}ko")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000_000), "1,0\u{A0}Mo")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000_000_000), "1,00\u{A0}Go")
     }
 
     func testFormatLatency() {
-        XCTAssertEqual(MonitoringSample.formatLatency(nil), "—")
-        XCTAssertEqual(MonitoringSample.formatLatency(0.5), "0.50 ms")
-        XCTAssertEqual(MonitoringSample.formatLatency(1.0), "1.0 ms")
-        XCTAssertEqual(MonitoringSample.formatLatency(25.3), "25.3 ms")
-    }
-
-    func testFormatDuration() {
-        XCTAssertEqual(MonitoringSample.formatDuration(0), "0s")
-        XCTAssertEqual(MonitoringSample.formatDuration(59), "59s")
-        XCTAssertEqual(MonitoringSample.formatDuration(60), "1m 00s")
-        XCTAssertEqual(MonitoringSample.formatDuration(3661), "1h 01m 01s")
+        XCTAssertEqual(MonitoringSample.formatLatency(nil), Measure.absent)
+        XCTAssertEqual(MonitoringSample.formatLatency(0.5), "0,50\u{A0}ms")
+        XCTAssertEqual(MonitoringSample.formatLatency(1.0), "1,0\u{A0}ms")
+        XCTAssertEqual(MonitoringSample.formatLatency(25.3), "25,3\u{A0}ms")
     }
 }
 
@@ -131,7 +122,6 @@ final class MonitoringStatsTests: XCTestCase {
         let samples = [makeSample(latency: 5, jitter: 1)]
         let stats = MonitoringStats.compute(from: samples)
         XCTAssertGreaterThanOrEqual(stats.qualityScore, 90)
-        XCTAssertEqual(stats.qualityLabel, "Excellent")
     }
 
     func testQualityScoreDegradedHighLatency() {
@@ -149,13 +139,49 @@ final class MonitoringStatsTests: XCTestCase {
         let stats = MonitoringStats.compute(from: samples)
         XCTAssertLessThanOrEqual(stats.qualityScore, 65) // -35 for packet loss
     }
+}
 
-    func testNetworkQualityEnum() {
-        XCTAssertEqual(NetworkQuality(score: 95), .excellent)
-        XCTAssertEqual(NetworkQuality(score: 80), .good)
-        XCTAssertEqual(NetworkQuality(score: 60), .fair)
-        XCTAssertEqual(NetworkQuality(score: 40), .degraded)
-        XCTAssertEqual(NetworkQuality(score: 10), .poor)
+// MARK: - Seuils et échelle des graphiques
+
+final class MeasureLevelTests: XCTestCase {
+
+    func testLatencyLevels() {
+        XCTAssertEqual(MeasureLevel.latency(nil), .empty)
+        XCTAssertEqual(MeasureLevel.latency(19.9), .normal)
+        XCTAssertEqual(MeasureLevel.latency(20), .alert)
+        XCTAssertEqual(MeasureLevel.latency(100), .critical)
+    }
+
+    func testJitterAndPacketLossLevels() {
+        XCTAssertEqual(MeasureLevel.jitter(4.9), .normal)
+        XCTAssertEqual(MeasureLevel.jitter(5), .alert)
+        XCTAssertEqual(MeasureLevel.jitter(20), .critical)
+        XCTAssertEqual(MeasureLevel.packetLoss(0), .normal)
+        XCTAssertEqual(MeasureLevel.packetLoss(0.01), .alert)
+        XCTAssertEqual(MeasureLevel.packetLoss(0.05), .critical)
+    }
+
+    func testMostSevereLevelIsMinimum() {
+        XCTAssertEqual([StatusLevel.normal, .critical, .empty, .alert].min(), .critical)
+    }
+}
+
+final class ChartScaleTests: XCTestCase {
+
+    func testCeilingIsRound() {
+        XCTAssertEqual(ChartScale.ceiling(0), 1)
+        XCTAssertEqual(ChartScale.ceiling(22), 50)
+        XCTAssertEqual(ChartScale.ceiling(100), 100)
+        XCTAssertEqual(ChartScale.ceiling(620), 1000)
+        XCTAssertEqual(ChartScale.ceiling(1.5e6), 2e6)
+    }
+
+    func testSpreadSeparatesLabelsWithinLimit() {
+        XCTAssertEqual(ChartScale.spread([10, 50], gap: 16, limit: 100), [10, 50])
+        XCTAssertEqual(ChartScale.spread([10, 12, 14], gap: 16, limit: 100), [10, 26, 42])
+        // Le bas est atteint : seuls les libellés voisins remontent.
+        XCTAssertEqual(ChartScale.spread([10, 95, 98], gap: 16, limit: 100), [10, 84, 100])
+        XCTAssertEqual(ChartScale.spread([], gap: 16, limit: 100), [])
     }
 }
 

@@ -105,7 +105,7 @@ enum ProfileValidator {
         func check(_ label: String, _ host: String, _ port: String) {
             if !isValidHost(host) { problems.append("Hôte du proxy \(label) invalide : \(host)") }
             if !IPValidator.isValidPort(port.trimmingCharacters(in: .whitespaces)) {
-                problems.append("Port du proxy \(label) requis (1 à 65535)")
+                problems.append("Port du proxy \(label) requis, de 1 à 65535")
             }
         }
         if proxy.hasHTTP { check("HTTP", proxy.httpHost, proxy.httpPort) }

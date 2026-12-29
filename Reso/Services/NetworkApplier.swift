@@ -59,6 +59,17 @@ final class NetworkApplier {
         }
     }
 
+    /// Donne une adresse fixe à l'interface sans passer par un profil.
+    func setAddress(_ settings: AddressSettings, for interface: NetworkInterface) async throws {
+        try await serialized { [self] in
+            let current = try currentConfiguration(of: interface.bsdName, named: interface.displayName)
+            let commands = try NetworkCommandPlanner.commands(
+                for: settings, dnsInUse: interface.dns, from: current.configuration, service: current.service)
+            try await execute(commands, undoingTo: current)
+            ResoLogger.apply.info("Adresse \(settings.address) appliquée sur \(current.service)")
+        }
+    }
+
     /// Demande un nouveau bail DHCP (et passe l'interface en DHCP si elle ne l'est pas).
     func renewDHCP(for interface: NetworkInterface) async throws {
         try await serialized { [self] in

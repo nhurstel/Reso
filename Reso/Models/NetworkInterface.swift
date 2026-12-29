@@ -18,7 +18,7 @@ struct NetworkInterface: Identifiable, Hashable {
     var ssid: String?               // Wi-Fi seulement
     var ipv6Address: String?
     var isLinkActive = false        // câble branché ou Wi-Fi associé, même sans adresse IP
-    var isPrimary = false           // porte la route par défaut
+    var hasDefaultRoute = false     // reliée à Internet : présélectionnée, jamais présentée à part
     var ipv4Method: IPv4Method?     // réglage enregistré ; nil si inconnu
     var configuredDNS: [String] = []  // serveurs saisis, hors DHCP
 
@@ -37,17 +37,6 @@ struct NetworkInterface: Identifiable, Hashable {
         case vpn         = "VPN"
         case loopback    = "Boucle locale"
         case other       = "Autre"
-
-        var icon: String {
-            switch self {
-            case .wifi:        return "wifi"
-            case .ethernet:    return "cable.connector"
-            case .thunderbolt: return "bolt.horizontal"
-            case .vpn:         return "lock.shield"
-            case .loopback:    return "arrow.triangle.2.circlepath"
-            case .other:       return "network"
-            }
-        }
 
         var sortOrder: Int {
             switch self {
@@ -68,16 +57,16 @@ struct NetworkInterface: Identifiable, Hashable {
     }
 
     var ipDisplay: String {
-        ipv4Address ?? (isActive ? "DHCP" : "—")
+        ipv4Address ?? Measure.absent
     }
 
     var subnetDisplay: String {
-        guard let mask = subnetMask, !mask.isEmpty else { return "—" }
+        guard let mask = subnetMask, !mask.isEmpty else { return Measure.absent }
         return "\(mask) (/\(IPValidator.prefixLength(from: mask)))"
     }
 
     var dnsDisplay: String {
-        dns.isEmpty ? "—" : dns.joined(separator: ", ")
+        dns.isEmpty ? Measure.absent : dns.joined(separator: ", ")
     }
 
     var summary: String {

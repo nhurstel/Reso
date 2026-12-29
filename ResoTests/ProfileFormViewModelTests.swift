@@ -254,7 +254,6 @@ final class ProfileFormViewModelTests: XCTestCase {
     private func fullProfile() -> NetworkProfile {
         var profile = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         profile.isFavorite = true
-        profile.isDefault = true
         profile.autoSwitchPriority = 7
         profile.createdAt = Date(timeIntervalSince1970: 1_000)
         profile.dnsServers = ["1.1.1.1", "2606:4700:4700::1111", "9.9.9.9"]

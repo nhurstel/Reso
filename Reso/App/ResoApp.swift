@@ -8,7 +8,6 @@ struct ResoApp: App {
     @StateObject private var debugConsole = DebugConsoleService.shared
     @StateObject private var updater = UpdaterService()
     @AppStorage(AppSettings.appearanceModeKey) private var appearanceRaw: String = AppearanceMode.auto.rawValue
-    @State private var showSplash = !AppEnvironment.isRunningTests
 
     /// @State (pas @AppStorage) pour éviter le hang XCTest :
     /// @AppStorage enregistre un observer KVO UserDefaults que SwiftUI
@@ -63,21 +62,15 @@ struct ResoApp: App {
                     let enabled = AppSettings.isMenuBarEnabled()
                     if menuBarEnabled != enabled { menuBarEnabled = enabled }
                 }
-                .overlay {
-                    if showSplash {
-                        SplashScreen { showSplash = false }
-                            .transition(.opacity)
-                    }
-                }
         }
-        .windowStyle(.titleBar)
-        .windowToolbarStyle(.unified)
-        .defaultSize(width: 960, height: 640)
+        // Le fond de la fenêtre va jusqu'en haut, sans barre grise.
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1040, height: 680)
         .commands {
             ResoCommands(viewModel: viewModel, debugConsole: debugConsole, updater: updater)
         }
 
-        // Préférences (⌘,)
+        // Fenêtre des réglages (⌘,)
         Settings {
             SettingsView()
                 .environmentObject(viewModel)
@@ -91,7 +84,14 @@ struct ResoApp: App {
                 .preferredColorScheme(colorScheme)
         }
 
-        // Menu bar — logo Reso (trois cercles identité visuelle)
+        Window("À propos de Reso", id: AboutView.windowID) {
+            AboutView().preferredColorScheme(colorScheme)
+        }
+        .windowResizability(.contentSize)
+        // Ouverte par le menu Reso ; absente du menu Fenêtre.
+        .commandsRemoved()
+
+        // Barre des menus
         // @State (pas @AppStorage) évite le hang XCTest. Effet immédiat.
         MenuBarExtra(isInserted: $menuBarEnabled) {
             MenuBarView()
@@ -103,45 +103,9 @@ struct ResoApp: App {
                 .environmentObject(viewModel.monitoringService)
                 .preferredColorScheme(colorScheme)
         } label: {
-            Image(nsImage: Self.makeMenuBarIcon())
+            Image("MenuBarIcon").accessibilityLabel("Reso")
         }
         .menuBarExtraStyle(.window)
-    }
-
-    // MARK: - Menu bar icon (trois cercles — identité visuelle Reso)
-
-    /// Génère un NSImage 18×18 avec les trois cercles Reso.
-    /// Rendu programmatique car le menu bar macOS n'accepte que des Image.
-    private static func makeMenuBarIcon() -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let img = NSImage(size: size, flipped: true) { rect in
-            let s = rect.width / 512.0
-
-            // Cercle haut gauche — corail #FF9A76
-            NSColor(red: 1.0, green: 0.604, blue: 0.463, alpha: 0.85).setFill()
-            NSBezierPath(ovalIn: NSRect(
-                x: (202 - 118) * s, y: (202 - 118) * s,
-                width: 236 * s, height: 236 * s
-            )).fill()
-
-            // Cercle haut droit — pêche #FFDBC1
-            NSColor(red: 1.0, green: 0.859, blue: 0.757, alpha: 0.9).setFill()
-            NSBezierPath(ovalIn: NSRect(
-                x: (320 - 118) * s, y: (202 - 118) * s,
-                width: 236 * s, height: 236 * s
-            )).fill()
-
-            // Cercle bas — rouge doux #F76E6E
-            NSColor(red: 0.969, green: 0.431, blue: 0.431, alpha: 0.7).setFill()
-            NSBezierPath(ovalIn: NSRect(
-                x: (261 - 118) * s, y: (310 - 118) * s,
-                width: 236 * s, height: 236 * s
-            )).fill()
-
-            return true
-        }
-        img.isTemplate = false
-        return img
     }
 }
 
@@ -151,21 +115,38 @@ struct ResoCommands: Commands {
     let viewModel: MainViewModel
     let debugConsole: DebugConsoleService
     @ObservedObject var updater: UpdaterService
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        CommandGroup(after: .appInfo) {
-            Button("Rechercher les mises à jour…") { updater.checkForUpdates() }
+        CommandGroup(replacing: .appInfo) {
+            Button("À propos de Reso") { openWindow(id: AboutView.windowID) }
+            Button("Rechercher une mise à jour…") { updater.checkForUpdates() }
                 .disabled(!updater.canCheckForUpdates)
         }
 
+        // Menu Présentation : ⌘1 à ⌘7, dans l'ordre de la barre latérale
+        CommandGroup(before: .sidebar) {
+            ForEach(Array(SidebarItem.allCases.enumerated()), id: \.element) { index, item in
+                Button(item.title) { viewModel.selectedSidebarItem = item }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command])
+            }
+            Divider()
+        }
+
         CommandGroup(after: .newItem) {
-            Button("Nouveau profil") {
+            Button("Créer un profil") {
                 viewModel.profileVM.addProfile()
             }
             .keyboardShortcut("n", modifiers: [.command])
 
-            Button("Capturer la configuration active") {
-                viewModel.profileVM.snapshotCurrentInterface(viewModel.selectedInterface)
+            Button("Créer un groupe…") {
+                viewModel.selectedSidebarItem = .profiles
+                viewModel.profileVM.createGroup(with: viewModel.profileVM.selectedProfiles)
+            }
+
+            Button("Enregistrer sous profil") {
+                viewModel.profileVM.saveAsProfile(viewModel.selectedInterface)
+                viewModel.selectedSidebarItem = .profiles
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
 
@@ -176,7 +157,7 @@ struct ResoCommands: Commands {
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
 
-            Button("Exporter tous les profils…") {
+            Button("Exporter les profils…") {
                 viewModel.profileVM.exportAllProfiles()
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
@@ -195,10 +176,8 @@ struct ResoCommands: Commands {
 
         // Menu Aide — remplace le groupe Help par défaut d'Apple
         CommandGroup(replacing: .help) {
-            Button("Exporter un rapport d’anomalie…") {
-                Task { @MainActor in
-                    BugReporter.export(logs: debugConsole.entries)
-                }
+            Button("Exporter bug report") {
+                viewModel.profileVM.exportReport(logs: debugConsole.entries)
             }
             .keyboardShortcut("b", modifiers: [.command, .shift])
 
@@ -210,7 +189,7 @@ struct ResoCommands: Commands {
                 }
             }
 
-            Button("Signaler une anomalie sur GitHub") {
+            Button("Signaler un bug sur GitHub") {
                 if let url = URL(string: "https://github.com/nhurstel/Reso/issues/new") {
                     NSWorkspace.shared.open(url)
                 }

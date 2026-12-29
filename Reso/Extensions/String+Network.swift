@@ -33,6 +33,13 @@ extension String {
         split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
+    /// « Bureau (Été) » → « bureau-ete »
+    var fileNameComponent: String {
+        applyingTransform(StringTransform("Any-Latin; Latin-ASCII; Lower"), reverse: false)?
+            .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
+            .joined(separator: "-") ?? ""
+    }
+
     /// Vérifie si c'est une adresse de loopback
     var isLoopback: Bool {
         self == "127.0.0.1" || hasPrefix("127.") || self == "::1"
@@ -41,7 +48,7 @@ extension String {
 
 extension NetworkProfile {
     var subnetDisplay: String {
-        guard !subnetMask.isEmpty else { return "—" }
+        guard !subnetMask.isEmpty else { return Measure.absent }
         let prefix = IPValidator.prefixLength(from: subnetMask)
         return "\(subnetMask) (/\(prefix))"
     }

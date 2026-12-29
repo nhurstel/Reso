@@ -1,386 +1,233 @@
 import SwiftUI
 
 // MARK: - DiagnosticView
-// Outils de diagnostic réseau : Ping, DNS Lookup, IP Externe
+// Ping, traceroute, résolution DNS, adresse IP publique et débit.
 
 struct DiagnosticView: View {
     @StateObject private var vm = DiagnosticViewModel()
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Header + sélecteur
-            HStack {
-                Text("Diagnostic")
-                    .font(.title3.bold())
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                Spacer()
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-            .padding(.vertical, 12)
-
-            // Tab bar glass
-            HStack(spacing: 4) {
-                ForEach(DiagnosticViewModel.DiagnosticTab.allCases) { tab in
-                    DiagnosticTabButton(
-                        tab: tab,
-                        isSelected: vm.selectedTab == tab
-                    ) {
-                        withAnimation(DashboardTheme.prefersReducedMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
-                            vm.selectedTab = tab
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader("Diagnostic")
+            TabLinks(
+                label: "Outils de diagnostic", options: DiagnosticViewModel.DiagnosticTab.allCases,
+                selection: $vm.selectedTab, title: \.rawValue)
+            .padding(.horizontal, DashboardTheme.margin)
             .padding(.bottom, 12)
+            Rule()
 
-            DashboardDivider()
-
-            // Contenu de l'onglet
             switch vm.selectedTab {
-            case .ping:
-                PingView(vm: vm)
-            case .traceroute:
-                TracerouteView(vm: vm)
-            case .dns:
-                DNSLookupView(vm: vm)
-            case .externalIP:
-                ExternalIPView(vm: vm)
-            case .speedTest:
-                SpeedTestView()
+            case .ping:       PingView(vm: vm)
+            case .traceroute: TracerouteView(vm: vm)
+            case .dns:        DNSLookupView(vm: vm)
+            case .externalIP: ExternalIPView(vm: vm)
+            case .speedTest:  SpeedTestView()
             }
         }
-        .background(DashboardTheme.background)
     }
 }
 
-// MARK: - Tab Button
+// MARK: - Mise en page commune
 
-struct DiagnosticTabButton: View {
-    let tab: DiagnosticViewModel.DiagnosticTab
-    let isSelected: Bool
-    let action: () -> Void
-    @State private var isHovered = false
+/// Une phrase, les paramètres et l'action, puis le résultat sur toute la hauteur restante.
+struct DiagnosticPage<Controls: View, Result: View>: View {
+    let summary: String
+    @ViewBuilder let controls: Controls
+    @ViewBuilder let result: Result
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: tab.icon)
-                    .font(.caption)
-                Text(tab.rawValue)
-                    .font(.callout.weight(isSelected ? .semibold : .regular))
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(summary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: DashboardTheme.textWidth, alignment: .leading)
+                HStack(alignment: .fieldLine, spacing: 14) { controls }
             }
-            .foregroundStyle(isSelected ? DashboardTheme.accentText : DashboardTheme.textSecondary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
-                    .fill(isSelected ? DashboardTheme.accentDim : (isHovered ? DashboardTheme.hoverFill : .clear))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DashboardTheme.buttonRadius)
-                    .strokeBorder(isSelected ? DashboardTheme.accent.opacity(0.3) : .clear, lineWidth: 0.5)
-            )
+            .padding(DashboardTheme.margin)
+            Rule()
+            result.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
     }
 }
 
-// MARK: - PingView
-
-struct PingView: View {
-    @ObservedObject var vm: DiagnosticViewModel
+/// Action longue : le bouton affiche les graduations, un second bouton permet de l'arrêter.
+struct RunButton: View {
+    let title: String
+    let stopTitle: String
+    let isRunning: Bool
+    var isDisabled = false
+    let start: () -> Void
+    let stop: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
-            // Description
-            HStack(spacing: 8) {
-                Image(systemName: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.accentText)
-                Text("Envoi de paquets ICMP vers un hôte. Mesure de la latence et des pertes de paquets.")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Spacer()
+        HStack(spacing: 10) {
+            ActionButton(title, isBusy: isRunning, action: start)
+                .buttonStyle(.prominent)
+                .disabled(isDisabled && !isRunning)
+            if isRunning {
+                Button(stopTitle, action: stop)
+                    .buttonStyle(.framed)
+                    .keyboardShortcut(.cancelAction)
             }
-            .padding(.horizontal, DashboardTheme.contentPadding)
+        }
+    }
+}
 
-            // Barre de contrôle
-            HStack(spacing: 8) {
-                DashboardTextField(placeholder: "Nom d’hôte ou adresse IP (exemples : google.com, 8.8.8.8)", text: $vm.pingHost)
-                    .onSubmit { vm.startPing() }
+/// Sortie brute d'une commande. Suit la dernière ligne.
+struct CommandOutput: View {
+    let lines: [String]
 
-                Stepper("x\(vm.pingCount)", value: $vm.pingCount, in: 1...100)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                    .frame(width: 100)
-                    .help("Nombre de paquets à envoyer")
-
-                if vm.isPinging {
-                    Button("Arrêter") { vm.stopPing() }
-                        .buttonStyle(DashboardDestructiveButtonStyle())
-                        .help("Arrêter le ping en cours")
-                } else {
-                    Button("Lancer") { vm.startPing() }
-                        .buttonStyle(DashboardPrimaryButtonStyle())
-                        .disabled(vm.pingHost.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .help("Lancer le ping vers l’hôte indiqué")
-                }
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-
-            // Sortie temps réel
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(vm.pingOutput.enumerated()), id: \.offset) { idx, line in
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 3) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            StatusSymbol(level: .alert).opacity(Self.isFailure(line) ? 1 : 0)
                             Text(line)
-                                .font(.system(.caption, design: .monospaced))
+                                .bold(Self.isFailure(line))
                                 .textSelection(.enabled)
-                                .foregroundStyle(pingLineColor(line))
-                                .id(idx)
                         }
-                    }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .glassCard(padding: 0)
-                .padding(.horizontal, DashboardTheme.contentPadding)
-                .onChange(of: vm.pingOutput.count) { _ in
-                    if let last = vm.pingOutput.indices.last {
-                        withAnimation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.15)) {
-                            proxy.scrollTo(last, anchor: .bottom)
-                        }
+                        .id(index)
                     }
                 }
+                .font(DashboardTheme.dataFont)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(DashboardTheme.margin)
             }
-
-            if vm.isPinging {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(DashboardTheme.accent)
-                    .padding(.bottom, 8)
+            .onChange(of: lines.count) { count in
+                if count > 0 { proxy.scrollTo(count - 1, anchor: .bottom) }
             }
         }
-        .padding(.vertical)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func pingLineColor(_ line: String) -> Color {
-        if line.hasPrefix("---") { return DashboardTheme.textTertiary }
-        if line.contains("timeout") || line.contains("Unreachable") { return DashboardTheme.destructive }
-        return DashboardTheme.textPrimary
+    static func isFailure(_ line: String) -> Bool {
+        line.contains("timeout") || line.contains("Unreachable")
     }
 }
 
-// MARK: - DNSLookupView
+extension String {
+    var isBlank: Bool { trimmingCharacters(in: .whitespaces).isEmpty }
+}
 
-struct DNSLookupView: View {
+// MARK: - Ping
+
+private struct PingView: View {
     @ObservedObject var vm: DiagnosticViewModel
 
     var body: some View {
-        VStack(spacing: 12) {
-            // Description
-            HStack(spacing: 8) {
-                Image(systemName: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.accentText)
-                Text("Interrogation des serveurs DNS sur un nom de domaine. Types d’enregistrement : A, AAAA, MX, etc.")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Spacer()
+        DiagnosticPage(summary: "Envoie des paquets ICMP à un hôte, puis mesure la latence et les pertes.") {
+            TextInput(
+                label: "Nom d’hôte ou adresse IP", text: $vm.pingHost, example: "example.com",
+                error: vm.pingError, isData: true, onSubmit: vm.startPing)
+            Stepper("Paquets : \(vm.pingCount)", value: $vm.pingCount, in: 1...100)
+                .fixedSize()
+                .help("De 1 à 100 paquets. Par défaut : 10.")
+            RunButton(
+                title: "Lancer le ping", stopTitle: "Arrêter le ping", isRunning: vm.isPinging,
+                isDisabled: vm.pingHost.isBlank, start: vm.startPing, stop: vm.stopPing)
+        } result: {
+            if vm.pingOutput.isEmpty {
+                EmptyState(
+                    message: vm.isPinging ? "Ping en cours" : "Aucune mesure",
+                    detail: vm.isPinging ? nil : "Saisir un hôte, puis lancer le ping.")
+            } else {
+                CommandOutput(lines: vm.pingOutput)
             }
-            .padding(.horizontal, DashboardTheme.contentPadding)
+        }
+    }
+}
 
-            // Barre de contrôle
-            HStack(spacing: 8) {
-                DashboardTextField(placeholder: "Nom de domaine (exemple : apple.com)", text: $vm.dnsHost)
-                    .onSubmit { vm.performDNSLookup() }
+// MARK: - Résolution DNS
 
-                Picker("Type", selection: $vm.dnsRecordType) {
-                    ForEach(DiagnosticViewModel.recordTypes, id: \.self) { type in
-                        Text(type).tag(type)
-                    }
-                }
-                .frame(width: 90)
-                .help("Type d’enregistrement DNS recherché")
+private struct DNSLookupView: View {
+    @ObservedObject var vm: DiagnosticViewModel
 
-                Button("Rechercher") { vm.performDNSLookup() }
-                    .buttonStyle(DashboardPrimaryButtonStyle())
-                    .disabled(vm.dnsHost.trimmingCharacters(in: .whitespaces).isEmpty || vm.isLookingUp)
-                    .help("Lancer la recherche DNS")
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
+    private static let recordTypes: [(type: String, meaning: String)] = [
+        ("A", "Adresse IPv4 du domaine"),
+        ("AAAA", "Adresse IPv6 du domaine"),
+        ("MX", "Serveurs de messagerie"),
+        ("NS", "Serveurs DNS faisant autorité"),
+        ("TXT", "Texte libre (SPF, DKIM…)"),
+        ("CNAME", "Alias vers un autre domaine"),
+        ("SOA", "Autorité de la zone DNS"),
+        ("PTR", "Nom associé à une adresse IP")
+    ]
 
-            if vm.isLookingUp {
-                Spacer()
-                ProgressView("Recherche en cours…")
-                    .tint(DashboardTheme.accent)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Spacer()
-            } else if !vm.dnsResult.isEmpty {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: 1)
-                                .fill(DashboardTheme.accent.opacity(0.5))
-                                .frame(width: 2, height: 10)
-                            Text("RÉSULTAT — \(vm.dnsRecordType)")
-                                .font(.caption.weight(.bold))
-                                .tracking(1.2)
-                                .foregroundStyle(DashboardTheme.textTertiary)
-                        }
-
-                        Text(vm.dnsResult)
-                            .font(.system(.body, design: .monospaced))
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                            .textSelection(.enabled)
+    var body: some View {
+        DiagnosticPage(summary: "Demande aux serveurs DNS les informations d’un nom de domaine.") {
+            TextInput(
+                label: "Nom de domaine", text: $vm.dnsHost, example: "example.com",
+                error: vm.dnsHostError, isData: true, onSubmit: vm.performDNSLookup)
+            SelectMenu(
+                label: "Type d’enregistrement", options: DiagnosticViewModel.recordTypes,
+                selection: $vm.dnsRecordType, title: { $0 })
+            ActionButton("Lancer la résolution", isBusy: vm.isLookingUp, action: vm.performDNSLookup)
+                .buttonStyle(.prominent)
+                .disabled(vm.dnsHost.isBlank)
+        } result: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) {
+                    if let failure = vm.dnsFailure {
+                        ErrorText(failure)
+                    } else if let result = vm.dnsResult {
+                        DataSection("Résultat, type \(vm.dnsRecordType)") {
+                            Group {
+                                if result.isEmpty {
+                                    StatusLabel(.empty, "Aucun enregistrement de ce type")
+                                } else {
+                                    MonoText(result)
+                                }
+                            }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 6)
+                        }
                     }
-                    .padding()
-                }
-                .glassCard(padding: 0)
-                .padding(.horizontal, DashboardTheme.contentPadding)
-            } else {
-                Spacer()
-                VStack(spacing: 16) {
-                    ZStack {
-                        Circle()
-                            .fill(DashboardTheme.accent.opacity(0.08))
-                            .frame(width: 80, height: 80)
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 32))
-                            .foregroundStyle(DashboardTheme.accent.opacity(0.6))
+                    DataSection("Types d’enregistrement") {
+                        ForEach(Self.recordTypes, id: \.type) { record in
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(record.type).font(DashboardTheme.dataFont).frame(width: 60, alignment: .leading)
+                                Text(record.meaning)
+                            }
+                            .frame(minHeight: 22)
+                            .accessibilityElement(children: .combine)
+                        }
                     }
-                    Text("Saisir un nom de domaine et sélectionner le type d’enregistrement")
-                        .foregroundStyle(DashboardTheme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 300)
                 }
-                Spacer()
-
-                // Légende des types DNS
-                dnsRecordTypeLegend
-                    .padding(.horizontal, DashboardTheme.contentPadding)
-                    .padding(.bottom, 12)
+                .padding(DashboardTheme.margin)
             }
-        }
-        .padding(.vertical)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var dnsRecordTypeLegend: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(DashboardTheme.accent.opacity(0.5))
-                    .frame(width: 2, height: 10)
-                Text("TYPES D’ENREGISTREMENT")
-                    .font(.caption.weight(.bold))
-                    .tracking(1.2)
-                    .foregroundStyle(DashboardTheme.textTertiary)
-            }
-
-            LazyVGrid(columns: [
-                GridItem(.flexible(), alignment: .leading),
-                GridItem(.flexible(), alignment: .leading)
-            ], spacing: 6) {
-                dnsTypeRow("A", "Adresse IPv4 du domaine")
-                dnsTypeRow("AAAA", "Adresse IPv6 du domaine")
-                dnsTypeRow("MX", "Serveurs de messagerie")
-                dnsTypeRow("NS", "Serveurs DNS faisant autorité")
-                dnsTypeRow("TXT", "Texte libre (SPF, DKIM…)")
-                dnsTypeRow("CNAME", "Alias vers un autre domaine")
-                dnsTypeRow("SOA", "Autorité de la zone DNS")
-                dnsTypeRow("PTR", "Nom associé à une adresse IP")
-            }
-            .glassCard(padding: 12, cornerRadius: 12)
-        }
-    }
-
-    private func dnsTypeRow(_ type: String, _ desc: String) -> some View {
-        HStack(spacing: 6) {
-            Text(type)
-                .font(.system(.caption, design: .monospaced).bold())
-                .foregroundStyle(DashboardTheme.accentText)
-                .frame(width: 48, alignment: .leading)
-            Text(desc)
-                .font(.caption)
-                .foregroundStyle(DashboardTheme.textSecondary)
-                .lineLimit(1)
         }
     }
 }
 
-// MARK: - ExternalIPView
+// MARK: - Adresse IP publique
 
-struct ExternalIPView: View {
+private struct ExternalIPView: View {
     @ObservedObject var vm: DiagnosticViewModel
 
     var body: some View {
-        VStack(spacing: 24) {
-            // Description
-            HStack(spacing: 8) {
-                Image(systemName: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.accentText)
-                Text("Adresse IP visible depuis Internet, obtenue auprès d’un service externe.")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Spacer()
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-            .padding(.top, 12)
-
-            Spacer()
-
-            ZStack {
-                Circle()
-                    .fill(DashboardTheme.accent.opacity(0.08))
-                    .frame(width: 100, height: 100)
-                Image(systemName: "globe")
-                    .font(.system(size: 42))
-                    .foregroundStyle(DashboardTheme.accent.opacity(0.6))
-                    .symbolRenderingMode(.hierarchical)
-            }
-
-            if vm.isFetchingIP {
-                ProgressView("Recherche de l’adresse IP publique…")
-                    .tint(DashboardTheme.accent)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-            } else if !vm.externalIP.isEmpty {
-                VStack(spacing: 12) {
-                    Text("Adresse IP publique")
-                        .font(.headline)
-                        .foregroundStyle(DashboardTheme.textSecondary)
-
-                    MonoText(text: vm.externalIP, color: DashboardTheme.accent, size: 28)
-
-                    Button {
-                        vm.externalIP.copyToPasteboard()
-                    } label: {
-                        Label("Copier", systemImage: "doc.on.doc")
-                    }
-                    .buttonStyle(DashboardSecondaryButtonStyle())
-                    .help("Copier l’adresse IP dans le presse-papiers")
-                }
-                .glassCard(padding: 24, cornerRadius: 20)
-                .padding(.horizontal, 80)
+        DiagnosticPage(summary: "Adresse IP visible depuis Internet, fournie par le service api.ipify.org.") {
+            ActionButton("Afficher l’adresse publique", isBusy: vm.isFetchingIP, action: vm.fetchExternalIP)
+                .buttonStyle(.prominent)
+        } result: {
+            if let error = vm.externalIPError {
+                ErrorText(error).padding(DashboardTheme.margin)
+            } else if vm.externalIP.isEmpty {
+                EmptyState(
+                    message: "Aucune adresse reçue",
+                    detail: "La demande transmet l’adresse publique du Mac à api.ipify.org.")
             } else {
-                Text("Adresse IP publique non déterminée")
-                    .foregroundStyle(DashboardTheme.textSecondary)
+                VStack(alignment: .leading, spacing: DashboardTheme.titleSpacing) {
+                    Text(vm.externalIP)
+                        .font(.custom("Menlo", fixedSize: 18).bold())
+                        .textSelection(.enabled)
+                    if let date = vm.externalIPDate { Text("Reçue à \(Measure.time(date))").caption() }
+                    Button("Copier l’adresse") { vm.externalIP.copyToPasteboard() }
+                        .buttonStyle(.framed)
+                }
+                .padding(DashboardTheme.margin)
             }
-
-            Button(vm.externalIP.isEmpty ? "Obtenir l’adresse IP publique" : "Actualiser") {
-                vm.fetchExternalIP()
-            }
-            .buttonStyle(DashboardPrimaryButtonStyle())
-            .disabled(vm.isFetchingIP)
-            .help("Obtenir l’adresse IP publique auprès d’un service externe")
-
-            Spacer()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -388,5 +235,6 @@ struct ExternalIPView: View {
 
 #Preview {
     DiagnosticView()
-        .frame(width: 700, height: 500)
+        .appSurface()
+        .frame(width: 780, height: 600)
 }

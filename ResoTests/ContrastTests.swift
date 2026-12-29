@@ -3,28 +3,40 @@ import SwiftUI
 import XCTest
 @testable import Reso
 
-// MARK: - Contraste (WCAG AA : 4,5:1 pour du texte)
+// MARK: - Contraste (charte : 7:1 pour du texte, 3:1 pour un cadre)
 
 @MainActor
 final class ContrastTests: XCTestCase {
 
-    private func resolve(_ color: Color, dark: Bool) -> NSColor {
+    private static let appearances: [NSAppearance.Name] = [
+        .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua
+    ]
+
+    private func resolve(_ color: Color, _ name: NSAppearance.Name) -> NSColor {
         var resolved = NSColor.clear
-        NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+        NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
             resolved = NSColor(color).usingColorSpace(.sRGB) ?? .clear
         }
         return resolved
     }
 
+    /// Couleur visible d'une encre translucide posée sur un fond.
+    private func composite(_ top: NSColor, over bottom: NSColor) -> NSColor {
+        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a * top.alphaComponent + b * (1 - top.alphaComponent) }
+        return NSColor(
+            srgbRed: mix(top.redComponent, bottom.redComponent),
+            green: mix(top.greenComponent, bottom.greenComponent),
+            blue: mix(top.blueComponent, bottom.blueComponent), alpha: 1)
+    }
+
     private func assertReadable(
-        _ name: String, _ color: Color, file: StaticString = #filePath, line: UInt = #line
+        _ name: String, _ color: Color, on support: Color, atLeast target: CGFloat = 7,
+        file: StaticString = #filePath, line: UInt = #line
     ) {
-        for dark in [false, true] {
-            for background in [DashboardTheme.background, DashboardTheme.surfaceBase] {
-                let ratio = Contrast.ratio(resolve(color, dark: dark), resolve(background, dark: dark))
-                XCTAssertGreaterThanOrEqual(
-                    ratio, 4.5, "\(name), \(dark ? "sombre" : "clair")", file: file, line: line)
-            }
+        for appearance in Self.appearances {
+            let background = resolve(support, appearance)
+            let ratio = Contrast.ratio(composite(resolve(color, appearance), over: background), background)
+            XCTAssertGreaterThanOrEqual(ratio, target, "\(name), \(appearance.rawValue)", file: file, line: line)
         }
     }
 
@@ -33,28 +45,41 @@ final class ContrastTests: XCTestCase {
         XCTAssertEqual(Contrast.ratio(NSColor(hex: "#FFFFFF"), NSColor(hex: "#FF9A76")), 2.07, accuracy: 0.01)
     }
 
-    func testTextColorsAreReadable() {
-        assertReadable("primaire", DashboardTheme.textPrimary)
-        assertReadable("secondaire", DashboardTheme.textSecondary)
-        assertReadable("tertiaire", DashboardTheme.textTertiary)
-        assertReadable("accent", DashboardTheme.accentText)
-        assertReadable("succès", DashboardTheme.success)
-        assertReadable("avertissement", DashboardTheme.warning)
-        assertReadable("erreur", DashboardTheme.destructive)
-    }
-
-    func testPrimaryButtonIsReadable() {
-        for fill in [DashboardTheme.accent, DashboardTheme.accentHover] {
-            for dark in [false, true] {
-                XCTAssertGreaterThanOrEqual(
-                    Contrast.ratio(resolve(DashboardTheme.onAccent, dark: dark), resolve(fill, dark: dark)), 4.5)
-            }
+    func testTextIsReadableOnPageAndCard() {
+        for (name, support) in [("page", DashboardTheme.background), ("carte", DashboardTheme.surface)] {
+            assertReadable("encre, \(name)", DashboardTheme.ink, on: support)
+            assertReadable("texte secondaire, \(name)", DashboardTheme.secondary, on: support)
+            assertReadable("critique, \(name)", DashboardTheme.critical, on: support)
         }
     }
 
-    func testEveryProfileColorIsReadableAsText() {
+    /// Exception de la charte : 4,5:1 sur le fond critique, dont le texte est toujours en gras.
+    func testFilledSupportsAreReadable() {
+        assertReadable("bandeau critique", Support.critical.ink, on: Support.critical.fill, atLeast: 4.5)
+        assertReadable("connexion perdue", Support.lost.ink, on: Support.lost.fill)
+    }
+
+    func testFramesAndSymbolsAreVisible() {
+        for (name, support) in [("page", Support.page), ("carte", .card), ("critique", .critical), ("perdue", .lost)] {
+            assertReadable("cadre, \(name)", support.frame, on: support.fill, atLeast: 3)
+        }
+        assertReadable("symbole OK, page", DashboardTheme.ok, on: DashboardTheme.background, atLeast: 3)
+        assertReadable("symbole OK, carte", DashboardTheme.ok, on: DashboardTheme.surface, atLeast: 3)
+    }
+
+    func testEveryProfileColorIsReadable() {
         for color in ProfileColor.allCases {
-            assertReadable(color.rawValue, DashboardTheme.readable(color.color))
+            assertReadable(color.rawValue, color.color, on: DashboardTheme.background)
+            assertReadable("\(color.rawValue), sélection", color.color, on: DashboardTheme.surface)
+        }
+    }
+
+    /// Le rouge, l'orange, le jaune et le vert sont réservés aux états.
+    func testStateColorsAreNotOfferedForProfiles() {
+        let reserved: [ProfileColor] = [.red, .orange, .yellow, .green]
+        XCTAssertTrue(Set(ProfileColor.available).isDisjoint(with: reserved))
+        for color in reserved {
+            XCTAssertEqual(resolve(color.color, .aqua), resolve(DashboardTheme.ink, .aqua), color.rawValue)
         }
     }
 }

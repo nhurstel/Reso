@@ -21,12 +21,21 @@ final class WidgetPublisher {
         profileStore: ProfileStore,
         monitoringService: MonitoringService,
         delay: DispatchQueue.SchedulerTimeType.Stride = .milliseconds(500),
+        refresh: TimeInterval = WidgetData.refreshInterval,
         publish: @escaping Publish = WidgetPublisher.save
     ) {
         self.publish = publish
 
+        // Sans confirmation régulière, le widget signalerait comme périmées des données toujours exactes.
+        Timer.publish(every: refresh, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] in self?.confirm(at: $0) }
+            .store(in: &cancellables)
+
         // Le débit change chaque seconde ; WidgetKit limite les rechargements, 30 s suffisent.
+        // Supervision arrêtée : aucun débit, plutôt que le dernier connu.
         let samples = monitoringService.$samples60s
+            .combineLatest(monitoringService.$isMonitoring) { samples, isMonitoring in isMonitoring ? samples : [] }
             .throttle(for: .seconds(30), scheduler: DispatchQueue.main, latest: true)
             .prepend([])
 
@@ -35,7 +44,7 @@ final class WidgetPublisher {
             .debounce(for: delay, scheduler: DispatchQueue.main)
             .sink { [weak self] interfaces, profiles, samples in
                 self?.update(WidgetPublisher.content(
-                    interface: NetworkService.primary(in: interfaces),
+                    interface: NetworkService.suggested(in: interfaces),
                     favorites: profiles.filter(\.isFavorite),
                     samples: samples,
                     date: Date()))
@@ -45,6 +54,14 @@ final class WidgetPublisher {
 
     private func update(_ data: WidgetData) {
         guard last?.hasSameContent(as: data) != true else { return }
+        last = data
+        publish(data)
+    }
+
+    /// Les données n'ont pas changé : seule leur heure est renouvelée.
+    private func confirm(at date: Date) {
+        guard var data = last else { return }
+        data.lastUpdated = date
         last = data
         publish(data)
     }
@@ -60,22 +77,14 @@ final class WidgetPublisher {
         WidgetData(
             activeInterfaceName: interface?.displayName,
             activeIP: interface?.ipv4Address,
-            interfaceType: interface.map {
-                switch $0.type {
-                case .wifi:     return "wifi"
-                case .ethernet: return "ethernet"
-                default:        return "other"
-                }
-            },
             ssid: interface?.ssid,
             isConnected: interface != nil,
             lastUpdated: date,
-            throughputSamples: samples.suffix(30).map {
+            throughputSamples: samples.suffix(30).filter(\.isReceived).map {
                 .init(timestamp: $0.timestamp, bytesIn: $0.throughputIn, bytesOut: $0.throughputOut)
             },
             favoriteProfiles: favorites.map {
-                .init(id: $0.id, name: $0.name, icon: $0.icon, colorName: $0.color,
-                      interfaceName: $0.interfaceName, summary: $0.summary)
+                .init(id: $0.id, name: $0.name, interfaceName: $0.interfaceDisplayName, summary: $0.summary)
             }
         )
     }

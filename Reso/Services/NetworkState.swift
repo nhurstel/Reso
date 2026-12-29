@@ -16,7 +16,7 @@ struct NetworkState {
         var ipv4Method: NetworkInterface.IPv4Method?
         /// Câble branché ou Wi-Fi associé ; nil si l'interface n'a pas de lien physique.
         var isLinkActive: Bool?
-        var isPrimary = false
+        var hasDefaultRoute = false
     }
 
     private let store: [String: Any]
@@ -37,7 +37,7 @@ struct NetworkState {
     func details(for bsdName: String) -> Details {
         var details = Details()
         details.isLinkActive = fields("State:/Network/Interface/\(bsdName)/Link")["Active"] as? Bool
-        details.isPrimary = fields("State:/Network/Global/IPv4")["PrimaryInterface"] as? String == bsdName
+        details.hasDefaultRoute = fields("State:/Network/Global/IPv4")["PrimaryInterface"] as? String == bsdName
 
         // Une carte peut porter plusieurs services : préférer celui qui a une adresse.
         let ids = serviceIDs[bsdName] ?? []
@@ -54,7 +54,7 @@ struct NetworkState {
             default:       details.ipv4Method = .other
             }
         }
-        if details.dns.isEmpty, details.isPrimary {
+        if details.dns.isEmpty, details.hasDefaultRoute {
             details.dns = servers("State:/Network/Global/DNS")
         }
         return details

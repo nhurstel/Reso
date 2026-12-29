@@ -18,6 +18,7 @@ enum AppSettings {
     static let quickAccessVersionKey = "com.reso.quickAccess.version"
     static let quickAccessProxyKey   = "com.reso.quickAccess.includesProxy"
     static let quickAccessBannerDismissedKey = "com.reso.quickAccess.bannerDismissed"
+    static let collapsedGroupsKey    = "com.reso.profiles.collapsedGroups"
 
     // MARK: - Defaults
 

@@ -33,7 +33,8 @@ final class WidgetPublisherTests: XCTestCase {
             samples: [sample], date: Date())
         XCTAssertTrue(data.isConnected)
         XCTAssertEqual(data.activeIP, "192.168.1.42")
-        XCTAssertEqual(data.interfaceType, "wifi")
+        XCTAssertEqual(data.activeInterfaceName, "Wi-Fi")
+        XCTAssertEqual(data.favoriteProfiles?.map(\.interfaceName), ["Wi-Fi", "Wi-Fi"])
         XCTAssertEqual(data.favoriteProfiles?.map(\.summary), ["10.0.0.5", "DHCP"])
         XCTAssertEqual(data.throughputSamples?.map(\.bytesIn), [12])
     }
@@ -65,6 +66,27 @@ final class WidgetPublisherTests: XCTestCase {
         await waitUntil { published.last?.favoriteProfiles?.count == 2 }
         XCTAssertEqual(published.last?.activeIP, "192.168.1.42")
         withExtendedLifetime(publisher) {}
+    }
+
+    /// Sans cette confirmation, le widget signalerait comme périmées des données toujours exactes.
+    @MainActor
+    func testUnchangedContentIsConfirmedRegularly() async {
+        let network = NetworkService.simulated { [.mockWifi] }
+        var published: [WidgetData] = []
+        let publisher = WidgetPublisher(
+            networkService: network, profileStore: ProfileStore(storage: .ephemeral()),
+            monitoringService: MonitoringService(), delay: .milliseconds(10), refresh: 0.1) { published.append($0) }
+        await network.reload()
+        await waitUntil { published.count >= 3 }
+        XCTAssertEqual(published[1].activeIP, published[2].activeIP)
+        XCTAssertGreaterThan(published[2].lastUpdated, published[1].lastUpdated)
+        withExtendedLifetime(publisher) {}
+    }
+
+    func testDataIsStaleAfterThreeMissedConfirmations() {
+        let date = Date()
+        let data = WidgetPublisher.content(interface: .mockWifi, favorites: [], samples: [], date: date)
+        XCTAssertEqual(data.staleDate, date.addingTimeInterval(45 * 60))
     }
 
     /// WidgetKit limite le nombre de rechargements : ne rien envoyer si rien n'a changé.

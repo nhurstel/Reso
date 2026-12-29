@@ -29,32 +29,15 @@ final class DebugConsoleService: ObservableObject {
 
         var id: String { rawValue }
 
-        var color: Color {
+        var title: String {
             switch self {
-            case .debug:   return DashboardTheme.textTertiary
-            case .info:    return DashboardTheme.textPrimary
-            case .warning: return DashboardTheme.warning
-            case .error:   return DashboardTheme.destructive
+            case .debug:   return "Débogage"
+            case .info:    return "Information"
+            case .warning: return "Alerte"
+            case .error:   return "Erreur"
             }
         }
 
-        var icon: String {
-            switch self {
-            case .debug:   return "ant"
-            case .info:    return "info.circle"
-            case .warning: return "exclamationmark.triangle"
-            case .error:   return "xmark.circle"
-            }
-        }
-
-        var label: String {
-            switch self {
-            case .debug:   return "DEBUG"
-            case .info:    return "INFO"
-            case .warning: return "WARN"
-            case .error:   return "ERROR"
-            }
-        }
     }
 
     // MARK: - State

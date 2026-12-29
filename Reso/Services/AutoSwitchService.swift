@@ -192,16 +192,13 @@ final class AutoSwitchService: ObservableObject {
 
     /// Trouve le profil AutoSwitch le plus prioritaire dont les SSIDs matchent.
     /// Priorité : le champ `autoSwitchPriority` le plus bas gagne (0 = max priorité).
-    /// En cas d'égalité, le profil par défaut gagne, puis l'ordre alphabétique.
+    /// En cas d'égalité, l'ordre alphabétique départage.
     func findMatchingProfile(for ssid: String) -> NetworkProfile? {
         profileStore.profiles
             .filter { $0.isAutoSwitchEnabled && matchesSSID(ssid, patterns: $0.autoSwitchSSIDs) }
             .sorted { lhs, rhs in
                 if lhs.autoSwitchPriority != rhs.autoSwitchPriority {
                     return lhs.autoSwitchPriority < rhs.autoSwitchPriority
-                }
-                if lhs.isDefault != rhs.isDefault {
-                    return lhs.isDefault
                 }
                 return lhs.name < rhs.name
             }
@@ -254,7 +251,8 @@ final class AutoSwitchService: ObservableObject {
                 recordEvent(profileName: profile.name, ssid: ssid, success: true)
 
                 if notificationsEnabled {
-                    await notifier.send("Profil appliqué", "\(profile.name) — SSID \(ssid)")
+                    await notifier.send(
+                        "Profil appliqué à \(Measure.time(Date()))", "Profil : \(profile.name). Réseau Wi-Fi : \(ssid).")
                 }
 
                 ResoLogger.autoswitch.info("AutoSwitch réussi : '\(profile.name)'")
@@ -262,11 +260,11 @@ final class AutoSwitchService: ObservableObject {
                 // Remplacé par un changement plus récent avant d'avoir commencé : rien n'a été modifié.
                 ResoLogger.autoswitch.debug("« \(profile.name) » remplacé avant application")
             } catch {
-                historyStore?.record(profile: profile, success: false, errorMessage: "AutoSwitch : \(error.localizedDescription)")
+                historyStore?.record(profile: profile, success: false, errorMessage: "Application automatique : \(error.localizedDescription)")
                 recordEvent(profileName: profile.name, ssid: ssid, success: false, error: error.localizedDescription)
 
                 if notificationsEnabled {
-                    await notifier.send("Échec du changement automatique", "\(profile.name) — \(error.localizedDescription)")
+                    await notifier.send("Profil non appliqué", "Profil : \(profile.name). Cause : \(error.localizedDescription)")
                 }
 
                 ResoLogger.autoswitch.error("AutoSwitch échoué : \(error.localizedDescription)")

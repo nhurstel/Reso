@@ -49,6 +49,8 @@ final class MonitoringService: ObservableObject {
     @Published private(set) var monitoredInterface: String?     // BSD name (ex: "en0")
     @Published private(set) var monitoredGateway: String?
     @Published private(set) var startedAt: Date?
+    /// Connexion perdue : heure de la dernière donnée reçue. Nil si la connexion est en service.
+    @Published private(set) var lostSince: Date?
 
     // MARK: - Published — Fenêtres temporelles mémoïsées
     // Mis à jour une fois par collectSample() — évite les recalculs O(n) à chaque render SwiftUI.
@@ -115,6 +117,11 @@ final class MonitoringService: ObservableObject {
     private var previousLatency: Double?
     private var pingSuccessWindow: [Bool] = []
     private let maxSamples = 300     // 5 minutes à 1 sample/sec
+    /// Dernière donnée reçue, ou début de la session.
+    private var lastReception = Date()
+    private var missedSamples = 0
+    /// La connexion est perdue après trois périodes sans réception.
+    static let missedBeforeLoss = 3
 
     init(probe: MonitoringProbe = .live, interval: Duration = .seconds(1)) {
         self.probe = probe
@@ -135,6 +142,8 @@ final class MonitoringService: ObservableObject {
         pingSuccessWindow = []
         isMonitoring = true
         startedAt = Date()
+        lastReception = Date()
+        missedSamples = 0
 
         meter = ThroughputMeter()
         meter.record(probe.counters(interface), at: Date())
@@ -162,6 +171,19 @@ final class MonitoringService: ObservableObject {
             ResoLogger.network.info("Monitoring arrêté sur \(iface)")
         }
         startedAt = nil
+        lostSince = nil
+    }
+
+    /// Interface absente, ou aucune réponse et aucun octet entrant : rien n'a été reçu.
+    private func updateReception(_ isReceived: Bool, at date: Date) {
+        if isReceived {
+            lastReception = date
+            missedSamples = 0
+            if lostSince != nil { lostSince = nil }
+        } else {
+            missedSamples += 1
+            if missedSamples >= Self.missedBeforeLoss, lostSince == nil { lostSince = lastReception }
+        }
     }
 
     // MARK: - Data collection
@@ -170,7 +192,8 @@ final class MonitoringService: ObservableObject {
         guard let interface = monitoredInterface else { return }
         let now = Date()
 
-        let rate = meter.record(probe.counters(interface), at: now)
+        let counters = probe.counters(interface)
+        let rate = meter.record(counters, at: now)
 
         async let latencyResult = probe.latency(pingTargetLabel)
         async let dnsResult = probe.dnsTime()
@@ -191,6 +214,9 @@ final class MonitoringService: ObservableObject {
         let loss = pingSuccessWindow.isEmpty ? 0.0
             : Double(pingSuccessWindow.filter { !$0 }.count) / Double(pingSuccessWindow.count)
 
+        let isReceived = counters != nil && (latency != nil || dnsTime != nil || rate.bytesIn > 0)
+        updateReception(isReceived, at: now)
+
         let sample = MonitoringSample(
             timestamp: now,
             bytesIn: meter.totalIn,
@@ -200,7 +226,8 @@ final class MonitoringService: ObservableObject {
             latency: latency,
             jitter: jitter,
             packetLoss: loss,
-            dnsResolutionTime: dnsTime
+            dnsResolutionTime: dnsTime,
+            isReceived: isReceived
         )
 
         samples.append(sample)

@@ -7,7 +7,6 @@ import Foundation
 struct WidgetData: Codable, Equatable {
     let activeInterfaceName: String?
     let activeIP: String?
-    let interfaceType: String?
     let ssid: String?
     let isConnected: Bool
     var lastUpdated: Date
@@ -27,11 +26,14 @@ struct WidgetData: Codable, Equatable {
     struct FavoriteProfileInfo: Codable, Equatable, Identifiable {
         let id: UUID
         let name: String
-        let icon: String
-        let colorName: String
         let interfaceName: String
         let summary: String
     }
+
+    /// L'app confirme les données à cet intervalle, même sans changement.
+    static let refreshInterval: TimeInterval = 15 * 60
+    /// Périmées après trois confirmations manquées : l'app est fermée ou le Mac en veille.
+    var staleDate: Date { lastUpdated.addingTimeInterval(3 * Self.refreshInterval) }
 
     /// Compare ce que le widget affiche, sans tenir compte de l'heure de mise à jour.
     func hasSameContent(as other: WidgetData) -> Bool {
@@ -39,17 +41,6 @@ struct WidgetData: Codable, Equatable {
         copy.lastUpdated = lastUpdated
         return copy == self
     }
-
-    static let empty = WidgetData(
-        activeInterfaceName: nil,
-        activeIP: nil,
-        interfaceType: nil,
-        ssid: nil,
-        isConnected: false,
-        lastUpdated: Date(),
-        throughputSamples: nil,
-        favoriteProfiles: nil
-    )
 }
 
 // MARK: - WidgetDataProvider
@@ -65,12 +56,9 @@ enum WidgetDataProvider {
         }
     }
 
-    static func load() -> WidgetData {
-        guard let defaults = UserDefaults(suiteName: suiteName),
-              let data = defaults.data(forKey: key),
-              let decoded = try? JSONDecoder().decode(WidgetData.self, from: data) else {
-            return .empty
-        }
-        return decoded
+    /// Nil si l'app n'a encore rien publié.
+    static func load() -> WidgetData? {
+        UserDefaults(suiteName: suiteName)?.data(forKey: key)
+            .flatMap { try? JSONDecoder().decode(WidgetData.self, from: $0) }
     }
 }

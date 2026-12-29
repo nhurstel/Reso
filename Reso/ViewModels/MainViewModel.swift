@@ -4,7 +4,7 @@ import SwiftUI
 
 // MARK: - Sidebar navigation
 
-enum SidebarItem: Hashable {
+enum SidebarItem: CaseIterable, Hashable {
     case interfaces
     case profiles
     case comparison
@@ -25,17 +25,25 @@ enum SidebarItem: Hashable {
         }
     }
 
-    var icon: String {
+    /// Contenu de l'écran, affiché en infobulle.
+    var summary: String {
         switch self {
-        case .interfaces:   return "network"
-        case .profiles:     return "rectangle.stack"
-        case .comparison:   return "square.split.2x1"
-        case .diagnostics:  return "stethoscope"
-        case .scanner:      return "antenna.radiowaves.left.and.right"
-        case .monitoring:   return "chart.xyaxis.line"
-        case .logs:         return "clock.arrow.circlepath"
+        case .interfaces:   return "Interfaces réseau du Mac"
+        case .profiles:     return "Profils réseau enregistrés"
+        case .comparison:   return "Comparaison de deux profils"
+        case .diagnostics:  return "Ping, traceroute, résolution DNS, adresse IP publique et débit"
+        case .scanner:      return "Équipements présents sur le réseau local"
+        case .monitoring:   return "Débit, latence et perte de paquets en temps réel"
+        case .logs:         return "Historique des profils appliqués"
         }
     }
+
+    /// Configuration, outils, historique.
+    static let groups: [[SidebarItem]] = [
+        [.interfaces, .profiles, .comparison],
+        [.diagnostics, .scanner, .monitoring],
+        [.logs]
+    ]
 }
 
 // MARK: - MainViewModel

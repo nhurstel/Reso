@@ -29,8 +29,8 @@ struct TracerouteHop: Identifiable {
     }
 
     var latencyDisplay: String {
-        guard let avg = averageLatency else { return "—" }
-        return String(format: "%.1f ms", avg)
+        guard let avg = averageLatency else { return Measure.absent }
+        return Measure.text(avg, digits: 1, unit: "ms")
     }
 }
 

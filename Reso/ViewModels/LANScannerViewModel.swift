@@ -9,11 +9,11 @@ final class LANScannerViewModel: ObservableObject {
 
     // MARK: - State
 
-    /// Nom BSD choisi ; nil = interface principale.
+    /// Nom BSD choisi ; nil tant que l'utilisateur n'a rien choisi.
     @Published var selectedInterfaceName: String?
     /// Relue à chaque accès : une copie garderait l'ancienne adresse après un changement de réseau.
     var selectedInterface: NetworkInterface? {
-        selectedInterfaceName.flatMap { networkService.interface(named: $0) } ?? networkService.primaryInterface
+        selectedInterfaceName.flatMap { networkService.interface(named: $0) } ?? networkService.suggestedInterface
     }
     @Published var hosts: [LANHost] = []
     @Published var isScanning: Bool = false
@@ -37,6 +37,8 @@ final class LANScannerViewModel: ObservableObject {
     // MARK: - WoL
 
     @Published var wolMessage: String?
+    /// Reste affiché jusqu'à sa fermeture.
+    @Published var wolError: String?
 
     // MARK: - Dependencies
 
@@ -44,6 +46,7 @@ final class LANScannerViewModel: ObservableObject {
     let wolStore: WoLStore
     private var scanTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
+    private var wolMessageTask: Task<Void, Never>?
     private var accumulator = HostAccumulator()
     private var cancellables = Set<AnyCancellable>()
 
@@ -81,7 +84,7 @@ final class LANScannerViewModel: ObservableObject {
     var subnetRangeDisplay: String {
         guard let iface = selectedInterface,
               let ip = iface.ipv4Address,
-              let mask = iface.subnetMask else { return "—" }
+              let mask = iface.subnetMask else { return Measure.absent }
         let prefix = IPValidator.prefixLength(from: mask)
         return "\(ip)/\(prefix)"
     }
@@ -100,8 +103,8 @@ final class LANScannerViewModel: ObservableObject {
 
     /// Durée du scan formatée.
     var durationDisplay: String {
-        guard scanDuration > 0 else { return "—" }
-        return String(format: "%.1f s", scanDuration)
+        guard scanDuration > 0 else { return Measure.absent }
+        return Measure.text(scanDuration, digits: 1, unit: "s")
     }
 
     // MARK: - Actions
@@ -112,13 +115,13 @@ final class LANScannerViewModel: ObservableObject {
         guard let iface = selectedInterface,
               let ip = iface.ipv4Address,
               let mask = iface.subnetMask else {
-            errorMessage = "Aucune interface active. Sélectionner une interface connectée."
+            errorMessage = "Analyse impossible : aucune interface active. Connecter une interface, puis recommencer."
             return
         }
 
         let ips = LANScannerService.calculateIPRange(ip: ip, mask: mask)
         guard !ips.isEmpty else {
-            errorMessage = "Sous-réseau invalide ou trop étendu. Limite de l’analyse : /22."
+            errorMessage = "Analyse impossible : sous-réseau invalide ou trop étendu. Limite : /22, soit 1 022 adresses."
             return
         }
 
@@ -270,13 +273,9 @@ final class LANScannerViewModel: ObservableObject {
         let broadcast = computeBroadcastAddress()
         do {
             try WoLService.wake(macAddress: mac, broadcastAddress: broadcast)
-            wolMessage = "Paquet Wake-on-LAN envoyé à \(host.displayName)"
-            Task {
-                try? await Task.sleep(for: .seconds(3))
-                wolMessage = nil
-            }
+            showWoLSuccess("Paquet de réveil de « \(host.displayName) » envoyé")
         } catch {
-            wolMessage = "Échec du réveil : \(error.localizedDescription)"
+            wolError = "Réveil impossible : \(error.localizedDescription)"
         }
     }
 
@@ -284,13 +283,20 @@ final class LANScannerViewModel: ObservableObject {
         do {
             try WoLService.wake(macAddress: device.macAddress, broadcastAddress: device.broadcastAddress)
             wolStore.recordWake(device)
-            wolMessage = "Paquet Wake-on-LAN envoyé à \(device.name)"
-            Task {
-                try? await Task.sleep(for: .seconds(3))
-                wolMessage = nil
-            }
+            showWoLSuccess("Paquet de réveil de « \(device.name) » envoyé")
         } catch {
-            wolMessage = "Échec du réveil : \(error.localizedDescription)"
+            wolError = "Réveil impossible : \(error.localizedDescription)"
+        }
+    }
+
+    /// Ce qui est fait, et l'heure. Le message s'efface seul.
+    private func showWoLSuccess(_ message: String) {
+        wolError = nil
+        wolMessage = "\(message) à \(Measure.time(Date()))"
+        wolMessageTask?.cancel()
+        wolMessageTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { wolMessage = nil }
         }
     }
 
@@ -303,11 +309,7 @@ final class LANScannerViewModel: ObservableObject {
             broadcastAddress: computeBroadcastAddress()
         )
         wolStore.add(device)
-        wolMessage = "\(host.displayName) enregistré pour Wake-on-LAN"
-        Task {
-            try? await Task.sleep(for: .seconds(2))
-            wolMessage = nil
-        }
+        showWoLSuccess("Équipement « \(host.displayName) » enregistré")
     }
 
     private func computeBroadcastAddress() -> String {

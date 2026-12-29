@@ -12,53 +12,50 @@ final class DiagnosticViewModel: ObservableObject {
         case ping = "Ping"
         case traceroute = "Traceroute"
         case dns = "Résolution DNS"
-        case externalIP = "IP publique"
+        case externalIP = "Adresse publique"
         case speedTest  = "Débit"
 
         var id: String { rawValue }
-
-        var icon: String {
-            switch self {
-            case .ping:       return "bolt.horizontal"
-            case .traceroute: return "point.3.connected.trianglepath.dotted"
-            case .dns:        return "magnifyingglass"
-            case .externalIP: return "globe"
-            case .speedTest:  return "speedometer"
-            }
-        }
     }
 
     @Published var selectedTab: DiagnosticTab = .ping
 
     // MARK: - Ping state
 
-    @Published var pingHost: String = "8.8.8.8"
+    @Published var pingHost: String = "8.8.8.8" { didSet { pingError = nil } }
     @Published var pingCount: Int = 10
     @Published var pingOutput: [String] = []
+    @Published private(set) var pingError: String?
     @Published var isPinging: Bool = false
     private var pingTask: Task<Void, Never>?
 
     // MARK: - DNS state
 
-    @Published var dnsHost: String = ""
+    @Published var dnsHost: String = "" { didSet { dnsHostError = nil } }
     @Published var dnsRecordType: String = "A"
-    @Published var dnsResult: String = ""
+    /// Réponse reçue, vide si aucun enregistrement n'existe. Nil avant la première requête.
+    @Published var dnsResult: String?
+    @Published private(set) var dnsHostError: String?
+    @Published private(set) var dnsFailure: String?
     @Published var isLookingUp: Bool = false
 
     static let recordTypes = ["A", "AAAA", "MX", "NS", "CNAME", "TXT", "SOA", "PTR"]
 
     // MARK: - Traceroute state
 
-    @Published var tracerouteHost: String = "8.8.8.8"
+    @Published var tracerouteHost: String = "8.8.8.8" { didSet { tracerouteError = nil } }
     @Published var tracerouteMaxHops: Int = 30
     @Published var tracerouteOutput: [String] = []
     @Published var tracerouteHops: [TracerouteHop] = []
+    @Published private(set) var tracerouteError: String?
     @Published var isTracing: Bool = false
     private var tracerouteTask: Task<Void, Never>?
 
     // MARK: - External IP state
 
     @Published var externalIP: String = ""
+    @Published private(set) var externalIPDate: Date?
+    @Published private(set) var externalIPError: String?
     @Published var isFetchingIP: Bool = false
 
     // MARK: - Ping actions
@@ -68,16 +65,16 @@ final class DiagnosticViewModel: ObservableObject {
     func startPing() {
         guard !isPinging else { return }
         let host = pingHost.trimmed
-        guard DiagnosticService.isValidHost(host) else { pingOutput = [Self.invalidHost]; return }
+        guard DiagnosticService.isValidHost(host) else { pingError = Self.invalidHost; return }
 
         isPinging = true
-        pingOutput = ["--- Ping \(host) ---"]
+        pingOutput = []
         pingTask = Task {
             for await event in DiagnosticService.ping(host: host, count: pingCount) {
                 guard !Task.isCancelled else { return }
                 switch event {
                 case .line(let line): if !line.isEmpty { pingOutput.append(line) }
-                case .exit(let status): pingOutput.append(Self.ending(status))
+                case .exit(let status): pingOutput.append(Self.ending("Ping", status))
                 }
             }
             if !Task.isCancelled { isPinging = false }
@@ -88,11 +85,15 @@ final class DiagnosticViewModel: ObservableObject {
         guard isPinging else { return }
         pingTask?.cancel()
         isPinging = false
-        pingOutput.append("--- Annulé ---")
+        pingOutput.append(Self.stopped("Ping"))
     }
 
-    private static func ending(_ status: Int32) -> String {
-        status == 0 ? "--- Terminé ---" : "--- Terminé (code \(status)) ---"
+    private static func ending(_ tool: String, _ status: Int32) -> String {
+        "\(tool) terminé à \(Measure.time(Date()))" + (status == 0 ? "" : ", code \(status)")
+    }
+
+    private static func stopped(_ tool: String) -> String {
+        "\(tool) arrêté à \(Measure.time(Date()))"
     }
 
     // MARK: - Traceroute actions
@@ -100,11 +101,11 @@ final class DiagnosticViewModel: ObservableObject {
     func startTraceroute() {
         guard !isTracing else { return }
         let host = tracerouteHost.trimmed
-        tracerouteHops = []
-        guard DiagnosticService.isValidHost(host) else { tracerouteOutput = [Self.invalidHost]; return }
+        guard DiagnosticService.isValidHost(host) else { tracerouteError = Self.invalidHost; return }
 
         isTracing = true
-        tracerouteOutput = ["--- Traceroute vers \(host) ---"]
+        tracerouteHops = []
+        tracerouteOutput = []
         tracerouteTask = Task {
             var parser = TracerouteParser()
             for await event in DiagnosticService.traceroute(host: host, maxHops: tracerouteMaxHops) {
@@ -116,7 +117,7 @@ final class DiagnosticViewModel: ObservableObject {
                     parser.consume(line)
                     tracerouteHops = parser.hops
                 case .exit(let status):
-                    tracerouteOutput.append(Self.ending(status))
+                    tracerouteOutput.append(Self.ending("Traceroute", status))
                 }
             }
             if !Task.isCancelled { isTracing = false }
@@ -127,7 +128,7 @@ final class DiagnosticViewModel: ObservableObject {
         guard isTracing else { return }
         tracerouteTask?.cancel()
         isTracing = false
-        tracerouteOutput.append("--- Annulé ---")
+        tracerouteOutput.append(Self.stopped("Traceroute"))
     }
 
     // MARK: - DNS actions
@@ -137,16 +138,20 @@ final class DiagnosticViewModel: ObservableObject {
         // Les enregistrements de service (_dmarc, _sip._tcp) contiennent des soulignés.
         let host = dnsHost.trimmed
         guard DiagnosticService.isValidHost(host.replacingOccurrences(of: "_", with: "")) else {
-            dnsResult = Self.invalidHost
+            dnsHostError = Self.invalidHost
             return
         }
 
         isLookingUp = true
-        dnsResult = ""
+        dnsResult = nil
+        dnsFailure = nil
 
         Task {
-            let result = await DiagnosticService.dnsLookup(host: host, recordType: dnsRecordType)
-            dnsResult = result
+            do {
+                dnsResult = try await DiagnosticService.dnsLookup(host: host, recordType: dnsRecordType)
+            } catch {
+                dnsFailure = "Requête DNS impossible : \(error.localizedDescription)"
+            }
             isLookingUp = false
         }
     }
@@ -156,11 +161,16 @@ final class DiagnosticViewModel: ObservableObject {
     func fetchExternalIP() {
         guard !isFetchingIP else { return }
         isFetchingIP = true
-        externalIP = ""
+        externalIPError = nil
 
         Task {
-            let ip = await DiagnosticService.fetchExternalIP()
-            externalIP = ip
+            do {
+                externalIP = try await DiagnosticService.fetchExternalIP()
+                externalIPDate = Date()
+            } catch {
+                externalIP = ""
+                externalIPError = "Adresse non reçue : \(error.localizedDescription) Vérifier la connexion, puis recommencer."
+            }
             isFetchingIP = false
         }
     }

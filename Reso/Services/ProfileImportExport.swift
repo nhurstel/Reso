@@ -114,7 +114,6 @@ enum ProfileImport {
         copy.id = UUID()
         copy.createdAt = Date()
         copy.updatedAt = copy.createdAt
-        copy.isDefault = false
         copy.isAutoSwitchEnabled = false
         return copy
     }
@@ -129,24 +128,25 @@ enum ProfileImportExport {
 
     // MARK: - Export
 
+    /// Nom proposé : minuscules sans accent, mots séparés par un tiret.
+    /// `2026-12-29-reso-profils.resoprofile`, ou `reso-bureau-client.resoprofile` pour un seul profil.
+    static func fileName(for profiles: [NetworkProfile], date: Date = Date()) -> String {
+        let single = profiles.count == 1 ? profiles.first?.name.fileNameComponent : nil
+        let name = single.flatMap { $0.isEmpty ? nil : "reso-\($0)" } ?? "\(Measure.fileDate(date))-reso-profils"
+        return "\(name).\(fileExtension)"
+    }
+
     /// Exporte un ou plusieurs profils vers un fichier .resoprofile.
     /// - Parameter profiles: Les profils à exporter.
     /// - Returns: `false` si l'utilisateur a annulé.
     static func exportProfiles(_ profiles: [NetworkProfile]) throws -> Bool {
         let panel = NSSavePanel()
         panel.title = "Exporter les profils"
-        panel.nameFieldLabel = "Nom du fichier :"
+        panel.nameFieldLabel = "Nom du fichier"
         panel.message = "Le fichier n’est pas chiffré. Les adresses, les proxys et les noms de réseau Wi-Fi y sont lisibles."
         panel.canCreateDirectories = true
 
-        // Nom par défaut basé sur le contenu
-        if profiles.count == 1, let first = profiles.first {
-            panel.nameFieldStringValue = "\(first.name).\(fileExtension)"
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy-MM-dd"
-            panel.nameFieldStringValue = "Reso-Profils-\(formatter.string(from: Date())).\(fileExtension)"
-        }
+        panel.nameFieldStringValue = fileName(for: profiles)
 
         if let utType = UTType(filenameExtension: fileExtension) {
             panel.allowedContentTypes = [utType]
@@ -172,7 +172,7 @@ enum ProfileImportExport {
     static func chooseFile() throws -> Data? {
         let panel = NSOpenPanel()
         panel.title = "Importer des profils"
-        panel.message = "Formats acceptés : .resoprofile, .json"
+        panel.message = "Formats acceptés : .resoprofile et .json"
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.canChooseFiles = true

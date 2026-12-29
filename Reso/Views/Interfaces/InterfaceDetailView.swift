@@ -9,244 +9,226 @@ struct InterfaceDetailView: View {
     @EnvironmentObject var profileStore: ProfileStore
 
     @State private var confirmsDHCP = false
+    /// Champ sélectionné : l'adresse est en cours de modification.
+    @State private var editedField: AddressEditor.Field?
 
     private var usesManualAddress: Bool { interface.ipv4Method == .manual }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                // Header card
-                InterfaceHeaderView(interface: interface)
-                    .glassCard(padding: 20, cornerRadius: 20)
-                    .padding(.horizontal, DashboardTheme.contentPadding)
-
-                // IP Config
-                DetailSection(title: "Configuration IPv4") {
-                    DetailRow(label: "Adresse IP", value: interface.ipv4Address ?? "—", mono: true)
-                    DetailRow(label: "Masque", value: interface.subnetDisplay, mono: true)
-                    DetailRow(label: "Passerelle", value: interface.gateway ?? "—", mono: true)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            Rule()
+            ScrollView {
+                VStack(alignment: .leading, spacing: DashboardTheme.margin) {
+                    address
+                    dns
+                    hardware
+                    relatedProfiles
                 }
+                .padding(DashboardTheme.margin)
+            }
+        }
+    }
 
-                // DNS
-                DetailSection(title: "DNS") {
-                    if interface.dns.isEmpty {
-                        DetailRow(label: "Serveurs", value: "—")
-                    } else {
-                        ForEach(Array(interface.dns.enumerated()), id: \.offset) { idx, server in
-                            DetailRow(label: idx == 0 ? "Primaire" : "Secondaire \(idx)", value: server, mono: true)
-                        }
-                    }
+    // MARK: - En-tête
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(interface.displayName) {
+                if interface.isActive { StatusLabel(.normal, "Active") } else { Text("Inactive") }
+            }
+            HStack(spacing: 10) {
+                Button("Enregistrer sous profil") {
+                    profileVM.saveAsProfile(interface)
+                    vm.selectedSidebarItem = .profiles
                 }
+                // Pendant la modification, l'action principale est « Appliquer l’adresse ».
+                .buttonStyle(editedField == nil ? .prominent : .framed)
+                .help("Créer un profil avec les réglages de cette interface (⇧⌘S)")
 
-                // Wi-Fi
-                if interface.type == .wifi {
-                    DetailSection(title: "Wi-Fi") {
-                        DetailRow(label: "SSID", value: interface.ssid ?? "—")
-                    }
-                }
+                if interface.isActive { dhcpButton }
+            }
+            .padding(.horizontal, DashboardTheme.margin)
+            .padding(.bottom, 14)
+        }
+    }
 
-                // Matériel
-                DetailSection(title: "Matériel") {
-                    DetailRow(label: "Nom BSD", value: interface.bsdName, mono: true)
-                    DetailRow(label: "Adresse MAC", value: interface.macAddress ?? "—", mono: true)
-                    DetailRow(label: "Type", value: interface.type.rawValue)
-                    if let ipv6 = interface.ipv6Address {
-                        DetailRow(label: "IPv6", value: ipv6, mono: true)
-                    }
-                }
+    private var dhcpButton: some View {
+        let isBusy = profileVM.operation == .renewDHCP(interface: interface.bsdName)
+        return ActionButton(usesManualAddress ? "Passer en DHCP…" : "Renouveler le bail DHCP", isBusy: isBusy) {
+            if usesManualAddress { confirmsDHCP = true } else { profileVM.renewDHCP(interface: interface) }
+        }
+        .buttonStyle(.framed)
+        .disabled(profileVM.isApplying && !isBusy)
+        .help(usesManualAddress
+            ? "Remplacer l’adresse fixe par une adresse automatique"
+            : "Demander une nouvelle adresse au serveur DHCP")
+        .confirmationDialog(
+            "Passer \(interface.displayName) en DHCP ?", isPresented: $confirmsDHCP, titleVisibility: .visible
+        ) {
+            Button("Passer en DHCP", role: .destructive) { profileVM.renewDHCP(interface: interface) }
+            Button("Conserver l’adresse fixe", role: .cancel) {}
+        } message: {
+            Text("L’adresse fixe \(interface.ipDisplay) sera remplacée. Pour la réutiliser, l’enregistrer d’abord sous un profil.")
+        }
+    }
 
-                // Profils associés
-                let relatedProfiles = profileStore.profilesForInterface(interface.bsdName)
-                if !relatedProfiles.isEmpty {
-                    DetailSection(title: "Profils associés : \(relatedProfiles.count)") {
-                        ForEach(relatedProfiles) { profile in
-                            Button {
-                                vm.selectedSidebarItem = .profiles
-                                profileVM.selectedProfile = profile
-                            } label: {
-                                HStack {
-                                    Image(systemName: "rectangle.stack")
-                                        .foregroundStyle(profile.profileColor.color)
-                                    Text(profile.name)
-                                        .foregroundStyle(DashboardTheme.textPrimary)
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption)
-                                        .foregroundStyle(DashboardTheme.textTertiary)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.vertical, 2)
-                        }
-                    }
-                }
+    // MARK: - Adresse
 
-                // Actions
-                HStack(spacing: 12) {
-                    if interface.isActive {
-                        Button {
-                            if usesManualAddress { confirmsDHCP = true } else { profileVM.renewDHCP(interface: interface) }
-                        } label: {
-                            Label(usesManualAddress ? "Passer en DHCP…" : "Renouveler le bail", systemImage: "arrow.clockwise")
-                        }
-                        .buttonStyle(DashboardSecondaryButtonStyle())
-                        .help(usesManualAddress
-                            ? "Remplacer l’adresse fixe par une adresse automatique"
-                            : "Renouveler le bail DHCP de cette interface")
-                        .confirmationDialog("Passer \(interface.displayName) en DHCP ?", isPresented: $confirmsDHCP) {
-                            Button("Passer en DHCP", role: .destructive) { profileVM.renewDHCP(interface: interface) }
-                            Button("Annuler", role: .cancel) {}
-                        } message: {
-                            Text("L’adresse fixe \(interface.ipDisplay) sera remplacée. Pour la conserver, capturer la configuration au préalable.")
-                        }
-                        .disabled(profileVM.isApplying)
-                    }
+    private var address: some View {
+        DataSection("Adresse") {
+            if let method = methodLabel { DataRow("Mode", method, isData: false, isCopyable: false) }
+            if let editedField {
+                AddressEditor(interface: interface, initialField: editedField) { self.editedField = nil }
+            } else {
+                editableRow("Adresse IP", interface.ipv4Address, .address)
+                editableRow("Masque", interface.subnetMask == nil ? nil : interface.subnetDisplay, .mask)
+                editableRow("Passerelle", interface.gateway, .gateway)
+            }
+            if let ipv6 = interface.ipv6Address { DataRow("Adresse IPv6", ipv6) }
+        }
+    }
 
-                    Button {
-                        profileVM.snapshotCurrentInterface(interface)
+    private func editableRow(_ label: String, _ value: String?, _ field: AddressEditor.Field) -> some View {
+        DataRow(
+            label, value ?? Measure.absent, isCopyable: value != nil,
+            onEdit: interface.canEditAddress ? { edit(field) } : nil)
+    }
+
+    private func edit(_ field: AddressEditor.Field) {
+        // L'interface perd son adresse un instant pendant le changement : sans sélection
+        // explicite, l'écran passerait à une autre interface et la saisie serait perdue.
+        vm.selectedInterface = interface
+        editedField = field
+    }
+
+    private var methodLabel: String? {
+        switch interface.ipv4Method {
+        case .dhcp:   return "Automatique (DHCP)"
+        case .manual: return "Manuel"
+        case .other:  return "Autre"
+        case nil:     return nil
+        }
+    }
+
+    // MARK: - DNS et matériel
+
+    private var dns: some View {
+        DataSection("DNS") {
+            if interface.dns.isEmpty { row("Serveurs", nil) }
+            ForEach(Array(interface.dns.enumerated()), id: \.offset) { index, server in
+                DataRow(index == 0 ? "DNS primaire" : "DNS secondaire \(index)", server)
+            }
+        }
+    }
+
+    private var hardware: some View {
+        DataSection("Matériel") {
+            if interface.type == .wifi { row("Réseau Wi-Fi (SSID)", interface.ssid, isData: false) }
+            DataRow("Type", interface.type.rawValue, isData: false, isCopyable: false)
+            DataRow("Nom BSD", interface.bsdName)
+            row("Adresse MAC", interface.macAddress?.lowercased())
+        }
+    }
+
+    /// Une valeur absente est indiquée par un tiret, sans action de copie.
+    private func row(_ label: String, _ value: String?, isData: Bool = true) -> some View {
+        DataRow(label, value ?? Measure.absent, isData: isData, isCopyable: value != nil)
+    }
+
+    @ViewBuilder
+    private var relatedProfiles: some View {
+        let profiles = profileStore.profilesForInterface(interface.bsdName)
+        if !profiles.isEmpty {
+            DataSection("Profils associés : \(profiles.count)") {
+                ForEach(profiles) { profile in
+                    Button(profile.name) {
+                        profileVM.toggleProfileSelection(profile, extend: false)
                         vm.selectedSidebarItem = .profiles
-                    } label: {
-                        Label("Capturer", systemImage: "camera")
                     }
-                    .buttonStyle(DashboardSecondaryButtonStyle())
-                    .help("Capturer la configuration de cette interface dans un nouveau profil")
-
-                    Button {
-                        profileVM.profileToEdit = nil
-                        profileVM.showProfileForm = true
-                    } label: {
-                        Label("Nouveau profil", systemImage: "plus")
-                    }
-                    .buttonStyle(DashboardPrimaryButtonStyle())
-                    .help("Créer un profil réseau vierge")
+                    .buttonStyle(.textLink)
+                    .frame(minHeight: 26)
+                    .accessibilityHint("Affiche le profil")
                 }
-                .padding(.horizontal, DashboardTheme.contentPadding)
             }
-            .padding(.vertical, DashboardTheme.contentPadding)
         }
-        .background(DashboardTheme.background)
     }
 }
 
-// MARK: - Header (glass card)
+// MARK: - Modification de l'adresse
 
-struct InterfaceHeaderView: View {
+/// Entrée applique, Échap annule. Reste ouvert si l'application échoue : la saisie n'est pas perdue.
+struct AddressEditor: View {
+    enum Field { case address, mask, gateway }
+
     let interface: NetworkInterface
+    let initialField: Field
+    let onClose: () -> Void
+    @EnvironmentObject var profileVM: ProfileViewModel
+    @State private var settings: AddressSettings
+
+    init(interface: NetworkInterface, initialField: Field, onClose: @escaping () -> Void) {
+        self.interface = interface
+        self.initialField = initialField
+        self.onClose = onClose
+        _settings = State(initialValue: AddressSettings(interface))
+    }
+
+    private var isBusy: Bool { profileVM.operation == .setAddress(interface: interface.bsdName) }
+
+    /// Sans changement, macOS demanderait un mot de passe pour rien.
+    private var canApply: Bool {
+        settings.isValid && !profileVM.isApplying
+            && (interface.ipv4Method != .manual || settings.trimmed != AddressSettings(interface))
+    }
 
     var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(interface.isActive ? DashboardTheme.success.opacity(0.12) : DashboardTheme.hoverFill)
-                    .frame(width: 56, height: 56)
-                Image(systemName: interface.type.icon)
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(interface.isActive ? DashboardTheme.success : DashboardTheme.textTertiary)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 14) {
+                input("Adresse IP", $settings.address, "192.168.1.100", settings.addressError, .address)
+                input("Masque", $settings.mask, "255.255.255.0", settings.maskError, .mask)
+                input("Passerelle", $settings.gateway, "Facultative", settings.gatewayError, .gateway)
             }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(interface.displayName)
-                    .font(.title3.bold())
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                if let ssid = interface.ssid {
-                    PillBadge(text: ssid, color: DashboardTheme.accent)
-                }
-                HStack(spacing: 6) {
-                    StatusDot(color: interface.isActive ? DashboardTheme.success : DashboardTheme.textTertiary, isActive: interface.isActive, size: 6)
-                    Text(interface.isActive ? "Actif" : "Inactif")
-                        .font(.caption)
-                        .foregroundStyle(interface.isActive ? DashboardTheme.success : DashboardTheme.textTertiary)
-                }
+            if settings.isGatewayOutsideSubnet {
+                StatusLabel(.alert, "Passerelle hors du sous-réseau")
+                    .padding(.leading, 3)
             }
-
-            Spacer()
-
-            if interface.isActive, let ip = interface.ipv4Address {
-                MonoText(text: ip, color: DashboardTheme.accent, size: 14)
+            if interface.ipv4Method != .manual {
+                Text("L’interface passera en mode manuel. Les serveurs DNS actuels seront conservés.")
+                    .caption()
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            HStack(spacing: 10) {
+                ActionButton("Appliquer l’adresse", isBusy: isBusy, action: apply)
+                    .buttonStyle(.prominent)
+                    .disabled(!canApply && !isBusy)
+                    .help("Appliquer à l’interface \(interface.displayName) (↩)")
+                Button("Annuler", action: onClose)
+                    .buttonStyle(.framed)
+                    .disabled(isBusy)
+                    .help("Revenir aux valeurs actuelles (échap)")
+            }
+        }
+        .padding(.vertical, 8)
+        .onExitCommand { if !isBusy { onClose() } }
+        .onChange(of: isBusy) { busy in
+            if !busy && profileVM.applyError == nil { onClose() }
         }
     }
-}
 
-// MARK: - Reusable detail components (glass cards)
-
-struct DetailSection<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(DashboardTheme.accent.opacity(0.5))
-                    .frame(width: 2, height: 10)
-                Text(title.uppercased())
-                    .font(.caption.weight(.bold))
-                    .tracking(1.2)
-                    .foregroundStyle(DashboardTheme.textTertiary)
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-
-            VStack(spacing: 0) {
-                content
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassCard(padding: 0)
-            .padding(.horizontal, DashboardTheme.contentPadding)
-        }
+    private func input(
+        _ label: String, _ text: Binding<String>, _ example: String, _ error: String?, _ field: Field
+    ) -> some View {
+        TextInput(
+            label: label, text: text, example: example, error: error, isData: true,
+            autofocus: field == initialField, onSubmit: apply)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .disabled(isBusy)
     }
-}
 
-struct DetailRow: View {
-    let label: String
-    let value: String
-    var mono: Bool = false
-    var copyable: Bool = true
-
-    @State private var copied = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(label)
-                    .font(.callout)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                    .frame(width: 130, alignment: .leading)
-
-                if mono && value != "—" {
-                    MonoText(text: value)
-                } else {
-                    Text(value)
-                        .textSelection(.enabled)
-                        .foregroundStyle(value == "—" ? DashboardTheme.textTertiary : DashboardTheme.textPrimary)
-                }
-
-                Spacer()
-
-                if copyable && value != "—" {
-                    Button {
-                        value.copyToPasteboard()
-                        copied = true
-                        Task {
-                            try? await Task.sleep(for: .seconds(1.5))
-                            copied = false
-                        }
-                    } label: {
-                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                            .foregroundStyle(copied ? DashboardTheme.accentText : DashboardTheme.textTertiary)
-                            .font(.caption)
-                            .modifier(SymbolReplaceTransitionModifier())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-
-            DashboardDivider()
-                .padding(.leading, 16)
-        }
+    private func apply() {
+        guard canApply else { return }
+        profileVM.setAddress(settings.trimmed, interface: interface)
     }
 }
 
@@ -257,5 +239,6 @@ struct DetailRow: View {
         .environmentObject(MainViewModel())
         .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
         .environmentObject(ProfileStore(storage: .ephemeral()))
+        .appSurface()
         .frame(width: 600, height: 700)
 }

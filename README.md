@@ -1,161 +1,222 @@
 # Reso
 
-Gestion des profils réseau sur Mac.
+Gestion des profils réseau sur Mac
 
-Reso est une application macOS native de gestion des profils réseau : adresses IP, DNS et proxy. Elle comprend aussi la supervision, le diagnostic, l’analyse du réseau local, le Wake-on-LAN et un widget.
+Version Beta 1.2, documentation du 29 décembre 2026
 
----
+## Présentation
 
-## Fonctions
+Reso est une application macOS qui enregistre et applique des profils réseau. Un profil contient les adresses IP, les serveurs DNS et les réglages de proxy d’une interface.
 
-| Fonction | Description |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/reso-sombre.png">
+  <img src="docs/reso-clair.png" alt="Écran Profils : liste des profils à gauche, réglages du profil sélectionné à droite" width="960">
+</picture>
+
+| Écran | Fonction |
 |---|---|
-| **Profils réseau** | Création, application et changement de configurations IP, DNS et proxy |
-| **AutoSwitch** | Changement automatique de profil selon le réseau Wi-Fi connecté (SSID) |
-| **Supervision** | Débits entrant et sortant, latence, gigue (variation de la latence) et fiabilité, en temps réel |
-| **Diagnostic** | Ping, résolution DNS, adresse IP publique, traceroute |
-| **Débit** | Mesure de la latence et du débit avec Cloudflare (speed.cloudflare.com) |
-| **Réseau local** | Détection des équipements par ping, ARP, DNS inverse et Bonjour |
-| **Analyse des ports** | Analyse des ports courants d’un hôte du réseau local |
-| **Wake-on-LAN** | Réveil d’équipements par paquet UDP |
-| **Widget** | Interface active, adresse IP et débits dans le Centre de notifications (macOS 14 ou version ultérieure) |
-| **Historique** | Journal daté des applications de profil |
+| Interfaces | Adresses, masque, passerelle et DNS de chaque interface du Mac. Adresse modifiable |
+| Profils | Création, classement par groupe, application, import et export des profils |
+| Comparaison | Différences entre deux profils |
+| Diagnostic | Ping, traceroute, résolution DNS, adresse IP publique et mesure du débit |
+| Réseau local | Détection des équipements, analyse des ports et Wake-on-LAN (mise en marche par le réseau) |
+| Supervision | Débit, latence, gigue (variation de la latence) et perte de paquets, une mesure par seconde |
+| Historique | Profils appliqués, avec date et résultat |
 
----
+La barre des menus et le widget affichent l’interface active, l’adresse IP et le débit.
+
+État de développement : version bêta.
 
 ## Prérequis
 
-- macOS **13.0 Ventura** ou version ultérieure (widget : macOS 14 Sonoma)
-- Mac Intel ou Apple Silicon
-
----
+| Élément | Valeur |
+|---|---|
+| Système | macOS 13 ou version ultérieure |
+| Widget | macOS 14 ou version ultérieure |
+| Processeur | Intel ou Apple Silicon |
+| Droits | Administrateur, pour appliquer un profil |
 
 ## Installation
 
-1. Télécharger le fichier `.dmg` depuis la [page Releases](https://github.com/nhurstel/Reso/releases).
-2. Ouvrir le fichier `.dmg`, puis glisser **Reso.app** dans le dossier Applications.
+1. Télécharger le fichier `.dmg` depuis la [page des versions](https://github.com/nhurstel/Reso/releases).
+2. Ouvrir le fichier `.dmg`.
+3. Glisser `Reso.app` dans le dossier Applications.
+4. Ouvrir Reso.
 
-### Premier lancement (Gatekeeper)
+Reso est distribué sans Developer ID, le certificat d’éditeur d’Apple. macOS bloque donc la première ouverture. L’autorisation est donnée une seule fois :
 
-Reso est distribué sans Developer ID Apple (signature ad hoc). macOS bloque le premier lancement avec le message « Reso ne peut pas être ouvert ».
+| Système | Procédure |
+|---|---|
+| macOS 13 et 14 | Clic droit sur `Reso.app`, puis « Ouvrir » dans le menu et dans la boîte de dialogue |
+| macOS 15 et versions ultérieures | Après le refus : Réglages Système, Confidentialité et sécurité, « Ouvrir quand même » |
 
-1. **Ne pas** double-cliquer sur l’application au premier lancement.
-2. Faire un clic droit (ou Contrôle + clic) sur `Reso.app`.
-3. Sélectionner « Ouvrir » dans le menu contextuel.
-4. Cliquer sur « Ouvrir » dans la boîte de dialogue.
-
-Depuis macOS 15 Sequoia, le clic droit ne suffit plus. Après le premier refus, ouvrir **Réglages Système → Confidentialité et sécurité**, puis cliquer sur **Ouvrir quand même**.
-
-Cette procédure n’est nécessaire qu’**une seule fois**.
-
-Autre méthode, dans le Terminal :
+La commande suivante donne la même autorisation dans le Terminal :
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Reso.app
 ```
 
----
+## Tâches
 
-## Accès administrateur
+### Enregistrer une interface sous un profil
 
-Reso utilise `networksetup`, l’outil système de macOS, pour modifier les réglages réseau. Cette commande requiert des droits d’administrateur.
+Résultat : un nouveau profil contient les réglages de l’interface.
 
-| Mode | Fonctionnement |
+1. Dans l’écran Interfaces, sélectionner une interface.
+2. Sélectionner « Enregistrer sous profil ».
+
+### Modifier l’adresse d’une interface
+
+Résultat : l’interface utilise la nouvelle adresse, sans passer par un profil.
+
+1. Dans l’écran Interfaces, sélectionner une interface.
+2. Sélectionner l’adresse IP, le masque ou la passerelle.
+3. Saisir les valeurs, puis sélectionner « Appliquer l’adresse ».
+
+L’interface passe en mode manuel. Les serveurs DNS actuels sont conservés. En cas d’échec, Reso rétablit les réglages précédents.
+
+### Classer les profils par groupe
+
+Résultat : les profils du groupe sont réunis dans la liste et dans la barre des menus.
+
+1. Dans l’écran Profils, sélectionner « Créer un groupe… ».
+2. Saisir un nom, puis cocher les profils.
+3. Sélectionner « Enregistrer le groupe ».
+
+Le menu « … » du groupe permet de le modifier ou de le supprimer. La suppression d’un groupe conserve ses profils.
+
+### Appliquer le profil
+
+Résultat : le profil porte l’état « Actif ». L’application est inscrite dans l’historique.
+
+L’application remplace les réglages IP, DNS et proxy de l’interface. La connexion peut être interrompue quelques secondes.
+
+1. Dans l’écran Profils, sélectionner un profil.
+2. Sélectionner « Appliquer le profil ».
+3. Si macOS le demande, saisir le mot de passe administrateur.
+
+En cas d’échec, Reso rétablit les réglages précédents et affiche la cause.
+
+### Appliquer un profil selon le réseau Wi-Fi
+
+Résultat : le profil est appliqué à chaque connexion au réseau Wi-Fi indiqué.
+
+Depuis macOS 14, la lecture du nom de réseau (SSID) nécessite l’autorisation de localisation. Reso n’utilise pas la position.
+
+1. Dans l’écran Profils, sélectionner un profil, puis « Modifier le profil… ».
+2. Dans la partie Application automatique, cocher « Appliquer ce profil selon le réseau Wi-Fi ».
+3. Saisir les noms de réseau, séparés par des virgules.
+4. Sélectionner « Enregistrer le profil ».
+
+### Importer des profils
+
+Résultat : les profils du fichier `.resoprofile` sont ajoutés à la liste. Leur application automatique est désactivée.
+
+Un profil détermine le chemin du trafic réseau. N’importer que des adresses connues.
+
+1. Dans l’écran Profils, sélectionner « Importer des profils… », puis le fichier.
+2. Vérifier les adresses affichées.
+3. Sélectionner « Importer les profils ».
+
+### Activer l’accès rapide
+
+Résultat : un profil est appliqué sans mot de passe.
+
+> Risque : avec l’accès rapide, tout programme de la session peut modifier adresses et DNS sans mot de passe, donc détourner le trafic.
+
+1. Dans le menu Reso, sélectionner « Réglages… », puis « Accès administrateur ».
+2. Sélectionner « Activer l’accès rapide ».
+3. Saisir le mot de passe administrateur.
+
+Reso crée le fichier `/etc/sudoers.d/reso`. « Désactiver l’accès rapide… », dans le même onglet, supprime ce fichier.
+
+### Exporter un bug report
+
+Résultat : un fichier `.log` contient les informations système et les derniers messages du journal.
+
+1. Dans le menu Aide, sélectionner « Exporter bug report ».
+2. Vérifier le contenu du fichier. Il peut contenir des adresses IP et des noms de réseau.
+3. [Créer un signalement sur GitHub](https://github.com/nhurstel/Reso/issues/new), puis joindre le fichier.
+
+## Référence
+
+### Réglages
+
+| Paramètre | Par défaut | Effet |
+|---|---|---|
+| Lancer Reso à l’ouverture de session | Désactivé | Reso démarre après la connexion au compte macOS |
+| Afficher Reso dans la barre des menus | Activé | Adresses IP et profils accessibles sans ouvrir la fenêtre |
+| Thème | Automatique | Clair, sombre ou réglage du système |
+| Nombre maximal d’entrées | 20 | Taille de l’historique, de 5 à 200. Les entrées les plus anciennes sont supprimées |
+| Afficher la console | Désactivé | Journal des commandes exécutées, en bas de la fenêtre |
+| Appliquer le profil associé au réseau Wi-Fi | Activé | Changement de profil dès la connexion au réseau |
+| Afficher une notification | Activé | Notification à chaque application automatique |
+| Délai minimal | 5 s | Temps entre deux applications pour un même réseau, de 1 à 60 s |
+| Accès rapide | Désactivé | Adresses et DNS modifiables sans mot de passe |
+| Inclure les proxys | Désactivé | Accès rapide étendu aux proxys. Tout programme de la session peut alors rediriger le trafic web |
+
+### Raccourcis clavier
+
+| Action | Raccourci |
 |---|---|
-| **Standard** | Mot de passe demandé par macOS à chaque application de profil |
-| **Accès rapide** (facultatif) | Configuration de `sudo` en une seule fois, puis modification des adresses et des DNS sans mot de passe |
+| Afficher un écran | ⌘1 à ⌘7 |
+| Créer un profil | ⌘N |
+| Enregistrer sous profil | ⇧⌘S |
+| Importer des profils | ⇧⌘I |
+| Exporter les profils | ⇧⌘E |
+| Actualiser les interfaces | ⌘R |
+| Exporter bug report | ⇧⌘B |
 
-L’accès rapide crée le fichier `/etc/sudoers.d/reso`. Ce fichier autorise l’utilisateur à modifier les adresses et les DNS sans mot de passe, ce qui suffit pour détourner du trafic. L’activation d’un proxy est une option distincte, inactive par défaut : elle permet de détourner le trafic web.
+### États
 
-**Tout programme lancé avec ce compte dispose de cette autorisation.** Le mode standard évite ce risque.
+| Symbole | État | Signification |
+|---|---|---|
+| ■ | Critique | Action nécessaire |
+| × | Connexion perdue | Trois mesures consécutives sans réception. Les valeurs affichées ne sont plus actualisées |
+| ▲ | Alerte | Vérification nécessaire |
+| ◇ | Périmé | Dernière valeur connue, trop ancienne |
+| ○ | Aucune donnée | Aucune valeur reçue |
+| ● | OK | État normal |
 
-Désactivation de l’accès rapide, possible à tout moment : **Réglages → Accès administrateur**.
+## Limites
 
----
+- Réseau local : adresses IPv4 uniquement, sous-réseau /22 au maximum, soit 1 022 adresses.
+- Analyse des ports : 19 ports TCP courants.
+- Supervision : cinq dernières minutes, sans enregistrement.
+- Application automatique et widget : fonctionnement uniquement lorsque Reso est ouvert.
+- Profils DHCP d’une même interface : le profil actif est déduit de l’historique. Sans entrée dans l’historique, il n’est pas identifiable.
+- Langue : interface en français. Traduction anglaise incomplète.
 
-## Autorisation de localisation (AutoSwitch)
+## Dépannage
 
-Depuis macOS 14, la lecture du nom du réseau Wi-Fi requiert l’autorisation de localisation. Reso la demande uniquement pour AutoSwitch et n’utilise pas la position.
+| Symptôme | Cause | Solution |
+|---|---|---|
+| macOS refuse d’ouvrir Reso | Application sans Developer ID | Suivre la procédure d’installation |
+| macOS demande le mot de passe à chaque application | Accès rapide désactivé | Saisir le mot de passe, ou activer l’accès rapide |
+| Aucun profil n’est appliqué automatiquement | Autorisation de localisation absente | Réglages Système, Confidentialité et sécurité, Service de localisation |
+| Un équipement n’est pas détecté | Équipement hors du sous-réseau, ou sans réponse au ping et à ARP | Vérifier l’adresse et le masque, puis relancer l’analyse |
+| Le widget affiche « Périmé » | Reso est fermé depuis plus de 45 min | Ouvrir Reso |
 
----
+## Sécurité et licence
 
-## Architecture
+| Donnée | Traitement |
+|---|---|
+| Profils, historique, équipements Wake-on-LAN | Fichiers chiffrés (AES-256-GCM) dans `~/Library/Application Support/Reso/`. Clé enregistrée dans le trousseau |
+| Fichier d’export `.resoprofile` | JSON non chiffré, adresses et serveurs compris |
 
-```
-Reso/
-├── App/                    # Point d'entrée (ResoApp.swift)
-├── Models/                 # Modèles de données
-├── Services/               # Logique métier (réseau, chiffrement, diagnostic)
-├── ViewModels/             # Coordinateurs UI (MVVM)
-├── Views/                  # Vues SwiftUI
-└── Theme/                  # Design system (DashboardTheme, composants)
+| Service externe | Utilisation |
+|---|---|
+| `nhurstel.github.io` | Recherche automatique de mises à jour |
+| `api.ipify.org` | Adresse IP publique, à la demande |
+| `speed.cloudflare.com` | Mesure du débit, à la demande |
 
-ResoWidget/                 # Extension WidgetKit (macOS 14+)
-Shared/                     # Code partagé app ↔ widget
-ResoTests/                  # Tests unitaires
-```
+Chaque service externe reçoit l’adresse IP publique du Mac. Reso ne transmet aucune statistique d’utilisation. Pendant la supervision, Reso interroge les serveurs DNS sur le nom `apple.com` pour mesurer leur temps de réponse.
 
-**Composants :**
-- Swift 5.9, SwiftUI
-- MVVM et ServiceContainer (injection de dépendances)
-- Chiffrement AES-256-GCM avec CryptoKit et le trousseau macOS
-- Dépendance externe unique : Sparkle, pour les mises à jour
+L’architecture, la compilation et la publication sont décrites dans [DEVELOPPEMENT.md](DEVELOPPEMENT.md).
 
----
+© Nathan HURSTEL. Tous droits réservés.
 
-## Développement
-
-```bash
-# Prérequis : XcodeGen
-brew install xcodegen
-
-# Régénérer le projet Xcode après modifications de project.yml
-xcodegen generate
-
-# Build
-xcodebuild build \
-    -project Reso.xcodeproj \
-    -scheme Reso \
-    -configuration Debug \
-    -destination 'platform=macOS' \
-    CODE_SIGN_IDENTITY=- \
-    CODE_SIGNING_REQUIRED=NO
-
-# Tests
-xcodebuild test \
-    -project Reso.xcodeproj \
-    -scheme Reso \
-    -configuration Debug \
-    -destination 'platform=macOS' \
-    CODE_SIGN_IDENTITY=- \
-    CODE_SIGNING_REQUIRED=NO
-```
-
----
-
-## Publication d’une version
-
-```bash
-# Prérequis
-brew install create-dmg
-# Extraire Sparkle dans sparkle-tools/ (voir scripts/release.sh)
-
-./scripts/release.sh
-```
-
-Avant chaque publication, augmenter `CURRENT_PROJECT_VERSION` dans `project.yml`, puis lancer `xcodegen generate`. Sparkle ne propose une mise à jour que si ce numéro augmente.
-
-Étapes du script : compilation Release, création du fichier `.dmg`, signature EdDSA, génération de `docs/appcast.xml`.
-
----
-
-## Signalement d’une anomalie
-
-- Dans l’application : menu **Aide → Exporter un rapport d’anomalie…** (fichier `.log`).
-- Sur GitHub : [créer une issue](https://github.com/nhurstel/Reso/issues/new).
-
----
-
-## Licence
-
-© Nathan HURSTEL — tous droits réservés.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/signature-petite-sur-noir.svg">
+  <img src="docs/signature-petite.svg" alt="Nathan HURSTEL" height="48">
+</picture>

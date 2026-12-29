@@ -1,213 +1,143 @@
 import SwiftUI
 
-// MARK: - ProfileComparisonView
-// Comparaison côte à côte de deux profils réseau.
+// MARK: - ProfileComparison
 
-struct ProfileComparisonView: View {
-    @EnvironmentObject var profileStore: ProfileStore
-    @State private var leftProfile: NetworkProfile?
-    @State private var rightProfile: NetworkProfile?
+/// Réglages de deux profils, ligne à ligne.
+struct ProfileComparison {
+    struct Row: Identifiable {
+        let label: String
+        let first: String
+        let second: String
 
-    var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            HStack {
-                Text("Comparaison des profils")
-                    .font(.title3.bold())
-                    .foregroundStyle(DashboardTheme.textPrimary)
-                Spacer()
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-            .padding(.vertical, 12)
-
-            DashboardDivider()
-
-            // Profile selectors
-            HStack(spacing: 16) {
-                profilePicker(selection: $leftProfile, label: "Profil A", excludeId: rightProfile?.id)
-                    .frame(maxWidth: .infinity)
-
-                Image(systemName: "arrow.left.arrow.right")
-                    .font(.title3)
-                    .foregroundStyle(DashboardTheme.textTertiary)
-
-                profilePicker(selection: $rightProfile, label: "Profil B", excludeId: leftProfile?.id)
-                    .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-            .padding(.vertical, 16)
-
-            DashboardDivider()
-
-            // Comparison content
-            if let left = leftProfile, let right = rightProfile {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        comparisonSection("Général", rows: [
-                            CompRow("Nom", left.name, right.name),
-                            CompRow("Interface", left.interfaceDisplayName, right.interfaceDisplayName),
-                            CompRow("Groupe", left.groupName.isEmpty ? "—" : left.groupName, right.groupName.isEmpty ? "—" : right.groupName),
-                        ])
-
-                        comparisonSection("IPv4", rows: [
-                            CompRow("Mode IP", left.ipMode.rawValue, right.ipMode.rawValue),
-                            CompRow("Adresse IP", left.ipMode == .dhcp ? "Auto" : left.ipAddress, right.ipMode == .dhcp ? "Auto" : right.ipAddress),
-                            CompRow("Masque", left.ipMode == .dhcp ? "Auto" : left.subnetMask, right.ipMode == .dhcp ? "Auto" : right.subnetMask),
-                            CompRow("Passerelle", left.ipMode == .dhcp ? "Auto" : (left.gateway.isEmpty ? "—" : left.gateway), right.ipMode == .dhcp ? "Auto" : (right.gateway.isEmpty ? "—" : right.gateway)),
-                        ])
-
-                        comparisonSection("DNS", rows: [
-                            CompRow("Serveurs DNS", left.dnsDisplay, right.dnsDisplay),
-                            CompRow("Domaines", left.searchDomains.isEmpty ? "—" : left.searchDomains.joined(separator: ", "), right.searchDomains.isEmpty ? "—" : right.searchDomains.joined(separator: ", ")),
-                        ])
-
-                        comparisonSection("IPv6", rows: [
-                            CompRow("Mode IPv6", left.ipv6Mode.rawValue, right.ipv6Mode.rawValue),
-                            CompRow("Adresse IPv6", left.ipv6Mode == .manual ? left.ipv6Address : "Auto", right.ipv6Mode == .manual ? right.ipv6Address : "Auto"),
-                            CompRow("Longueur du préfixe", left.ipv6Mode == .manual ? left.ipv6PrefixLength : "Auto", right.ipv6Mode == .manual ? right.ipv6PrefixLength : "Auto"),
-                        ])
-
-                        comparisonSection("Proxy", rows: [
-                            CompRow("Proxy", left.proxyDisplay, right.proxyDisplay),
-                        ])
-
-                        comparisonSection("AutoSwitch", rows: [
-                            CompRow("AutoSwitch", left.autoSwitchDisplay, right.autoSwitchDisplay),
-                            CompRow("Priorité", left.isAutoSwitchEnabled ? "\(left.autoSwitchPriority)" : "—", right.isAutoSwitchEnabled ? "\(right.autoSwitchPriority)" : "—"),
-                        ])
-                    }
-                    .padding(.vertical, 16)
-                }
-            } else {
-                Spacer()
-                PlaceholderView(
-                    title: "Deux profils requis",
-                    icon: "square.split.2x1",
-                    description: "Sélectionner un profil dans chaque colonne pour afficher les différences."
-                )
-                Spacer()
-            }
-        }
-        .background(DashboardTheme.background)
+        var id: String { label }
+        var isDifferent: Bool { first != second }
     }
 
-    // MARK: - Profile Picker
+    let rows: [Row]
+    var differences: [Row] { rows.filter(\.isDifferent) }
 
-    private func profilePicker(selection: Binding<NetworkProfile?>, label: String, excludeId: UUID?) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.caption.weight(.bold))
-                .tracking(1.2)
-                .foregroundStyle(DashboardTheme.textTertiary)
-                .textCase(.uppercase)
-
-            Menu {
-                ForEach(profileStore.profiles.filter { $0.id != excludeId }) { profile in
-                    Button {
-                        selection.wrappedValue = profile
-                    } label: {
-                        Label(profile.name, systemImage: profile.icon)
-                    }
-                }
-            } label: {
-                HStack {
-                    if let profile = selection.wrappedValue {
-                        Image(systemName: profile.icon)
-                            .foregroundStyle(profile.profileColor.color)
-                        Text(profile.name)
-                            .foregroundStyle(DashboardTheme.textPrimary)
-                    } else {
-                        Text("Sélectionner un profil…")
-                            .foregroundStyle(DashboardTheme.textTertiary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption2)
-                        .foregroundStyle(DashboardTheme.textTertiary)
-                }
-                .font(.callout)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: DashboardTheme.inputRadius)
-                        .fill(DashboardTheme.inputFill)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: DashboardTheme.inputRadius)
-                        .strokeBorder(DashboardTheme.subtleBorder, lineWidth: 0.5)
-                )
+    init(_ first: NetworkProfile, _ second: NetworkProfile) {
+        func row(_ label: String, _ value: (NetworkProfile) -> String) -> Row {
+            func displayed(_ profile: NetworkProfile) -> String {
+                let text = value(profile)
+                return text.isEmpty ? Measure.absent : text
             }
-            .menuStyle(.borderlessButton)
+            return Row(label: label, first: displayed(first), second: displayed(second))
         }
-    }
-
-    // MARK: - Comparison Section
-
-    private func comparisonSection(_ title: String, rows: [CompRow]) -> some View {
-        VStack(spacing: 0) {
-            SectionHeader(title)
-
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                comparisonRow(row)
-            }
+        func manual(_ profile: NetworkProfile, _ value: String) -> String {
+            profile.ipMode == .staticIP ? value : "Automatique"
         }
-    }
-
-    private func comparisonRow(_ row: CompRow) -> some View {
-        let isDifferent = row.leftValue != row.rightValue
-
-        return HStack(spacing: 0) {
-            // Label
-            Text(row.label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(DashboardTheme.textTertiary)
-                .frame(width: 110, alignment: .trailing)
-                .padding(.trailing, 12)
-
-            // Left value
-            Text(row.leftValue)
-                .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(isDifferent ? DashboardTheme.accentText : DashboardTheme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lineLimit(2)
-
-            // Diff indicator
-            if isDifferent {
-                Image(systemName: "arrowtriangle.left.and.line.vertical.and.arrowtriangle.right")
-                    .font(.caption2)
-                    .foregroundStyle(DashboardTheme.warning)
-                    .frame(width: 20)
-            } else {
-                Image(systemName: "equal")
-                    .font(.caption2)
-                    .foregroundStyle(DashboardTheme.success.opacity(0.5))
-                    .frame(width: 20)
-            }
-
-            // Right value
-            Text(row.rightValue)
-                .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(isDifferent ? DashboardTheme.accentText : DashboardTheme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lineLimit(2)
+        func manualIPv6(_ profile: NetworkProfile, _ value: String) -> String {
+            profile.ipv6Mode == .manual ? value : profile.ipv6Mode.rawValue
         }
-        .padding(.horizontal, DashboardTheme.contentPadding)
-        .padding(.vertical, 6)
-        .background(isDifferent ? DashboardTheme.warning.opacity(0.04) : .clear)
+        rows = [
+            row("Interface") { "\($0.interfaceDisplayName) (\($0.interfaceName))" },
+            row("Groupe", \.groupName),
+            row("Mode IPv4", \.ipMode.rawValue),
+            row("Adresse IP") { manual($0, $0.ipAddress) },
+            row("Masque") { manual($0, $0.subnetMask) },
+            row("Passerelle") { manual($0, $0.gateway) },
+            row("Serveurs DNS", \.dnsDisplay),
+            row("Domaines de recherche") { $0.searchDomains.joined(separator: ", ") },
+            row("Mode IPv6", \.ipv6Mode.rawValue),
+            row("Adresse IPv6") { manualIPv6($0, $0.ipv6Address) },
+            row("Longueur du préfixe") { manualIPv6($0, $0.ipv6PrefixLength) },
+            row("Proxy", \.proxyDisplay),
+            row("Application automatique", \.autoSwitchDisplay)
+        ]
     }
 }
 
-// MARK: - CompRow
+// MARK: - ProfileComparisonView
 
-private struct CompRow {
-    let label: String
-    let leftValue: String
-    let rightValue: String
+struct ProfileComparisonView: View {
+    @EnvironmentObject var profileStore: ProfileStore
+    /// Des identifiants, pas des copies : une modification du profil est affichée aussitôt.
+    @State private var firstID: UUID?
+    @State private var secondID: UUID?
+    @State private var showsDifferencesOnly = false
 
-    init(_ label: String, _ leftValue: String, _ rightValue: String) {
-        self.label = label
-        self.leftValue = leftValue
-        self.rightValue = rightValue
+    private static let labelColumn = Column(width: 160)
+    private static let markColumn = Column(width: 14, alignment: .center)
+    private static let valueColumn = Column()
+
+    private var first: NetworkProfile? {
+        profileStore.profile(id: firstID) ?? profileStore.profiles.first { $0.id != secondID }
+    }
+
+    private var second: NetworkProfile? {
+        if let chosen = profileStore.profile(id: secondID), chosen.id != first?.id { return chosen }
+        return profileStore.profiles.first { $0.id != first?.id }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let first, let second {
+                content(first, second, ProfileComparison(first, second))
+            } else {
+                PageHeader("Comparaison")
+                Rule()
+                EmptyState(
+                    message: "Aucune comparaison possible",
+                    detail: "Créer un autre profil. La comparaison nécessite deux profils.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ first: NetworkProfile, _ second: NetworkProfile, _ comparison: ProfileComparison) -> some View {
+        PageHeader("Comparaison", detail: "Différences : \(comparison.differences.count) sur \(comparison.rows.count)") {
+            Toggle("Masquer réglages identiques", isOn: $showsDifferencesOnly).toggleStyle(.square)
+        }
+        TableHeader {
+            Text("Réglage").column(Self.labelColumn)
+            Text("").column(Self.markColumn)
+            profileMenu("Premier profil", current: first, other: second) { firstID = $0; secondID = second.id }
+                .column(Self.valueColumn)
+            profileMenu("Second profil", current: second, other: first) { secondID = $0; firstID = first.id }
+                .column(Self.valueColumn)
+        }
+        if comparison.differences.isEmpty && showsDifferencesOnly {
+            EmptyState(message: "Aucune différence", detail: "Les deux profils ont les mêmes réglages.")
+        } else {
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(showsDifferencesOnly ? comparison.differences : comparison.rows, content: row)
+                }
+            }
+        }
+    }
+
+    private func row(_ row: ProfileComparison.Row) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(row.label).column(Self.labelColumn)
+            Text(row.isDifferent ? "≠" : "").column(Self.markColumn)
+            value(row.first)
+            value(row.second)
+        }
+        .fontWeight(row.isDifferent ? .bold : nil)
+        .modifier(RowStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.label)
+        .accessibilityValue(row.isDifferent ? "Différent : \(row.first), \(row.second)" : "Identique : \(row.first)")
+    }
+
+    private func value(_ text: String) -> some View {
+        Text(text)
+            .font(DashboardTheme.dataFont)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func profileMenu(
+        _ label: String, current: NetworkProfile, other: NetworkProfile, select: @escaping (UUID) -> Void
+    ) -> some View {
+        SelectMenu(
+            label: label,
+            options: profileStore.profiles.map(\.id).filter { $0 != other.id },
+            selection: Binding(get: { current.id }, set: select),
+            title: { profileStore.profile(id: $0)?.name ?? "" })
     }
 }
 
@@ -216,5 +146,6 @@ private struct CompRow {
 #Preview {
     ProfileComparisonView()
         .environmentObject(ProfileStore(storage: .ephemeral()))
-        .frame(width: 800, height: 600)
+        .appSurface()
+        .frame(width: 700, height: 500)
 }

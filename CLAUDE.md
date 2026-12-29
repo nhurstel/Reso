@@ -12,7 +12,7 @@ App macOS native (SwiftUI) pour gérer les configurations réseau : profils IP/D
 - **Target :** macOS 13.0+ (widget macOS 14.0+)
 - **Build :** XcodeGen (`project.yml` → `Reso.xcodeproj`)
 - **Architecture :** MVVM + ServiceContainer (injection de dépendances)
-- **UI :** Glassmorphism custom (DashboardTheme, pas de librairie externe)
+- **UI :** Charte de Nathan HURSTEL v4.7 (`../charte/CHARTE.md`), traits et états (DashboardTheme, pas de librairie externe)
 - **Chiffrement :** AES-256-GCM via CryptoKit + Keychain pour les données persistées
 - **Dépendance externe :** Sparkle uniquement (mises à jour)
 
@@ -38,6 +38,7 @@ Reso/
 │   ├── NetworkProfile.swift      # Profil réseau (IPv4, IPv6, DNS, Proxy, AutoSwitch)
 │   ├── NetworkInterface.swift    # Interface réseau active
 │   ├── ActiveProfiles.swift      # Déduit le profil actif de chaque interface
+│   ├── AddressSettings.swift     # Adresse, masque et passerelle modifiés dans Interfaces
 │   ├── NetworkConfigSnapshot.swift # Entrée d'historique
 │   ├── MonitoringSample.swift    # Échantillon monitoring + MonitoringStats
 │   ├── TracerouteHop.swift       # Hop traceroute parsé
@@ -81,25 +82,27 @@ Reso/
 │   └── PrivilegeViewModel.swift  # Gestion privilèges sudo
 ├── Views/                  # Vues SwiftUI
 │   ├── Main/MainView.swift       # Layout principal (sidebar + detail)
-│   ├── Profiles/                 # Liste, détail, formulaire, comparaison
+│   ├── Profiles/                 # Liste, détail, formulaire, comparaison, groupes
 │   ├── Interfaces/               # Liste interfaces réseau
-│   ├── History/                  # Historique (timeline + liste)
+│   ├── History/                  # Historique (tableau par jour)
 │   ├── Diagnostics/              # Ping, traceroute, DNS, IP externe
 │   ├── Monitoring/               # Dashboard monitoring temps réel
 │   ├── Scanner/                  # Scanner LAN
 │   ├── MenuBar/                  # MenuBarExtra (menu bar)
-│   ├── Settings/                 # Préférences
+│   ├── Settings/                 # Préférences, fenêtre « À propos »
 │   └── Onboarding/               # Écran de bienvenue
 └── Theme/                  # Design system
-    ├── DashboardTheme.swift      # Couleurs, métriques, accessibilité
-    └── DashboardComponents.swift # Composants réutilisables (glassCard, buttons, etc.)
+    ├── DashboardTheme.swift      # Couleurs, traits, polices, espacements (aussi compilé dans le widget)
+    ├── StatusSymbol.swift        # États ■ ▲ ? ● ○ (aussi compilé dans le widget)
+    └── DashboardComponents.swift # Composants : boutons, champs, tableaux, bandeaux, onglets
 
 ResoWidget/                 # Extension WidgetKit (macOS 14+)
-├── ResoWidget.swift              # TimelineProvider + configuration
+├── ResoWidget.swift              # Point d'entrée de l'extension
+├── NetworkStatusWidget.swift     # TimelineProvider + configuration
+├── WidgetComponents.swift        # En-tête, connexion, débit, courbe
 ├── SmallWidgetView.swift         # Widget petit (IP + status)
 ├── MediumWidgetView.swift        # Widget moyen (+ sparkline débit)
-├── LargeWidgetView.swift         # Widget grand (+ profils favoris)
-└── WidgetResoLogo.swift          # Logo adapté widget
+└── LargeWidgetView.swift         # Widget grand (+ profils favoris)
 
 Shared/                     # Code partagé app ↔ widget
 └── WidgetData.swift              # Modèle données widget
@@ -112,14 +115,20 @@ ResoTests/                  # Tests unitaires (aucun accès au trousseau, aux vr
 - **Langue UI :** Français (labels, messages, commentaires)
 - **Langue code :** Anglais (noms de variables, fonctions, types)
 - **Style :** MARK sections, pas de `!` force unwrap, pas de `fatalError` en production
-- **Thème :** Tons chauds corail/pêche (#FF9A76, #FFDBC1, #F76E6E), glassmorphism
-- **Composants :** Toujours utiliser `DashboardTheme.*` pour couleurs/métriques et les composants de `DashboardComponents.swift` (glassCard, PillBadge, MonoText, SectionHeader, etc.)
-- **Contraste :** texte coloré avec `accentText`, texte sur fond corail avec `onAccent` (vérifié par `ContrastTests`)
-- **Accessibilité :** un élément cliquable est un `Button`, pas un `onTapGesture`. Respecter `accessibilityReduceMotion` via `DashboardTheme.prefersReducedMotion`
+- **Thème :** charte 4.7. Fond `#fafbfb`, encre `#111316`, sans dégradé, ombre, icône décorative ni emoji. Traits (`DashboardTheme.Stroke`) : 1 normal, 2 focus et action principale, 3 en-tête de tableau, onglet actif et erreur, 4 saisie, 5 sélection. Coins : 6 bouton, 12 carte
+- **Couleur :** rouge, ambre et vert réservés aux états, toujours avec un symbole et un texte (`StatusLabel`). Une adresse IP est à l’encre. La couleur d’un profil colore uniquement son icône. Ce qui est inactif par choix s’affiche en texte, sans symbole
+- **Textes :** impersonnels, 20 mots au maximum. Bouton : infinitif et complément. Titre : nom. Réglage et case à cocher : infinitif (« Afficher interfaces inactives »), jamais un participe (« … affichées »), puis conséquence et valeur par défaut. Préférer le mot courant (« bug report », « Annuler ») à une tournure administrative. Compteur : « Interfaces : 3 sur 12 ». Erreur : cause, puis action. Succès : fait et heure. « Sélectionner », pas « cliquer ». Apostrophe courbe, espace insécable avant : et », espace fine insécable avant ; ? !
+- **Valeurs :** formater avec `Measure` (virgule décimale, puissances de 1 000, dates, `Measure.absent` pour une valeur absente, jamais zéro), pas `String(format:)`
+- **Composants :** Toujours utiliser `DashboardTheme.*` pour couleurs/métriques et les composants de `DashboardComponents.swift` (`PageHeader`, `TableHeader`, `RowStyle`, `StatusLabel`, `NoticeBar`, `EmptyState`, styles `.framed`, `.prominent`, `.textLink`). Un seul bouton `.prominent` par écran
+- **Action en cours :** `ActionButton(titre, isBusy:)`, qui affiche les graduations et ignore les appuis. Pas de `ProgressView`
+- **Contraste :** 7:1 pour un texte, vérifié par `ContrastTests` en clair, en sombre et en contraste élevé
+- **Accessibilité :** un élément cliquable est un `Button`, pas un `onTapGesture`. Aucune animation pour les valeurs et les états
 - **Sécurité :** Échapper les arguments shell avec POSIX single-quoting, jamais d'interpolation directe
 
 ## Points d'attention
 
+- Icône : trois cercles en lignes, dessinés par `scripts/make-icon.swift` (application, barre des menus, site). Ne pas la remplacer par le logo de l’auteur. Fond `#fafbfb`. Avec `#ffffff`, `actool` passe en niveaux de gris et macOS 26 ajoute un cadre gris
+- `docs/charte.css` est une copie de la charte : ne pas la modifier, la remplacer. Dérogations : tableau de `DEVELOPPEMENT.md`
 - Après ajout/suppression de fichiers Swift, toujours lancer `xcodegen generate`
 - Le widget ne peut pas utiliser App Groups (pas de provisioning) → `UserDefaults(suiteName:)`, lu grâce à l'exception `shared-preference.read-only` de son sandbox
 - Version : `MARKETING_VERSION` et `CURRENT_PROJECT_VERSION` dans `project.yml` ; le second doit augmenter à chaque release (Sparkle)

@@ -1,297 +1,100 @@
 import SwiftUI
 
 // MARK: - TracerouteView
-// Traceroute visuel avec représentation graphique des hops.
+// Routeurs traversés vers un hôte, avec la latence de chacun.
 
 struct TracerouteView: View {
     @ObservedObject var vm: DiagnosticViewModel
-    @State private var showRawOutput = false
+    @State private var showsRawOutput = false
+
+    private static let numberColumn = Column(width: 38, alignment: .trailing)
+    private static let nameColumn = Column()
+    private static let addressColumn = Column(width: 130)
+    private static let lineColumn = Column(width: 130)
+    private static let latencyColumn = Column(width: 84, alignment: .trailing)
 
     var body: some View {
-        VStack(spacing: 12) {
-            // Description
-            HStack(spacing: 8) {
-                Image(systemName: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.accentText)
-                Text("Chemin réseau vers un hôte : routeurs intermédiaires et latence de chacun.")
-                    .font(.caption)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Spacer()
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-
-            // Controls
-            HStack(spacing: 8) {
-                DashboardTextField(placeholder: "Nom d’hôte ou adresse IP (exemples : google.com, 8.8.8.8)", text: $vm.tracerouteHost)
-                    .onSubmit { vm.startTraceroute() }
-
-                Stepper("Sauts : \(vm.tracerouteMaxHops)", value: $vm.tracerouteMaxHops, in: 5...64)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                    .frame(width: 120)
-                    .help("Nombre maximal de sauts (routeurs traversés)")
-
-                if vm.isTracing {
-                    Button("Arrêter") { vm.stopTraceroute() }
-                        .buttonStyle(DashboardDestructiveButtonStyle())
-                } else {
-                    Button("Lancer") { vm.startTraceroute() }
-                        .buttonStyle(DashboardPrimaryButtonStyle())
-                        .disabled(vm.tracerouteHost.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-            .padding(.horizontal, DashboardTheme.contentPadding)
-
-            // Toggle raw/visual
-            if !vm.tracerouteHops.isEmpty || vm.isTracing {
-                HStack {
-                    Spacer()
-                    Picker("", selection: $showRawOutput) {
-                        Text("Visuel").tag(false)
-                        Text("Brut").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 140)
-                }
-                .padding(.horizontal, DashboardTheme.contentPadding)
-            }
-
-            // Content
-            if showRawOutput {
-                rawOutputView
-            } else if !vm.tracerouteHops.isEmpty {
-                visualTraceroute
-            } else if vm.isTracing {
-                Spacer()
-                ProgressView("Traceroute en cours…")
-                    .tint(DashboardTheme.accent)
-                    .foregroundStyle(DashboardTheme.textSecondary)
-                Spacer()
+        DiagnosticPage(summary: "Chemin réseau vers un hôte : routeurs intermédiaires et latence de chacun.") {
+            TextInput(
+                label: "Nom d’hôte ou adresse IP", text: $vm.tracerouteHost, example: "example.com",
+                error: vm.tracerouteError, isData: true, onSubmit: vm.startTraceroute)
+            Stepper("Sauts au maximum : \(vm.tracerouteMaxHops)", value: $vm.tracerouteMaxHops, in: 5...64)
+                .fixedSize()
+                .help("De 5 à 64 sauts. Par défaut : 30.")
+            RunButton(
+                title: "Lancer le traceroute", stopTitle: "Arrêter le traceroute", isRunning: vm.isTracing,
+                isDisabled: vm.tracerouteHost.isBlank, start: vm.startTraceroute, stop: vm.stopTraceroute)
+        } result: {
+            if vm.tracerouteOutput.isEmpty && vm.tracerouteHops.isEmpty {
+                EmptyState(
+                    message: vm.isTracing ? "Traceroute en cours" : "Aucune mesure",
+                    detail: vm.isTracing ? nil : "Saisir un hôte, puis lancer le traceroute.")
             } else {
-                Spacer()
-                traceroutePlaceholder
-                Spacer()
-            }
-        }
-        .padding(.vertical)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    // MARK: - Visual traceroute
-
-    private var visualTraceroute: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                // Source
-                hopNode(
-                    label: "Ce Mac",
-                    sublabel: "Source",
-                    icon: "desktopcomputer",
-                    color: DashboardTheme.accent,
-                    latency: nil,
-                    isFirst: true,
-                    isLast: false
-                )
-
-                // Hops
-                ForEach(Array(vm.tracerouteHops.enumerated()), id: \.element.id) { index, hop in
-                    hopNode(
-                        label: hop.hostname ?? hop.ip ?? "* * *",
-                        sublabel: hop.ip != nil && hop.hostname != nil ? hop.ip : nil,
-                        icon: hopIcon(for: hop, index: index),
-                        color: hopColor(for: hop),
-                        latency: hop.averageLatency,
-                        isFirst: false,
-                        isLast: !vm.isTracing && index == vm.tracerouteHops.count - 1
-                    )
-                }
-
-                // Loading indicator for next hop
-                if vm.isTracing {
-                    HStack(spacing: 0) {
-                        // Line
-                        VStack(spacing: 0) {
-                            Rectangle()
-                                .fill(DashboardTheme.subtleBorder)
-                                .frame(width: 2, height: 20)
-                            ProgressView()
-                                .controlSize(.small)
-                                .tint(DashboardTheme.accent)
-                                .padding(4)
-                        }
-                        .frame(width: 48)
-
+                VStack(spacing: 0) {
+                    HStack(alignment: .firstTextBaseline) {
+                        TabLinks(
+                            label: "Présentation du résultat", options: [false, true],
+                            selection: $showsRawOutput, title: { $0 ? "Sortie de la commande" : "Tableau" })
                         Spacer()
+                        Text("Sauts : \(vm.tracerouteHops.count)").monospacedDigit()
                     }
-                    .padding(.leading, DashboardTheme.contentPadding)
-                }
-            }
-            .padding(.vertical, 16)
-        }
-    }
-
-    // MARK: - Hop node
-
-    private func hopNode(
-        label: String,
-        sublabel: String?,
-        icon: String,
-        color: Color,
-        latency: Double?,
-        isFirst: Bool,
-        isLast: Bool
-    ) -> some View {
-        HStack(alignment: .center, spacing: 0) {
-            // Timeline column
-            VStack(spacing: 0) {
-                Rectangle()
-                    .fill(isFirst ? .clear : DashboardTheme.subtleBorder)
-                    .frame(width: 2, height: 16)
-
-                ZStack {
-                    Circle()
-                        .fill(color.opacity(0.15))
-                        .frame(width: 32, height: 32)
-                    Image(systemName: icon)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(color)
-                }
-
-                Rectangle()
-                    .fill(isLast ? .clear : DashboardTheme.subtleBorder)
-                    .frame(width: 2, height: 16)
-            }
-            .frame(width: 48)
-
-            // Info
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label)
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(DashboardTheme.textPrimary)
-                        .lineLimit(1)
-
-                    if let sublabel {
-                        MonoText(text: sublabel, color: DashboardTheme.textTertiary, size: 11)
-                    }
-                }
-
-                Spacer()
-
-                // Latency bar
-                if let latency {
-                    HStack(spacing: 8) {
-                        latencyBar(latency)
-                        MonoText(text: String(format: "%.1f ms", latency), color: latencyColor(latency), size: 12)
-                            .frame(width: 72, alignment: .trailing)
+                    .padding(.horizontal, DashboardTheme.margin)
+                    .padding(.vertical, 10)
+                    if showsRawOutput {
+                        Rule()
+                        CommandOutput(lines: vm.tracerouteOutput)
+                    } else {
+                        table
                     }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .glassCard(padding: 0)
-            .padding(.trailing, DashboardTheme.contentPadding)
         }
-        .padding(.leading, DashboardTheme.contentPadding)
     }
 
-    // MARK: - Latency bar
+    // MARK: - Tableau
 
-    private func latencyBar(_ latency: Double) -> some View {
-        let maxLatency: Double = 200
-        let ratio = min(latency / maxLatency, 1.0)
-
-        return GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(DashboardTheme.inputFill)
-
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(
-                        LinearGradient(
-                            colors: [latencyColor(latency).opacity(0.8), latencyColor(latency)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: geo.size.width * ratio)
+    private var table: some View {
+        // Échelle commune à toutes les lignes, pour comparer les sauts entre eux.
+        let scale = max(vm.tracerouteHops.compactMap(\.averageLatency).max() ?? 0, 1)
+        return VStack(spacing: 0) {
+            TableHeader {
+                Text("Saut").column(Self.numberColumn)
+                Text("Équipement").column(Self.nameColumn)
+                Text("Adresse IP").column(Self.addressColumn)
+                Text("Latence").column(Self.lineColumn)
+                Text("Moyenne").column(Self.latencyColumn)
             }
-        }
-        .frame(width: 80, height: 6)
-    }
-
-    // MARK: - Raw output
-
-    private var rawOutputView: some View {
-        ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(vm.tracerouteOutput.enumerated()), id: \.offset) { idx, line in
-                        Text(line)
-                            .font(.system(.caption, design: .monospaced))
-                            .textSelection(.enabled)
-                            .foregroundStyle(tracerouteLineColor(line))
-                            .id(idx)
-                    }
-                }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .glassCard(padding: 0)
-            .padding(.horizontal, DashboardTheme.contentPadding)
-            .onChange(of: vm.tracerouteOutput.count) { _ in
-                if let last = vm.tracerouteOutput.indices.last {
-                    withAnimation(DashboardTheme.prefersReducedMotion ? nil : .easeOut(duration: 0.15)) {
-                        proxy.scrollTo(last, anchor: .bottom)
-                    }
+                LazyVStack(spacing: 0) {
+                    ForEach(vm.tracerouteHops) { row($0, scale: scale) }
                 }
             }
         }
     }
 
-    // MARK: - Placeholder
-
-    private var traceroutePlaceholder: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(DashboardTheme.accent.opacity(0.08))
-                    .frame(width: 80, height: 80)
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .font(.system(size: 32))
-                    .foregroundStyle(DashboardTheme.accent.opacity(0.6))
+    private func row(_ hop: TracerouteHop, scale: Double) -> some View {
+        HStack(spacing: 12) {
+            Text("\(hop.number)").monospacedDigit().column(Self.numberColumn)
+            if hop.isTimeout {
+                StatusLabel(.empty, "Aucune réponse").column(Self.nameColumn)
+            } else {
+                Text(hop.hostname ?? Measure.absent).textSelection(.enabled).column(Self.nameColumn)
             }
-            Text("Saisir un nom d’hôte ou une adresse IP, puis lancer le traceroute")
-                .foregroundStyle(DashboardTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
+            MonoText(hop.ip ?? Measure.absent).column(Self.addressColumn)
+            Group {
+                if let latency = hop.averageLatency {
+                    ProgressLine(label: "Latence", value: latency / scale)
+                } else {
+                    Text("")
+                }
+            }
+            .column(Self.lineColumn)
+            Text(hop.latencyDisplay).monospacedDigit().column(Self.latencyColumn)
         }
-    }
-
-    // MARK: - Helpers
-
-    private func hopIcon(for hop: TracerouteHop, index: Int) -> String {
-        if hop.isTimeout { return "questionmark.circle" }
-        if index == vm.tracerouteHops.count - 1 && !vm.isTracing { return "server.rack" }
-        return "arrow.triangle.branch"
-    }
-
-    private func hopColor(for hop: TracerouteHop) -> Color {
-        if hop.isTimeout { return DashboardTheme.textTertiary }
-        guard let latency = hop.averageLatency else { return DashboardTheme.textSecondary }
-        return latencyColor(latency)
-    }
-
-    private func latencyColor(_ latency: Double) -> Color {
-        if latency < 20 { return DashboardTheme.success }
-        if latency < 100 { return DashboardTheme.warning }
-        return DashboardTheme.destructive
-    }
-
-    private func tracerouteLineColor(_ line: String) -> Color {
-        if line.hasPrefix("---") { return DashboardTheme.textTertiary }
-        if line.contains("*") { return DashboardTheme.warning }
-        return DashboardTheme.textPrimary
+        .modifier(RowStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Saut \(hop.number)")
+        .accessibilityValue(hop.isTimeout ? "Aucune réponse" : "\(hop.displayName), \(hop.latencyDisplay)")
     }
 }
 
@@ -299,5 +102,6 @@ struct TracerouteView: View {
 
 #Preview {
     TracerouteView(vm: DiagnosticViewModel())
-        .frame(width: 700, height: 500)
+        .appSurface()
+        .frame(width: 780, height: 500)
 }

@@ -23,18 +23,18 @@ struct LANHost: Identifiable {
 
     /// Temps de réponse formaté.
     var responseTimeDisplay: String {
-        guard let ms = responseTime else { return "—" }
-        return String(format: "%.1f ms", ms)
+        guard let ms = responseTime else { return Measure.absent }
+        return Measure.text(ms, digits: 1, unit: "ms")
     }
 
     /// Adresse MAC formatée.
     var macDisplay: String {
-        macAddress ?? "—"
+        macAddress?.lowercased() ?? Measure.absent
     }
 
     /// Services Bonjour listés.
     var servicesDisplay: String {
-        bonjourServices.isEmpty ? "—" : bonjourServices.joined(separator: ", ")
+        bonjourServices.isEmpty ? Measure.absent : bonjourServices.joined(separator: ", ")
     }
 }
 

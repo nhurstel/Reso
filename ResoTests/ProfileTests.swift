@@ -116,48 +116,6 @@ final class ProfileTests: XCTestCase {
         XCTAssertTrue(copy.name.contains("copie"))
     }
 
-    // MARK: - setDefault
-
-    @MainActor
-    func test_setDefault_setsTargetProfileAsDefault() async {
-        let store = ProfileStore(storage: .ephemeral())
-
-        let p1 = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        let p2 = NetworkProfile(name: "Maison", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        let p3 = NetworkProfile(name: "VPN", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        store.add(p1)
-        store.add(p2)
-        store.add(p3)
-
-        store.setDefault(p2)
-
-        let updated = store.profiles
-        XCTAssertFalse(updated.first(where: { $0.id == p1.id })?.isDefault ?? true,
-                       "p1 ne doit pas être le défaut")
-        XCTAssertTrue(updated.first(where: { $0.id == p2.id })?.isDefault ?? false,
-                      "p2 doit être le défaut")
-        XCTAssertFalse(updated.first(where: { $0.id == p3.id })?.isDefault ?? true,
-                       "p3 ne doit pas être le défaut")
-        XCTAssertEqual(store.defaultProfile?.id, p2.id)
-    }
-
-    @MainActor
-    func test_setDefault_replacesExistingDefault() async {
-        let store = ProfileStore(storage: .ephemeral())
-
-        let p1 = NetworkProfile(name: "A", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        let p2 = NetworkProfile(name: "B", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        store.add(p1)
-        store.add(p2)
-        store.setDefault(p1)
-        XCTAssertEqual(store.defaultProfile?.id, p1.id)
-
-        store.setDefault(p2)
-        XCTAssertEqual(store.defaultProfile?.id, p2.id)
-        XCTAssertFalse(store.profiles.first(where: { $0.id == p1.id })?.isDefault ?? true,
-                       "p1 ne doit plus être le défaut après réassignation")
-    }
-
     // MARK: - toggleFavorite
 
     @MainActor
@@ -578,9 +536,10 @@ final class ProfileViewModelTests: XCTestCase {
         let profileVM = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
         let iface = NetworkInterface.mockWifi
-        profileVM.snapshotCurrentInterface(iface)
+        profileVM.saveAsProfile(iface)
 
-        XCTAssertNotNil(profileVM.applySuccess, "snapshotCurrentInterface doit déclencher applySuccess")
+        XCTAssertEqual(profileVM.selectedProfile?.interfaceName, iface.bsdName, "le nouveau profil est affiché")
+        XCTAssertNotNil(profileVM.applySuccess, "saveAsProfile doit déclencher applySuccess")
         XCTAssertTrue(profileVM.applySuccess?.contains("Wi-Fi") == true, "Le message doit inclure le nom de l'interface")
     }
 
@@ -1088,12 +1047,6 @@ final class NetworkInterfaceTests: XCTestCase {
         XCTAssertEqual(iface.type, .ethernet)
     }
 
-    func testInterfaceTypeIcons() {
-        XCTAssertEqual(NetworkInterface.InterfaceType.wifi.icon, "wifi")
-        XCTAssertEqual(NetworkInterface.InterfaceType.ethernet.icon, "cable.connector")
-        XCTAssertEqual(NetworkInterface.InterfaceType.vpn.icon, "lock.shield")
-    }
-
     func testInterfaceSortOrder() {
         XCTAssertLessThan(NetworkInterface.InterfaceType.wifi.sortOrder, NetworkInterface.InterfaceType.ethernet.sortOrder)
         XCTAssertLessThan(NetworkInterface.InterfaceType.ethernet.sortOrder, NetworkInterface.InterfaceType.vpn.sortOrder)
@@ -1106,7 +1059,7 @@ final class NetworkInterfaceTests: XCTestCase {
         XCTAssertEqual(active.dnsDisplay, "1.1.1.1, 8.8.8.8")
 
         let inactive = NetworkInterface.mockEthernet
-        XCTAssertEqual(inactive.ipDisplay, "—")
+        XCTAssertEqual(inactive.ipDisplay, Measure.absent)
     }
 }
 

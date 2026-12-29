@@ -66,13 +66,13 @@ final class NetworkStateTests: XCTestCase {
         XCTAssertNil(state.details(for: "en42").ipv4Method)
     }
 
-    func testLinkAndPrimary() {
+    func testLinkAndDefaultRoute() {
         let state = NetworkState(store: store)
         XCTAssertEqual(state.details(for: "en0").isLinkActive, true)
         XCTAssertEqual(state.details(for: "en7").isLinkActive, false)
         XCTAssertNil(state.details(for: "utun3").isLinkActive)
-        XCTAssertTrue(state.details(for: "en0").isPrimary)
-        XCTAssertFalse(state.details(for: "en5").isPrimary)
+        XCTAssertTrue(state.details(for: "en0").hasDefaultRoute)
+        XCTAssertFalse(state.details(for: "en5").hasDefaultRoute)
     }
 
     /// Deux services sur la même carte : celui qui porte l'adresse décrit l'interface.
@@ -95,24 +95,24 @@ final class NetworkStateTests: XCTestCase {
 final class NetworkServiceTests: XCTestCase {
 
     @MainActor
-    func testReloadPublishesInterfacesAndPrimary() async {
+    func testReloadSuggestsTheInterfaceWithTheDefaultRoute() async {
         let service = NetworkService.simulated {
             var ethernet = NetworkInterface.mockEthernet
             ethernet.isActive = true
-            ethernet.isPrimary = true
+            ethernet.hasDefaultRoute = true
             return [.mockWifi, ethernet]
         }
         await service.reload()
         XCTAssertEqual(service.interfaces.map(\.bsdName), ["en0", "en1"])
-        XCTAssertEqual(service.primaryInterface?.bsdName, "en1")
+        XCTAssertEqual(service.suggestedInterface?.bsdName, "en1")
         XCTAssertFalse(service.isRefreshing)
     }
 
     @MainActor
-    func testPrimaryFallsBackToTheFirstActiveInterface() async {
+    func testSuggestionFallsBackToTheFirstActiveInterface() async {
         let service = NetworkService.simulated { [.mockEthernet, .mockWifi] }
         await service.reload()
-        XCTAssertEqual(service.primaryInterface?.bsdName, "en0")
+        XCTAssertEqual(service.suggestedInterface?.bsdName, "en0")
     }
 }
 

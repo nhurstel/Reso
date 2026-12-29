@@ -68,7 +68,9 @@ final class DiagnosticHostTests: XCTestCase {
         vm.pingHost = "-f"
         vm.startPing()
         XCTAssertFalse(vm.isPinging)
-        XCTAssertFalse(vm.pingOutput.isEmpty)
+        // L'erreur s'affiche sous le champ, pas dans la sortie de la commande.
+        XCTAssertNotNil(vm.pingError)
+        XCTAssertTrue(vm.pingOutput.isEmpty)
     }
 
     /// Relancer juste après un arrêt mélangeait les sorties des deux commandes.

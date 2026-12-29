@@ -162,10 +162,10 @@ final class LANScannerTests: XCTestCase {
             responseTime: nil, isReachable: false, bonjourServices: [],
             discoveredAt: Date()
         )
-        XCTAssertEqual(host.responseTimeDisplay, "—")
+        XCTAssertEqual(host.responseTimeDisplay, Measure.absent)
 
         host.responseTime = 1.234
-        XCTAssertEqual(host.responseTimeDisplay, "1.2 ms")
+        XCTAssertEqual(host.responseTimeDisplay, "1,2\u{A0}ms")
     }
 
     func testLANHostMacDisplay() {
@@ -174,9 +174,9 @@ final class LANScannerTests: XCTestCase {
             responseTime: nil, isReachable: false, bonjourServices: [],
             discoveredAt: Date()
         )
-        XCTAssertEqual(host.macDisplay, "—")
+        XCTAssertEqual(host.macDisplay, Measure.absent)
 
-        host.macAddress = "aa:bb:cc:dd:ee:ff"
+        host.macAddress = "AA:BB:CC:DD:EE:FF"
         XCTAssertEqual(host.macDisplay, "aa:bb:cc:dd:ee:ff")
     }
 
@@ -186,7 +186,7 @@ final class LANScannerTests: XCTestCase {
             responseTime: nil, isReachable: false, bonjourServices: [],
             discoveredAt: Date()
         )
-        XCTAssertEqual(host.servicesDisplay, "—")
+        XCTAssertEqual(host.servicesDisplay, Measure.absent)
 
         host.bonjourServices = ["_http._tcp", "_ssh._tcp"]
         XCTAssertEqual(host.servicesDisplay, "_http._tcp, _ssh._tcp")
@@ -245,7 +245,7 @@ final class LANScannerTests: XCTestCase {
         XCTAssertNil(vm.errorMessage)
         XCTAssertEqual(vm.sortOrder, .byIP)
         XCTAssertEqual(vm.reachableCount, 0)
-        XCTAssertEqual(vm.durationDisplay, "—")
+        XCTAssertEqual(vm.durationDisplay, Measure.absent)
     }
 
     @MainActor
@@ -257,6 +257,6 @@ final class LANScannerTests: XCTestCase {
     func testViewModelSubnetRangeNoInterface() {
         let ns = NetworkService.simulated()
         let vm = LANScannerViewModel(networkService: ns, wolStore: WoLStore(storage: .ephemeral()))
-        XCTAssertEqual(vm.subnetRangeDisplay, "—")
+        XCTAssertEqual(vm.subnetRangeDisplay, Measure.absent)
     }
 }

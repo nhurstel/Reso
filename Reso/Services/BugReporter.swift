@@ -3,78 +3,60 @@ import Foundation
 import UniformTypeIdentifiers
 
 // MARK: - BugReporter
-// Service léger de génération de rapport de bug.
-// Collecte les informations système + les logs en mémoire → fichier .log.
-// Aucune dépendance externe, aucun envoi réseau.
+// Bug report : informations système et derniers messages du journal, dans un fichier .log.
+// Aucun envoi réseau.
 
 enum BugReporter {
 
-    // MARK: - Report generation
+    // MARK: - Contenu
 
-    /// Génère un rapport texte complet : infos système + derniers logs.
-    static func generateReport(logs: [DebugConsoleService.LogEntry]) -> String {
-        var lines: [String] = []
-        let iso = ISO8601DateFormatter()
+    /// Les 150 derniers messages : la taille du fichier reste limitée.
+    static let maxEntries = 150
 
-        lines.append("=== Rapport d’anomalie Reso ===")
-        lines.append("Date    : \(iso.string(from: Date()))")
-        lines.append("")
-
-        lines.append("--- Système ---")
-        lines.append("macOS   : \(ProcessInfo.processInfo.operatingSystemVersionString)")
-        lines.append("Modèle  : \(machineModel())")
-        lines.append("Version : \(appVersion())")
-        lines.append("")
-
-        lines.append("--- Journal (\(logs.count) entrées) ---")
-        if logs.isEmpty {
-            lines.append("(aucun message)")
-        } else {
-            // 150 dernières entrées pour limiter la taille du rapport
-            for entry in logs.suffix(150) {
-                let ts = iso.string(from: entry.timestamp)
-                lines.append("[\(ts)] [\(entry.level.label)] [\(entry.category)] \(entry.message)")
-            }
-        }
-
-        return lines.joined(separator: "\n")
+    static func generateReport(logs: [DebugConsoleService.LogEntry], date: Date = Date()) -> String {
+        let entries = logs.suffix(maxEntries)
+        let header = [
+            "Bug report de Reso",
+            "Date : \(Measure.fileTimestamp(date))",
+            "macOS : \(ProcessInfo.processInfo.operatingSystemVersionString)",
+            "Modèle : \(machineModel())",
+            "Version : \(appVersion())",
+            "Messages : \(entries.count) sur \(logs.count)",
+            "",
+        ]
+        return (header + entries.map { entry in
+            "\(Measure.fileTimestamp(entry.timestamp)) \(entry.level.title) [\(entry.category)] \(entry.message)"
+        }).joined(separator: "\n")
     }
+
+    static func fileName(date: Date = Date()) -> String { "\(Measure.fileDate(date))-reso-rapport.log" }
 
     // MARK: - Export
 
-    /// Ouvre un NSSavePanel et enregistre le rapport dans un fichier .log.
+    /// - Returns: `false` si l'utilisateur a annulé.
     @MainActor
-    static func export(logs: [DebugConsoleService.LogEntry]) {
+    static func export(logs: [DebugConsoleService.LogEntry]) throws -> Bool {
         let report = generateReport(logs: logs)
 
         let panel = NSSavePanel()
-        panel.title = "Exporter le rapport d’anomalie"
-        panel.nameFieldStringValue = "reso_bug_\(dateStamp()).log"
+        panel.title = "Exporter bug report"
+        panel.nameFieldStringValue = fileName()
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true
 
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
 
-        do {
-            try report.write(to: url, atomically: true, encoding: .utf8)
-            ResoLogger.ui.info("Rapport de bug exporté : \(url.lastPathComponent)")
-        } catch {
-            ResoLogger.ui.error("Impossible d'écrire le rapport : \(error.localizedDescription)")
-        }
+        try report.write(to: url, atomically: true, encoding: .utf8)
+        ResoLogger.ui.info("Bug report exporté : \(url.lastPathComponent)")
+        return true
     }
 
-    // MARK: - Helpers
+    // MARK: - Système
 
     private static func appVersion() -> String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
         return "Reso \(version) (\(build))"
-    }
-
-    private static func dateStamp() -> String {
-        let f = DateFormatter()
-        f.dateFormat = "yyyyMMdd_HHmmss"
-        return f.string(from: Date())
     }
 
     private static func machineModel() -> String {

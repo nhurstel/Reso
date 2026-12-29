@@ -44,7 +44,7 @@ final class ProfileFormViewModel: ObservableObject {
     @Published var autoSwitchPriority: Int = 50
 
     /// Profil modifié : point de départ de `buildProfile()`, pour ne rien perdre
-    /// de ce que le formulaire n'affiche pas (favori, défaut, date de création…).
+    /// de ce que le formulaire n'affiche pas (favori, date de création…).
     private let original: NetworkProfile?
     var existingId: UUID? { original?.id }
 
@@ -81,7 +81,7 @@ final class ProfileFormViewModel: ObservableObject {
     }
     func dnsError(at index: Int) -> String? {
         guard dnsServers.indices.contains(index) else { return nil }
-        return error("Adresse IPv4 ou IPv6 attendue", dnsServers[index], IPValidator.isValidIP)
+        return error("Adresse invalide. Saisir une adresse IPv4 ou IPv6.", dnsServers[index], IPValidator.isValidIP)
     }
     var ipv6Error: String? {
         error("Adresse IPv6 invalide. Exemple : 2001:db8::1.", ipv6Address, when: ipv6Mode == .manual, IPValidator.isValidIPv6)
@@ -155,7 +155,7 @@ final class ProfileFormViewModel: ObservableObject {
         p.interfaceDisplayName = selectedInterfaceDisplayName
         p.icon = icon
         p.color = color
-        p.groupName = groupName
+        p.groupName = groupName.trimmed
         p.notes = notes
         p.ipMode = ipMode
         p.ipAddress = ipAddress.trimmed

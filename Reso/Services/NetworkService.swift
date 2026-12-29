@@ -73,11 +73,12 @@ final class NetworkService: ObservableObject {
         interfaces.first { $0.bsdName == bsdName }
     }
 
-    /// Interface qui porte la route par défaut, à défaut la première active.
-    var primaryInterface: NetworkInterface? { Self.primary(in: interfaces) }
+    /// Présélection d'un écran tant que l'utilisateur n'a rien choisi : l'interface reliée
+    /// à Internet, à défaut la première active. Aucune n'est présentée comme « principale ».
+    var suggestedInterface: NetworkInterface? { Self.suggested(in: interfaces) }
 
-    nonisolated static func primary(in interfaces: [NetworkInterface]) -> NetworkInterface? {
-        interfaces.first { $0.isActive && $0.isPrimary } ?? interfaces.first { $0.isActive }
+    nonisolated static func suggested(in interfaces: [NetworkInterface]) -> NetworkInterface? {
+        interfaces.first { $0.isActive && $0.hasDefaultRoute } ?? interfaces.first { $0.isActive }
     }
 
     // MARK: - Reading
@@ -129,7 +130,7 @@ final class NetworkService: ObservableObject {
                 ssid: ssid,
                 ipv6Address: ipInfo?.ipv6,
                 isLinkActive: details.isLinkActive ?? isActive,
-                isPrimary: details.isPrimary,
+                hasDefaultRoute: details.hasDefaultRoute,
                 ipv4Method: details.ipv4Method,
                 configuredDNS: details.configuredDNS
             )

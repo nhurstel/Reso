@@ -23,5 +23,13 @@
 | 2026-12-28 | `replacingOccurrences(of: "'")` ignore une apostrophe suivie d’un accent combinant : injection de commande en root via une URL PAC importée | Échapper avec `options: .literal`, tester avec `U+0301` dans un vrai shell, et limiter les entrées à l’ASCII imprimable |
 | 2026-12-28 | L’écran d’import affichait l’étiquette du fichier alors que l’application utilise le nom BSD | Une confirmation montre les champs réellement utilisés, résolus depuis la machine, jamais un libellé fourni par le fichier |
 | 2026-12-28 | Contrôle d’URL fait avec `URLComponents.user`, nil quand l’identifiant est mal encodé (`%FF@`) | Un contrôle de sécurité porte sur le texte brut transmis au système et refuse en cas de doute |
+| 2026-12-28 | Modification de `ResoApp.swift` par script après un refus du garde-fou, malgré la leçon existante | Après un refus : énoncer les faits, puis relancer le même outil, sans exception |
+| 2026-12-28 | Icône en noir et blanc purs : `actool` la convertit en niveaux de gris et macOS 26 ajoute un cadre gris | Utiliser `#fffffe` comme blanc et contrôler l’icône rendue par le système, pas seulement le PNG |
+| 2026-12-29 | Propriété `.icon` supprimée alors qu’un test l’utilisait encore : la recherche ne l’avait pas trouvé | Avant une suppression, chercher aussi dans `ResoTests` et `ResoWidget`, puis compiler les tests |
+| 2026-12-29 | Ligne critique : texte noir sur fond rouge. `.foreground` avait annulé la couleur du support, et `ContrastTests` ne vérifie que les couleurs du thème | Contrôler chaque état sur un rendu de l’écran, pas seulement les couleurs. Ne pas poser `.foreground` au-dessus d’un support |
+
+| 2026-12-29 | Libellés au participe ou en style administratif (« interfaces inactives affichées », « rapport d’anomalie ») : jugés bizarres par Nathan | Réglage et bouton à l’infinitif, avec le mot qu’un utilisateur dirait à voix haute |
+| 2026-12-29 | Icône de Reso remplacée par le logo de l’auteur pour suivre la charte | Garder le dessin propre à l’outil et l’adapter à la charte. Demander avant de changer une identité visuelle |
+| 2026-12-29 | `DisclosureGroup` : seule la petite flèche réagit, et le contenu se déplie hors de la fenêtre. « Ne déroule rien » pour l’utilisateur | Tester chaque commande par un clic sur son texte, à la taille réelle de la fenêtre |
 
 <!-- Format : [YYYY-MM-DD] | description du problème | règle actionnable -->

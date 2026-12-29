@@ -1,5 +1,62 @@
 import Foundation
 
+// MARK: - Measure
+
+/// Formats de la charte : virgule décimale, espaces insécables, quelle que soit la langue du Mac.
+enum Measure {
+    /// Valeur absente. Jamais zéro.
+    static let absent = "–"
+
+    private static let locale = Locale(identifier: "fr_FR")
+
+    static func text(_ value: Double, digits: Int, unit: String) -> String {
+        String(format: "%.\(digits)f", locale: locale, value) + "\u{A0}" + unit
+    }
+
+    /// « 340 ms », « 41 s », « 5 min 07 s », « 2 h 05 min ».
+    static func duration(_ seconds: TimeInterval) -> String {
+        let total = max(Int(seconds), 0)
+        let (hours, minutes) = (total / 3600, total / 60 % 60)
+        if hours > 0 { return String(format: "%d\u{A0}h\u{A0}%02d\u{A0}min", hours, minutes) }
+        if minutes > 0 { return String(format: "%d\u{A0}min\u{A0}%02d\u{A0}s", minutes, total % 60) }
+        return "\(total)\u{A0}s"
+    }
+
+    // MARK: Dates
+
+    /// « 14 h 02 »
+    static func time(_ date: Date) -> String { format(date, "H'\u{A0}h\u{A0}'mm") }
+
+    /// « 29 décembre 2026 »
+    static func day(_ date: Date) -> String { format(date, "d'\u{A0}'MMMM'\u{A0}'yyyy") }
+
+    /// « 29 décembre 2026, 14 h 02 »
+    static func dayAndTime(_ date: Date) -> String { "\(day(date)), \(time(date))" }
+
+    /// « 14:02:07 », dans un tableau.
+    static func tableTime(_ date: Date) -> String { format(date, "HH:mm:ss") }
+
+    /// « 29/12/2026 14:02 », dans un tableau.
+    static func tableDate(_ date: Date) -> String { format(date, "dd/MM/yyyy'\u{A0}'HH:mm") }
+
+    /// « 2026-12-29T14:02:07+01:00 », dans un fichier ou un journal.
+    static func fileTimestamp(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = .current
+        return formatter.string(from: date)
+    }
+
+    /// « 2026-12-29 », en tête d'un nom de fichier.
+    static func fileDate(_ date: Date) -> String { format(date, "yyyy-MM-dd") }
+
+    private static func format(_ date: Date, _ pattern: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
+    }
+}
+
 // MARK: - MonitoringSample
 // Point de données pour le monitoring réseau temps réel.
 
@@ -14,52 +71,30 @@ struct MonitoringSample: Identifiable {
     let jitter: Double?           // ms (variation de latence)
     let packetLoss: Double        // 0.0 à 1.0
     let dnsResolutionTime: Double? // ms
+    /// Faux si rien n'a été reçu : ni compteur, ni réponse, ni octet entrant.
+    var isReceived = true
 
     // MARK: - Formatage
 
     static func formatThroughput(_ bytesPerSec: Double) -> String {
-        if bytesPerSec < 1024 {
-            return String(format: "%.0f o/s", bytesPerSec)
-        } else if bytesPerSec < 1024 * 1024 {
-            return String(format: "%.1f Ko/s", bytesPerSec / 1024)
-        } else if bytesPerSec < 1024 * 1024 * 1024 {
-            return String(format: "%.1f Mo/s", bytesPerSec / (1024 * 1024))
-        } else {
-            return String(format: "%.2f Go/s", bytesPerSec / (1024 * 1024 * 1024))
-        }
+        formatBytes(bytesPerSec) + "/s"
     }
 
     static func formatDataVolume(_ bytes: UInt64) -> String {
-        let b = Double(bytes)
-        if b < 1024 {
-            return String(format: "%.0f o", b)
-        } else if b < 1024 * 1024 {
-            return String(format: "%.1f Ko", b / 1024)
-        } else if b < 1024 * 1024 * 1024 {
-            return String(format: "%.1f Mo", b / (1024 * 1024))
-        } else {
-            return String(format: "%.2f Go", b / (1024 * 1024 * 1024))
-        }
+        formatBytes(Double(bytes))
+    }
+
+    /// Puissances de 1 000, comme le Finder et les unités Mo et Go.
+    private static func formatBytes(_ bytes: Double) -> String {
+        if bytes < 1e3 { return Measure.text(bytes, digits: 0, unit: "o") }
+        if bytes < 1e6 { return Measure.text(bytes / 1e3, digits: 1, unit: "ko") }
+        if bytes < 1e9 { return Measure.text(bytes / 1e6, digits: 1, unit: "Mo") }
+        return Measure.text(bytes / 1e9, digits: 2, unit: "Go")
     }
 
     static func formatLatency(_ ms: Double?) -> String {
-        guard let ms else { return "—" }
-        if ms < 1 {
-            return String(format: "%.2f ms", ms)
-        }
-        return String(format: "%.1f ms", ms)
-    }
-
-    static func formatDuration(_ seconds: TimeInterval) -> String {
-        let h = Int(seconds) / 3600
-        let m = (Int(seconds) % 3600) / 60
-        let s = Int(seconds) % 60
-        if h > 0 {
-            return String(format: "%dh %02dm %02ds", h, m, s)
-        } else if m > 0 {
-            return String(format: "%dm %02ds", m, s)
-        }
-        return String(format: "%ds", s)
+        guard let ms else { return Measure.absent }
+        return Measure.text(ms, digits: ms < 1 ? 2 : 1, unit: "ms")
     }
 }
 
@@ -110,16 +145,6 @@ struct MonitoringStats {
         return max(0, Int(score))
     }
 
-    var qualityLabel: String {
-        switch qualityScore {
-        case 90...100: return "Excellent"
-        case 70..<90:  return "Bon"
-        case 50..<70:  return "Moyen"
-        case 30..<50:  return "Dégradé"
-        default:       return "Mauvais"
-        }
-    }
-
     /// Volume échangé sur la fenêtre ; 0 si le compteur a reculé.
     private static func volume(_ samples: [MonitoringSample], _ bytes: KeyPath<MonitoringSample, UInt64>) -> UInt64 {
         guard let first = samples.first?[keyPath: bytes], let last = samples.last?[keyPath: bytes],
@@ -130,14 +155,16 @@ struct MonitoringStats {
     static func compute(from samples: [MonitoringSample]) -> MonitoringStats {
         let latencies = samples.compactMap(\.latency)
         let jitters = samples.compactMap(\.jitter)
+        // Sans réception, un débit nul est une absence de donnée : il ne compte pas dans la moyenne.
+        let received = samples.filter(\.isReceived)
 
         return MonitoringStats(
             avgLatency: latencies.isEmpty ? nil : latencies.reduce(0, +) / Double(latencies.count),
             minLatency: latencies.min(),
             maxLatency: latencies.max(),
             avgJitter: jitters.isEmpty ? nil : jitters.reduce(0, +) / Double(jitters.count),
-            avgThroughputIn: samples.isEmpty ? 0 : samples.map(\.throughputIn).reduce(0, +) / Double(samples.count),
-            avgThroughputOut: samples.isEmpty ? 0 : samples.map(\.throughputOut).reduce(0, +) / Double(samples.count),
+            avgThroughputIn: received.isEmpty ? 0 : received.map(\.throughputIn).reduce(0, +) / Double(received.count),
+            avgThroughputOut: received.isEmpty ? 0 : received.map(\.throughputOut).reduce(0, +) / Double(received.count),
             peakThroughputIn: samples.map(\.throughputIn).max() ?? 0,
             peakThroughputOut: samples.map(\.throughputOut).max() ?? 0,
             totalBytesIn: volume(samples, \.bytesIn),
@@ -149,25 +176,5 @@ struct MonitoringStats {
                 return last.timestamp.timeIntervalSince(first.timestamp)
             }()
         )
-    }
-}
-
-// MARK: - Qualité réseau enum
-
-enum NetworkQuality: String, CaseIterable {
-    case excellent = "Excellent"
-    case good = "Bon"
-    case fair = "Moyen"
-    case degraded = "Dégradé"
-    case poor = "Mauvais"
-
-    init(score: Int) {
-        switch score {
-        case 90...100: self = .excellent
-        case 70..<90:  self = .good
-        case 50..<70:  self = .fair
-        case 30..<50:  self = .degraded
-        default:       self = .poor
-        }
     }
 }

@@ -1,0 +1,139 @@
+# Développement de Reso
+
+Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans [README.md](README.md).
+
+Version Beta 1.2, documentation du 29 décembre 2026
+
+## Architecture
+
+| Dossier | Contenu |
+|---|---|
+| `Reso/App/` | Point d’entrée et menus |
+| `Reso/Models/` | Modèles de données |
+| `Reso/Services/` | Réseau, chiffrement, diagnostic, stockage |
+| `Reso/ViewModels/` | Coordination entre les vues et les services |
+| `Reso/Views/` | Vues SwiftUI |
+| `Reso/Theme/` | Couleurs, traits, polices, composants et symboles d’état |
+| `ResoWidget/` | Extension WidgetKit |
+| `Shared/` | Données échangées entre l’application et le widget |
+| `ResoTests/` | Tests unitaires |
+
+| Élément | Choix |
+|---|---|
+| Langage | Swift 5.9, SwiftUI |
+| Structure | MVVM, avec un conteneur de services (`ServiceContainer`) |
+| Projet Xcode | Généré par XcodeGen à partir de `project.yml` |
+| Dépendance externe | Sparkle, pour les mises à jour |
+
+## Choix de conception
+
+### Interface
+
+L’interface et les textes appliquent la charte graphique et rédactionnelle de Nathan HURSTEL, version 4.7. Le site utilise `docs/charte.css`, copie non modifiée du fichier de la charte.
+
+| Sujet | Choix |
+|---|---|
+| Fond et encre | `#fafbfb` et `#111316`, inversés en mode sombre. Blanc et noir purs avec le réglage de contraste élevé |
+| Trait | 1 pt : état normal. 2 pt : focus clavier, action principale. 3 pt : en-tête de tableau, onglet actif, erreur. 4 pt : saisie. 5 pt : sélection |
+| Coins | 6 pt : bouton, message, ligne. 12 pt : carte |
+| Police | Helvetica Neue, 13 pt. Menlo, 13 pt, pour les adresses et les commandes. 12 pt au minimum |
+| Couleur | Rouge, ambre et vert réservés aux états, avec un symbole et un texte |
+| Action en cours | Cinq graduations dans le bouton, largeur conservée, appuis ignorés (`ActionButton`) |
+| Mesure manquante | Tiret dans un tableau, courbe interrompue dans un graphique |
+
+`ContrastTests` vérifie les contrastes en mode clair, en mode sombre et en contraste élevé. Minimum : 7:1 pour un texte, 4,5:1 sur fond critique, 3:1 pour un cadre.
+
+### Dérogations à la charte
+
+| Dérogation | Motif |
+|---|---|
+| Confirmations, menus et sélecteurs de valeur natifs de macOS | Fonctionnement attendu sur Mac, au clavier et avec VoiceOver |
+| Icône et couleur choisies pour chaque profil | Identification d’un profil dans une liste. Rouge, orange, jaune et vert ne sont pas proposés |
+| Ancien profil rouge, orange, jaune ou vert : icône à l’encre | Couleurs réservées aux états. Le choix enregistré est conservé |
+| Boutons « Appliquer », « Réveiller » et « Supprimer… » sans complément dans une ligne | Largeur insuffisante. Le complément figure dans l’info-bulle et pour VoiceOver |
+| Boutons secondaires en 12 pt | Largeur limitée dans les barres et les lignes |
+| Bouton d’arrêt à côté du bouton occupé | Interruption d’une mesure longue |
+| « Arrêter la supervision » sans graduations | La supervision est un état durable, pas une action en cours |
+| Cadre de bouton à l’encre pleine sur fond critique | À 55 %, le contraste du cadre est inférieur à 3:1 |
+| Heure du relevé dans le widget, au lieu de l’âge | macOS redessine le widget par intervalles : l’âge affiché serait faux |
+| Réglages à l’infinitif, « bug report » et « Annuler » | Formulations courantes, plus rapides à comprendre |
+| Traduction anglaise partielle | Si macOS est en anglais, un écran peut contenir les deux langues |
+
+### Icône
+
+L’icône reprend les trois cercles d’origine, en lignes horizontales. Un cercle seul donne un tiers d’encre, deux cercles deux tiers, trois cercles un aplat. Chaque taille a son propre tracé, aligné sur les pixels.
+
+Le script suivant produit l’icône de l’application, celle de la barre des menus et celle du site :
+
+```bash
+swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg
+```
+
+Le fond est `#fafbfb`. Avec un blanc neutre (`#ffffff`), `actool` enregistre l’image en niveaux de gris. macOS 26 ne reconnaît alors pas la forme et ajoute un cadre gris.
+
+La fenêtre « À propos de Reso » affiche la signature de l’auteur, `signature-petite`, en 48 pt.
+
+### Signature
+
+L’application est signée sans Developer ID. Conséquences :
+
+- macOS bloque le premier lancement ;
+- aucun App Group n’est disponible, le widget lit donc `UserDefaults(suiteName: "com.reso.shared")` en lecture seule.
+
+### Droits d’administrateur
+
+`networksetup` requiert des droits d’administrateur. Un profil est appliqué en un seul lot, avec une seule demande de mot de passe. En cas d’échec, les réglages précédents sont rétablis.
+
+## Compilation
+
+1. Installer XcodeGen :
+
+   ```bash
+   brew install xcodegen
+   ```
+
+2. Générer le projet, à répéter après l’ajout ou la suppression d’un fichier :
+
+   ```bash
+   xcodegen generate
+   ```
+
+3. Compiler :
+
+   ```bash
+   xcodebuild build -project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS' CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
+   ```
+
+## Tests
+
+```bash
+xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS' CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
+```
+
+Les tests n’utilisent ni le trousseau, ni les profils enregistrés, ni la configuration réseau du Mac.
+
+## Publication
+
+| Prérequis | Commande ou emplacement |
+|---|---|
+| `create-dmg` | `brew install create-dmg` |
+| Outils Sparkle | Archive extraite dans `sparkle-tools/` |
+
+1. Augmenter `CURRENT_PROJECT_VERSION` dans `project.yml`. Sparkle propose une mise à jour uniquement si ce numéro augmente.
+2. Générer le projet :
+
+   ```bash
+   xcodegen generate
+   ```
+
+3. Lancer le script :
+
+   ```bash
+   ./scripts/release.sh
+   ```
+
+   Le script compile la version Release, crée le fichier `.dmg` dans `build/`, le signe (EdDSA) et génère `docs/appcast.xml`.
+
+4. Déposer le fichier `.dmg` dans une nouvelle version sur GitHub.
+5. Dans `docs/appcast.xml`, remplacer `REMPLACER_PAR_URL_GITHUB_RELEASES` par l’adresse du dossier de téléchargement.
+6. Enregistrer `docs/appcast.xml` dans git, puis envoyer le commit. La mise à jour est alors proposée aux utilisateurs.
