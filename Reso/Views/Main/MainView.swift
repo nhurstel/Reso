@@ -5,7 +5,8 @@ import SwiftUI
 struct MainView: View {
     @EnvironmentObject var vm: MainViewModel
     @EnvironmentObject var profileVM: ProfileViewModel
-    @EnvironmentObject var privilegeVM: PrivilegeViewModel
+    @EnvironmentObject var legacyRuleVM: LegacyRuleViewModel
+    @EnvironmentObject var passwordVM: PasswordViewModel
     @AppStorage(AppSettings.hasSeenOnboardingKey) private var hasSeenOnboarding = false
     @AppStorage(AppSettings.debugConsoleEnabledKey) private var debugConsoleEnabled = false
     @State private var showOnboarding = false
@@ -17,12 +18,13 @@ struct MainView: View {
             VStack(spacing: 0) {
                 // Dans la mise en page, pas en surimpression : ces bandeaux restent affichés
                 // jusqu'à une action et masqueraient les boutons d'en-tête.
-                // Triés par gravité : défaut d'enregistrement, puis accès rapide.
+                // Triés par gravité : défaut d'enregistrement, puis ancienne autorisation.
                 StorageIssueBanner(store: vm.services.profileStore, title: "Profils")
                 StorageIssueBanner(store: vm.services.profileStore.groupStore, title: "Groupes")
                 StorageIssueBanner(store: vm.services.historyStore, title: "Historique")
                 StorageIssueBanner(store: vm.services.wolStore, title: "Équipements enregistrés")
-                if privilegeVM.showsBanner { QuickAccessBanner() }
+                if legacyRuleVM.isInstalled { LegacyRuleBanner() }
+                if passwordVM.status == .outdated { RenewalBanner() }
                 DetailContainer()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 FeedbackBanner()
@@ -44,7 +46,7 @@ struct MainView: View {
         .sheet(item: $profileVM.groupDraft) { GroupEditorView(draft: $0) }
         .modifier(ImportConfirmation())
         .modifier(ExportConfirmation())
-        .task { await privilegeVM.refresh() }
+        .task { await passwordVM.refresh() }
         .onAppear {
             if !hasSeenOnboarding { showOnboarding = true }
         }
@@ -286,42 +288,44 @@ private struct ExportConfirmation: ViewModifier {
     }
 }
 
-// MARK: - Mot de passe administrateur
+// MARK: - Ancienne autorisation
 
-struct QuickAccessBanner: View {
-    @EnvironmentObject var privilegeVM: PrivilegeViewModel
-
-    private var isOutdated: Bool { privilegeVM.status == .outdated }
-
-    private var level: StatusLevel? {
-        if privilegeVM.errorMessage != nil { return .critical }
-        return isOutdated ? .alert : nil
-    }
-
-    private var message: String {
-        if let error = privilegeVM.errorMessage { return error }
-        return isOutdated
-            ? "Elle vient d’une ancienne version ou ne fonctionne plus. En attendant, Reso demande le mot de passe."
-            : "Une autorisation permanente l’évite. Attention : elle vaut aussi pour toutes les autres apps de ce compte. Détails : Réglages, Accès administrateur."
-    }
+/// La règle sudoers des versions précédentes reste active tant qu'elle n'est pas supprimée.
+struct LegacyRuleBanner: View {
+    @EnvironmentObject var legacyRuleVM: LegacyRuleViewModel
 
     var body: some View {
         NoticeBar(
-            level: level,
-            title: isOutdated ? "Autorisation à renouveler" : "Mot de passe demandé à chaque changement",
-            message: message
+            level: legacyRuleVM.errorMessage == nil ? .alert : .critical,
+            title: "Ancienne autorisation à supprimer",
+            message: legacyRuleVM.errorMessage
+                ?? "Elle contourne la protection des réglages réseau de macOS. Reso ne l’utilise plus."
         ) {
-            ActionButton(
-                isOutdated ? "Renouveler" : "Autoriser", isBusy: privilegeVM.isWorking
-            ) {
-                Task { await privilegeVM.install(includesProxy: false) }
+            ActionButton("Supprimer l’autorisation", isBusy: legacyRuleVM.isWorking) {
+                Task { await legacyRuleVM.remove() }
             }
             .buttonStyle(.framed)
-            if !isOutdated {
-                Button("Masquer") { privilegeVM.dismissBanner() }
-                    .buttonStyle(.framed)
-                    .help("L’autorisation reste disponible dans les réglages")
+        }
+    }
+}
+
+// MARK: - Autorisation à renouveler
+
+/// Après une mise à jour, le service n'obéit plus : il ne reconnaît que l'ancienne version.
+struct RenewalBanner: View {
+    @EnvironmentObject var passwordVM: PasswordViewModel
+
+    var body: some View {
+        NoticeBar(
+            level: passwordVM.errorMessage == nil ? .alert : .critical,
+            title: "Autorisation à renouveler",
+            message: passwordVM.errorMessage
+                ?? "Elle vaut pour une autre version de Reso, ou un autre compte. Renouveler pour ne plus saisir le mot de passe administrateur."
+        ) {
+            ActionButton("Renouveler l’autorisation", isBusy: passwordVM.isWorking) {
+                Task { await passwordVM.install() }
             }
+            .buttonStyle(.framed)
         }
     }
 }
@@ -332,7 +336,8 @@ struct QuickAccessBanner: View {
     MainView()
         .environmentObject(MainViewModel())
         .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
-        .environmentObject(PrivilegeViewModel(quickAccess: .fixed(.notInstalled)))
+        .environmentObject(LegacyRuleViewModel(rule: .absent))
+        .environmentObject(PasswordViewModel(service: .fixed(.notInstalled)))
         .environmentObject(ProfileStore(storage: .ephemeral()))
         .environmentObject(NetworkService())
         .frame(width: 1000, height: 640)

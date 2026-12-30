@@ -4,7 +4,7 @@ import XCTest
 // MARK: - MockNetworkSetupExecutor
 
 final class MockNetworkSetupExecutor: NetworkSetupExecutor, @unchecked Sendable {
-    typealias Call = (command: String, arguments: [String], mode: ExecutionMode)
+    typealias Call = (command: String, arguments: [String])
 
     /// Commandes reçues, dans l'ordre.
     var capturedCommands: [Call] = []
@@ -17,14 +17,14 @@ final class MockNetworkSetupExecutor: NetworkSetupExecutor, @unchecked Sendable 
     var delay: Duration = .zero
 
     @MainActor
-    func execute(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand], mode: ExecutionMode) async throws {
+    func execute(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand]) async throws {
         runningBatches += 1
         maxConcurrentBatches = max(maxConcurrentBatches, runningBatches)
         defer { runningBatches -= 1 }
         if delay > .zero { try await Task.sleep(for: delay) }
         if let error = shouldThrow { throw error }
         capturedRollback = rollback
-        capturedCommands += commands.map { ($0.subcommand, Array($0.arguments.dropFirst()), mode) }
+        capturedCommands += commands.map { ($0.subcommand, Array($0.arguments.dropFirst())) }
     }
 
     func hasCommand(_ command: String) -> Bool {
@@ -89,13 +89,11 @@ extension NetworkApplier {
     @MainActor
     static func test(
         _ executor: NetworkSetupExecutor = MockNetworkSetupExecutor(),
-        configuration: ServiceConfiguration? = ServiceConfiguration(),
-        quickAccess: QuickAccessStatus = .notInstalled
+        configuration: ServiceConfiguration? = ServiceConfiguration()
     ) -> NetworkApplier {
         NetworkApplier(
             executor: executor,
-            readConfiguration: { _ in configuration.map { ("Wi-Fi", $0) } },
-            quickAccess: .fixed(quickAccess))
+            readConfiguration: { _ in configuration.map { ("Wi-Fi", $0) } })
     }
 }
 
@@ -523,21 +521,6 @@ final class NetworkApplierApplyTests: XCTestCase {
             XCTAssertTrue(error.localizedDescription.contains("en0"), error.localizedDescription)
         }
         XCTAssertTrue(mock.capturedCommands.isEmpty)
-    }
-
-    // MARK: - Mode d'exécution
-
-    func test_apply_usesQuickAccessOnlyWhenEveryCommandIsCovered() async throws {
-        let mock = MockNetworkSetupExecutor()
-        let applier = NetworkApplier.test(mock, quickAccess: .active(includesProxy: false))
-        try await applier.apply(.testDHCP())
-        XCTAssertEqual(mock.capturedCommands.last?.mode, .sudo)
-        try await applier.apply(.testProxyPAC())
-        XCTAssertEqual(mock.capturedCommands.last?.mode, .osascript)
-        try await NetworkApplier.test(mock, quickAccess: .active(includesProxy: true)).apply(.testProxyPAC())
-        XCTAssertEqual(mock.capturedCommands.last?.mode, .sudo)
-        try await NetworkApplier.test(mock, quickAccess: .outdated).apply(.testDHCP())
-        XCTAssertEqual(mock.capturedCommands.last?.mode, .osascript)
     }
 
     // MARK: - Applications simultanées

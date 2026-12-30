@@ -2,7 +2,7 @@
 
 Gestion des profils réseau sur Mac
 
-Version Beta 1.5, documentation du 30 décembre 2026
+Version Beta 1.6, documentation du 30 décembre 2026
 
 ## Présentation
 
@@ -10,7 +10,7 @@ Reso est une application macOS qui enregistre et applique des profils réseau. U
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/reso-sombre.png">
-  <img src="docs/reso-clair.png" alt="Écran Profils : liste des profils à gauche, réglages du profil sélectionné à droite" width="960">
+  <img src="docs/reso-clair.png" alt="Écran Profils : liste des profils à gauche, réglages du profil sélectionné à droite" width="960">
 </picture>
 
 | Écran | Fonction |
@@ -128,24 +128,56 @@ Un profil détermine le chemin du trafic réseau. N’importer que des adresses 
 2. Vérifier les adresses affichées.
 3. Sélectionner « Importer les profils ».
 
-### Ne plus saisir le mot de passe administrateur
+### Ne plus saisir le mot de passe
 
-Résultat : Reso applique un profil ou change une adresse sans mot de passe.
+Résultat : Reso change les réglages réseau et vide le cache DNS sans mot de passe.
 
-macOS demande le mot de passe administrateur à chaque changement de réglage réseau. Une autorisation permanente, facultative, évite cette saisie.
+Selon le Mac, cette autorisation n’est pas nécessaire :
 
-| Sujet | Détail |
-|---|---|
-| Permet | Changer les adresses IP et les DNS, désactiver un proxy. Aucun autre droit administrateur |
-| À qui | À Reso, mais aussi à toutes les autres apps ouvertes avec ce compte. macOS ne permet pas de la réserver à Reso |
-| Risque | Une app malveillante pourrait, sans prévenir, changer les DNS et mener vers de faux sites |
-| Durée | Jusqu’à sa suppression. Mettre Reso à la corbeille ne la supprime pas |
+| Situation | Sans autorisation | Avec autorisation |
+|---|---|---|
+| Compte administrateur | Demandé pour le cache DNS | Non demandé |
+| Compte administrateur, réglages protégés par macOS | Demandé à chaque changement | Non demandé |
+| Compte standard | Demandé à chaque changement | Non demandé |
 
-1. Dans le menu Reso, sélectionner « Réglages… », puis « Accès administrateur ».
+1. Ouvrir les réglages de Reso, puis « Mot de passe ».
 2. Sélectionner « Ne plus demander le mot de passe ».
-3. Saisir le mot de passe administrateur, une dernière fois.
+3. Saisir le mot de passe d’un administrateur.
 
-« Supprimer l’autorisation… », dans le même onglet, revient à la situation de départ. L’autorisation est le fichier `/etc/sudoers.d/reso`.
+L’autorisation installe un petit service système. Il n’obéit qu’à cette version exacte de Reso, sur ce compte, et n’accepte que les commandes réseau de Reso. Après une mise à jour, un bandeau propose de la renouveler.
+
+Un programme malveillant déjà actif sur le compte pourrait modifier les profils de Reso, donc les réglages appliqués.
+
+Prérequis : macOS 14 et une puce Apple. Sur les autres Mac, macOS demande le mot de passe.
+
+### Supprimer l’autorisation
+
+Résultat : macOS demande de nouveau le mot de passe.
+
+Dans les réglages de Reso, « Mot de passe », sélectionner « Supprimer l’autorisation ». À faire avant de supprimer Reso. Sans Reso, ces commandes ont le même effet :
+
+```bash
+sudo launchctl bootout system/com.reso.service
+sudo rm /Library/LaunchDaemons/com.reso.service.plist /Library/PrivilegedHelperTools/com.reso.service
+```
+
+Jusqu’à la Beta 1.5, Reso installait une autre autorisation, valable pour toutes les apps du compte. Elle n’est plus utilisée. Un bandeau propose de la supprimer. Sans Reso :
+
+```bash
+sudo rm /etc/sudoers.d/reso
+```
+
+### Protéger les réglages réseau du Mac
+
+Résultat : aucune app ne change les réglages réseau sans mot de passe.
+
+Par défaut, macOS laisse toute app ouverte avec un compte administrateur changer les adresses, les DNS et les proxys.
+
+1. Ouvrir Réglages Système, puis « Confidentialité et sécurité ».
+2. Sélectionner « Avancé… ».
+3. Activer « Exiger un mot de passe d’administrateur pour accéder aux réglages affectant l’ensemble du système ».
+
+L’autorisation de Reso reste valable.
 
 ### Envoyer un bug report
 
@@ -168,8 +200,6 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 | Afficher la console | Désactivé | Journal des commandes exécutées, en bas de la fenêtre |
 | Changer de profil selon le Wi-Fi | Activé | Reso applique le profil associé dès que le Mac rejoint ce Wi-Fi |
 | Afficher une notification à chaque changement | Activé | Notification macOS avec le nom du profil |
-| Ne plus demander le mot de passe | Désactivé | Adresses et DNS modifiables sans mot de passe, par toutes les apps du compte |
-| Autoriser aussi les proxys | Désactivé | Même autorisation, étendue aux proxys |
 
 ### Raccourcis clavier
 
@@ -209,7 +239,7 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 | Symptôme | Cause | Solution |
 |---|---|---|
 | macOS refuse d’ouvrir Reso | Application sans Developer ID | Suivre la procédure d’installation |
-| macOS demande le mot de passe à chaque changement | Fonctionnement normal de macOS | Saisir le mot de passe, ou accorder l’autorisation permanente |
+| macOS demande le mot de passe à chaque changement | Compte standard, ou option de macOS activée | Voir « Ne plus saisir le mot de passe » |
 | Le profil ne change pas avec le Wi-Fi | Autorisation de localisation absente | Réglages Système, Confidentialité et sécurité, Service de localisation |
 | Un équipement n’est pas détecté | Équipement hors du sous-réseau, ou sans réponse au ping et à ARP | Vérifier l’adresse et le masque, puis relancer l’analyse |
 | Le widget affiche « Périmé » | Reso est fermé depuis plus de 45 min | Ouvrir Reso |

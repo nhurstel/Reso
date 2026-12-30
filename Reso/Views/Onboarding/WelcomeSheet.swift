@@ -6,7 +6,6 @@ import SwiftUI
 struct WelcomeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var profileVM: ProfileViewModel
-    @EnvironmentObject var privilegeVM: PrivilegeViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) {
@@ -21,14 +20,9 @@ struct WelcomeSheet: View {
                 "Profil réseau",
                 "Un profil enregistre les réglages IP, DNS et proxy d’un environnement. Appliquer un profil modifie tous ces réglages.")
 
-            VStack(alignment: .leading, spacing: DashboardTheme.titleSpacing) {
-                section(
-                    "Mot de passe administrateur",
-                    "macOS le demande à chaque changement de réglage réseau. Une autorisation permanente, facultative, l’évite pour les adresses et les DNS.")
-                Text("Attention : elle vaut aussi pour toutes les autres apps de ce compte. Une app malveillante pourrait changer les DNS sans prévenir.")
-                    .fixedSize(horizontal: false, vertical: true)
-                quickAccess
-            }
+            section(
+                "Mot de passe administrateur",
+                "Selon le compte et les réglages du Mac, macOS peut le demander à chaque changement. Pour l’éviter : Réglages, Mot de passe.")
 
             Spacer(minLength: 0)
 
@@ -49,7 +43,7 @@ struct WelcomeSheet: View {
             }
         }
         .padding(DashboardTheme.margin)
-        .frame(width: 500, height: 430)
+        .frame(width: 500, height: 320)
         .appSurface()
     }
 
@@ -57,20 +51,6 @@ struct WelcomeSheet: View {
         VStack(alignment: .leading, spacing: 5) {
             SectionTitle(title)
             Text(text).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    @ViewBuilder
-    private var quickAccess: some View {
-        if privilegeVM.status.isActive {
-            StatusLabel(.normal, "Mot de passe non demandé")
-        } else {
-            ActionButton("Ne plus demander le mot de passe", isBusy: privilegeVM.isWorking) {
-                Task { await privilegeVM.install(includesProxy: false) }
-            }
-            .buttonStyle(.framed)
-            if let message = privilegeVM.errorMessage { ErrorText(message) }
-            Text("Modifiable à tout moment : Réglages, Accès administrateur.").caption()
         }
     }
 
@@ -85,5 +65,4 @@ struct WelcomeSheet: View {
 #Preview {
     WelcomeSheet()
         .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))
-        .environmentObject(PrivilegeViewModel(quickAccess: .fixed(.notInstalled)))
 }

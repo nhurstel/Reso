@@ -51,11 +51,14 @@ Reso/
 │   ├── NetworkState.swift        # Passerelle, DNS, lien et mode d'adressage par service (analyse pure)
 │   ├── NetworkApplier.swift      # Application profils, une opération à la fois
 │   ├── NetworkCommandPlanner.swift # Profil → commandes networksetup, et commandes de retour arrière
-│   ├── NetworkSetupExecutor.swift # Exécution d'un lot (sudo ou une seule invite administrateur)
+│   ├── NetworkSetupExecutor.swift # Exécution d'un lot : essai direct ; si macOS refuse, service système ou une seule invite administrateur
 │   ├── ServiceConfiguration.swift # Réglages enregistrés d'un service, lus avant modification
 │   ├── Validation.swift          # IPValidator, ProfileValidator (formulaire, import, application)
 │   ├── ProcessRunner.swift       # Seul point de lancement de processus (délai, annulation)
 │   ├── PrivilegedShell.swift     # Script administrateur et échappement
+│   ├── PrivilegedCommand.swift   # Commande, et liste acceptée par le service (aussi compilé dans ResoService)
+│   ├── PrivilegedServiceHandler.swift # Contrat XPC et côté service (aussi compilé dans ResoService)
+│   ├── PrivilegedService.swift   # Côté app : identité, connexion, installation du service
 │   ├── EncryptedStore.swift      # Persistance chiffrée commune (sauvegarde, erreurs de lecture)
 │   ├── ProfileStore.swift        # Profils, et ordre des groupes (groups.resodb, vides compris)
 │   ├── HistoryStore.swift        # Historique des applications
@@ -72,14 +75,15 @@ Reso/
 │   ├── LANScannerService.swift   # Scan ARP du réseau local
 │   ├── EncryptionService.swift   # AES-256-GCM
 │   ├── KeychainService.swift     # Stockage clés
-│   └── QuickAccess.swift         # Accès rapide : règle sudoers, installation, état
+│   └── LegacySudoersRule.swift   # Suppression de la règle sudoers des versions précédentes
 ├── ViewModels/             # Coordinateurs UI
 │   ├── MainViewModel.swift       # Navigation sidebar + SidebarItem enum
 │   ├── ProfileViewModel.swift    # CRUD profils
 │   ├── ProfileFormViewModel.swift # Formulaire création/édition
 │   ├── DiagnosticViewModel.swift # État outils diagnostic
 │   ├── LANScannerViewModel.swift # Scanner LAN
-│   └── PrivilegeViewModel.swift  # Gestion privilèges sudo
+│   ├── PasswordViewModel.swift   # Réglage « Mot de passe » : état et installation du service
+│   └── LegacyRuleViewModel.swift # Bandeau de l'ancienne règle sudoers
 ├── Views/                  # Vues SwiftUI
 │   ├── Main/MainView.swift       # Layout principal (sidebar + detail)
 │   ├── Profiles/                 # Liste, détail, formulaire, comparaison, groupes
@@ -103,6 +107,9 @@ ResoWidget/                 # Extension WidgetKit (macOS 14+)
 ├── SmallWidgetView.swift         # Widget petit (IP + status)
 ├── MediumWidgetView.swift        # Widget moyen (+ sparkline débit)
 └── LargeWidgetView.swift         # Widget grand (+ profils favoris)
+
+ResoService/                # Service root facultatif (LaunchDaemon + XPC), embarqué dans Contents/MacOS
+└── main.swift
 
 Shared/                     # Code partagé app ↔ widget
 └── WidgetData.swift              # Modèle données widget
@@ -135,7 +142,7 @@ ResoTests/                  # Tests unitaires (aucun accès au trousseau, aux vr
 - Info.plist et `.entitlements` sont générés par XcodeGen : modifier `project.yml`, pas ces fichiers
 - Tests : `StorageLocation.ephemeral()`, `NetworkApplier.test()`, `NetworkService.simulated()` ; jamais `UserDefaults.standard`
 - Glisser-déposer : `onDrag` n’autorise que la copie, proposer `.copy` (voir `ProfileListDrop.swift`)
-- Changer les règles sudoers → incrémenter `QuickAccessRules.version`
-- Les commandes réseau (`networksetup`) nécessitent sudo → `NetworkApplier` gère l'escalade
+- `networksetup` accepte un administrateur sans mot de passe, sauf option de macOS activée (code 14). Ne jamais réinstaller de règle sudoers : `RealNetworkSetupExecutor` essaie, puis passe par le service ou demande le mot de passe
+- Service : lié au `cdhash` exact de l’app, qui ne couvre pas les bibliothèques. `scripts/sign-app.sh` les limite ; ne jamais retirer ce contrôle d’`AppIdentity`. Toute nouvelle commande `networksetup` est à ajouter à `isAllowedInService`
 - L'app n'est pas sandboxée (nécessaire pour l'accès réseau bas niveau)
 - Le scheme par défaut dans `project.yml` est "Reso" (pas le widget)

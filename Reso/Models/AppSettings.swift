@@ -15,9 +15,6 @@ enum AppSettings {
     static let hasSeenOnboardingKey  = "com.reso.hasSeenOnboarding"
     static let debugConsoleEnabledKey = "com.reso.debug.console"
     static let menuBarEnabledKey     = "com.reso.menubar.enabled"
-    static let quickAccessVersionKey = "com.reso.quickAccess.version"
-    static let quickAccessProxyKey   = "com.reso.quickAccess.includesProxy"
-    static let quickAccessBannerDismissedKey = "com.reso.quickAccess.bannerDismissed"
     static let collapsedGroupsKey    = "com.reso.profiles.collapsedGroups"
 
     // MARK: - Defaults

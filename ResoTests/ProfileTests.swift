@@ -696,7 +696,7 @@ final class MainViewModelCoordinatorTests: XCTestCase {
         let vm = MainViewModel()
         // Vérifie que les sub-VMs sont bien créés
         XCTAssertNotNil(vm.profileVM)
-        XCTAssertNotNil(vm.privilegeVM)
+        XCTAssertFalse(vm.legacyRuleVM.isInstalled, "Les tests ne lisent pas /etc/sudoers.d")
         XCTAssertNotNil(vm.networkService)
         XCTAssertNotNil(vm.autoSwitchService)
     }

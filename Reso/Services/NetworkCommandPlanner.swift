@@ -1,38 +1,5 @@
 import Foundation
 
-// MARK: - PrivilegedCommand
-
-/// Commande à exécuter en root : binaire et arguments, jamais une chaîne shell.
-struct PrivilegedCommand: Equatable, Sendable {
-    let executable: String
-    let arguments: [String]
-
-    static func networksetup(_ subcommand: String, _ arguments: [String]) -> PrivilegedCommand {
-        PrivilegedCommand(executable: "/usr/sbin/networksetup", arguments: [subcommand] + arguments)
-    }
-
-    static let flushDNS = [
-        PrivilegedCommand(executable: "/usr/bin/dscacheutil", arguments: ["-flushcache"]),
-        PrivilegedCommand(executable: "/usr/bin/killall", arguments: ["-HUP", "mDNSResponder"]),
-    ]
-
-    /// Sous-commande, ex. « -setdhcp ».
-    var subcommand: String { arguments.first ?? "" }
-
-    /// Les journaux partent dans les rapports de bug : une URL y perd identifiants et paramètres.
-    var logDescription: String {
-        arguments.map { argument in
-            guard argument.contains("://") else { return argument }
-            guard var url = URLComponents(string: argument) else { return "<URL>" }
-            url.user = nil
-            url.password = nil
-            url.query = nil
-            url.fragment = nil
-            return url.string ?? "<URL>"
-        }.joined(separator: " ")
-    }
-}
-
 // MARK: - NetworkCommandPlanner
 // Traduit un profil en commandes, sans effet de bord. Tout le profil est validé
 // avant de produire la première commande : une erreur de saisie ne peut plus

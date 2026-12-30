@@ -1,13 +1,5 @@
 import Foundation
 
-// MARK: - ExecutionMode
-
-/// Mode d'exécution des commandes réseau privilégiées.
-enum ExecutionMode: String, Sendable {
-    case sudo      = "accès rapide"
-    case osascript = "invite administrateur"
-}
-
 // MARK: - NetworkApplier
 // Applique un profil en un seul lot : planifier, relever l'état actuel, exécuter,
 // et revenir en arrière si une commande échoue. Les applications passent l'une
@@ -20,32 +12,24 @@ final class NetworkApplier {
 
     private let executor: NetworkSetupExecutor
     private let readConfiguration: ConfigurationReader
-    private let quickAccess: QuickAccess
 
     /// Dernière opération demandée ; la suivante attend qu'elle soit terminée.
     private var lastOperation: Task<Void, Error>?
 
-    init(
-        executor: NetworkSetupExecutor,
-        readConfiguration: @escaping ConfigurationReader,
-        quickAccess: QuickAccess
-    ) {
+    init(executor: NetworkSetupExecutor, readConfiguration: @escaping ConfigurationReader) {
         self.executor = executor
         self.readConfiguration = readConfiguration
-        self.quickAccess = quickAccess
     }
 
     static func live() -> NetworkApplier {
         NetworkApplier(
-            executor: RealNetworkSetupExecutor(),
-            readConfiguration: { ServiceConfigurationReader.read(bsdName: $0) },
-            quickAccess: .live)
+            executor: RealNetworkSetupExecutor(service: .live),
+            readConfiguration: { ServiceConfigurationReader.read(bsdName: $0) })
     }
 
     /// Sans effet (aperçus Xcode).
     static func preview() -> NetworkApplier {
-        NetworkApplier(
-            executor: RealNetworkSetupExecutor(), readConfiguration: { _ in nil }, quickAccess: .fixed(.notInstalled))
+        NetworkApplier(executor: RealNetworkSetupExecutor(), readConfiguration: { _ in nil })
     }
 
     // MARK: - Actions
@@ -104,18 +88,10 @@ final class NetworkApplier {
         let rollback = previous.map {
             NetworkCommandPlanner.commands(restoring: $0.configuration, service: $0.service, undoing: commands)
         } ?? []
-        let mode = await executionMode(for: commands + rollback)
         for command in commands {
-            ResoLogger.apply.debug("[\(mode.rawValue)] \(command.logDescription)")
+            ResoLogger.apply.debug(command.logDescription)
         }
-        try await executor.execute(commands, rollback: rollback, mode: mode)
-    }
-
-    /// `sudo` seulement si la règle couvre tout le lot, retour arrière compris.
-    private func executionMode(for commands: [PrivilegedCommand]) async -> ExecutionMode {
-        guard case .active(let includesProxy) = await quickAccess.status(),
-              commands.allSatisfy({ QuickAccessRules.covers($0, includesProxy: includesProxy) }) else { return .osascript }
-        return .sudo
+        try await executor.execute(commands, rollback: rollback)
     }
 
     /// Annulable tant que l'opération attend son tour. Une fois commencée, elle va au

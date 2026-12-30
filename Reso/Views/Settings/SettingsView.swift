@@ -2,17 +2,17 @@ import SwiftUI
 @preconcurrency import ServiceManagement
 
 // MARK: - SettingsView
-// Fenêtre de réglages (⌘,) : Général, Profil par Wi-Fi, Accès administrateur.
+// Fenêtre de réglages (⌘,) : Général, Profil par Wi-Fi, Mot de passe.
 
 struct SettingsView: View {
     enum Tab: CaseIterable {
-        case general, autoSwitch, privileges
+        case general, autoSwitch, password
 
         var title: String {
             switch self {
             case .general:    return "Général"
             case .autoSwitch: return "Profil par Wi-Fi"
-            case .privileges: return "Accès administrateur"
+            case .password:   return "Mot de passe"
             }
         }
     }
@@ -28,7 +28,7 @@ struct SettingsView: View {
             switch tab {
             case .general:    GeneralSettingsTab()
             case .autoSwitch: AutoSwitchSettingsTab()
-            case .privileges: PrivilegesSettingsTab()
+            case .password:   PasswordSettingsTab()
             }
         }
         .frame(width: 540, height: 680)
@@ -234,181 +234,98 @@ struct AutoSwitchSettingsTab: View {
     }
 }
 
-// MARK: - Onglet Accès administrateur
+// MARK: - Onglet Mot de passe
 
-struct PrivilegesSettingsTab: View {
-    @EnvironmentObject var privilegeVM: PrivilegeViewModel
+struct PasswordSettingsTab: View {
+    @EnvironmentObject var passwordVM: PasswordViewModel
+    @EnvironmentObject var legacyRuleVM: LegacyRuleViewModel
 
-    @State private var includesProxy = false
-    @State private var isUninstalling = false
-    @State private var showUninstallConfirmation = false
-    @State private var showTechnicalDetails = false
-
-    private static let detailsID = "details"
     private var explanation: String {
-        switch privilegeVM.status {
-        case .notInstalled:
-            return "macOS protège les réglages réseau. Reso demande donc le mot de passe administrateur "
-                + "pour appliquer un profil ou changer une adresse. Une autorisation permanente évite cette saisie."
+        switch passwordVM.status {
+        case .active:
+            return "Reso change les réglages réseau et vide le cache DNS sans rien demander."
         case .outdated:
-            return "L’autorisation vient d’une ancienne version de Reso ou ne fonctionne plus. "
-                + "Reso ne l’utilise pas et demande le mot de passe. La renouveler, ou la supprimer."
-        case .active(let includesProxy):
-            return includesProxy
-                ? "Reso applique les profils et change les adresses directement, proxys compris."
-                : "Reso applique les profils et change les adresses directement. "
-                    + "Le mot de passe reste demandé pour activer un proxy."
+            return "L’autorisation vaut pour une autre version de Reso, ou un autre compte. En attendant, macOS peut demander le mot de passe."
+        case .blocked:
+            return "L’autoriser dans Réglages Système, Général, Ouverture et extensions. En attendant, macOS peut demander le mot de passe."
+        case .notInstalled, .unsupported:
+            return passwordVM.isPasswordRequired
+                ? "macOS protège les réglages réseau de ce Mac. Appliquer un profil demande donc le mot de passe d’un administrateur."
+                : "Sur ce compte, macOS laisse changer les réglages réseau librement. Seul le vidage du cache DNS demande le mot de passe."
         }
     }
 
-    /// Décrit l'autorisation que le bouton donnerait, donc selon la case « proxys ».
-    private var facts: [(title: String, text: String)] {
-        [
-            ("Permet", (includesProxy
-                ? "Changer les adresses IP, les DNS et les proxys."
-                : "Changer les adresses IP et les DNS, désactiver un proxy.")
-                + " Aucun autre droit administrateur."),
-            ("À qui", "À Reso, mais aussi à toutes les autres apps ouvertes avec ce compte. "
-                + "macOS ne permet pas de la réserver à Reso."),
-            ("Risque", includesProxy
-                ? "Une app malveillante pourrait, sans prévenir, faire passer la connexion par un serveur pirate."
-                : "Une app malveillante pourrait, sans prévenir, changer les DNS et mener vers de faux sites."),
-            ("Durée", "Jusqu’à sa suppression, possible ici à tout moment. "
-                + "Mettre Reso à la corbeille ne la supprime pas.")
-        ]
-    }
+    private static let facts = [
+        ("Permet", "Changer les adresses, les DNS et les proxys, vider le cache DNS. Rien d’autre."),
+        ("À qui", "À cette version de Reso, sur ce compte. Les autres apps n’y ont pas accès."),
+        ("Durée", "Jusqu’à la prochaine version de Reso : macOS demandera alors le mot de passe une fois."),
+        ("Risque", "Un programme malveillant déjà actif sur ce compte pourrait modifier les profils de Reso."),
+    ]
 
     var body: some View {
-        ScrollViewReader { scroll in
-            page.onChange(of: showTechnicalDetails) { isExpanded in
-                guard isExpanded else { return }
-                // Le contenu se déplie sous le bas de la fenêtre : sans défilement, rien ne semble se passer.
-                // Au tour suivant, une fois sa hauteur connue.
-                Task { scroll.scrollTo(Self.detailsID, anchor: .bottom) }
-            }
-        }
-    }
-
-    private var page: some View {
         SettingsPage {
             FormSection("Mot de passe administrateur") {
                 status
                 Text(explanation).fixedSize(horizontal: false, vertical: true)
             }
-
-            DataSection("L’autorisation permanente") {
-                ForEach(facts, id: \.title) { fact in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(fact.title).bold().frame(width: 60, alignment: .leading)
-                        Text(fact.text)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            if passwordVM.status == .unsupported {
+                Caption("L’autorisation permanente nécessite macOS 14, une puce Apple et une version publiée de Reso.")
+            } else {
+                DataSection("L’autorisation permanente") {
+                    ForEach(Self.facts, id: \.0) { title, text in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(title).bold().frame(width: 60, alignment: .leading)
+                            Text(text)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.vertical, 5)
+                        .accessibilityElement(children: .combine)
                     }
-                    .padding(.vertical, 5)
-                    .accessibilityElement(children: .combine)
                 }
-            }
-
-            VStack(alignment: .leading, spacing: 12) {
-                SettingToggle(
-                    title: "Autoriser aussi les proxys",
-                    detail: "Inutile si aucun profil n’utilise de proxy.",
-                    isOn: $includesProxy)
-                .disabled(privilegeVM.isWorking)
                 controls
-                if let message = privilegeVM.errorMessage { ErrorText(message) }
             }
-
-            DisclosureGroup(isExpanded: $showTechnicalDetails) {
-                VStack(alignment: .leading, spacing: DashboardTheme.paragraphSpacing) {
-                    detail("Fichier créé", QuickAccessInstaller.filePath)
-                    detail(
-                        "Règles sudoers pour cet utilisateur",
-                        QuickAccessRules.lines(uid: getuid(), includesProxy: includesProxy)
-                            .dropFirst().joined(separator: "\n"))
-                    detail("Vérification", "sudo cat \(QuickAccessInstaller.filePath)")
-                    detail("Suppression manuelle", "sudo rm \(QuickAccessInstaller.filePath)")
-                }
-                .padding(.top, DashboardTheme.titleSpacing)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } label: {
-                Text("Détails techniques").bold()
-            }
-            .disclosureGroupStyle(.row)
-            .id(Self.detailsID)
         }
-        .task { await privilegeVM.refresh() }
-        .onChange(of: privilegeVM.status) { syncToggle($0) }
-        .onAppear { syncToggle(privilegeVM.status) }
-        .confirmationDialog(
-            "Supprimer l’autorisation ?",
-            isPresented: $showUninstallConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Supprimer l’autorisation", role: .destructive, action: uninstall)
-            Button("Conserver l’autorisation", role: .cancel) {}
-        } message: {
-            Text("Reso demandera de nouveau le mot de passe administrateur à chaque changement.")
-        }
+        .task { await passwordVM.refresh() }
     }
 
-    /// Un accès non installé n'est pas un défaut : texte sans symbole.
+    /// Saisir le mot de passe est un choix, pas un défaut : texte sans symbole.
     @ViewBuilder
     private var status: some View {
-        switch privilegeVM.status {
-        case .notInstalled: Text("Mot de passe demandé à chaque changement").bold()
-        case .outdated:     StatusLabel(.alert, "Autorisation à renouveler").bold()
-        case .active:       StatusLabel(.normal, "Mot de passe non demandé").bold()
-        }
-    }
-
-    private var installTitle: String {
-        switch privilegeVM.status {
-        case .notInstalled: return "Ne plus demander le mot de passe"
-        case .outdated:     return "Renouveler l’autorisation"
-        case .active:       return "Modifier l’autorisation"
+        switch passwordVM.status {
+        case .active:   StatusLabel(.normal, "Mot de passe non demandé").bold()
+        case .outdated: StatusLabel(.alert, "Autorisation à renouveler").bold()
+        case .blocked:  StatusLabel(.alert, "Autorisation bloquée par macOS").bold()
+        case .notInstalled, .unsupported:
+            Text(passwordVM.isPasswordRequired
+                ? "Mot de passe demandé à chaque changement"
+                : "Mot de passe demandé pour le cache DNS").bold()
         }
     }
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                if privilegeVM.status != .active(includesProxy: includesProxy) {
-                    let isBusy = privilegeVM.isWorking && !isUninstalling
-                    ActionButton(installTitle, isBusy: isBusy) {
-                        Task { await privilegeVM.install(includesProxy: includesProxy) }
+                if passwordVM.status != .active {
+                    ActionButton(
+                        passwordVM.status == .notInstalled ? "Ne plus demander le mot de passe" : "Renouveler l’autorisation",
+                        isBusy: passwordVM.isWorking
+                    ) {
+                        Task {
+                            await passwordVM.install()
+                            legacyRuleVM.refresh()
+                        }
                     }
                     .buttonStyle(.prominent)
-                    .disabled(privilegeVM.isWorking && !isBusy)
                 }
-                if privilegeVM.status != .notInstalled {
-                    ActionButton("Supprimer l’autorisation…", isBusy: isUninstalling) { showUninstallConfirmation = true }
+                if passwordVM.status.isInstalled {
+                    Button("Supprimer l’autorisation") { Task { await passwordVM.uninstall() } }
                         .buttonStyle(.framed)
-                        .disabled(privilegeVM.isWorking && !isUninstalling)
+                        .disabled(passwordVM.isWorking)
                 }
             }
-            Caption(privilegeVM.status == .notInstalled
-                ? "macOS demande le mot de passe une dernière fois."
-                : "macOS demande le mot de passe pour confirmer.")
+            Caption("macOS demande le mot de passe pour confirmer.")
+            if let message = passwordVM.errorMessage { ErrorText(message) }
         }
-    }
-
-    private func uninstall() {
-        isUninstalling = true
-        Task {
-            await privilegeVM.uninstall()
-            isUninstalling = false
-        }
-    }
-
-    private func detail(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-            MonoText(value).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func syncToggle(_ status: QuickAccessStatus) {
-        if case .active(let installed) = status { includesProxy = installed }
     }
 }

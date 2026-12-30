@@ -389,3 +389,42 @@ Usage : application de bureau. Registres : Réglages (préférences, formulaires
 - [x] 4. Bouton + sur le groupe, groupe vide, éditeur
 - [x] 5. Essais avec de vrais événements, rendus, README
 - [ ] À vérifier par Nathan : un vrai glisser-déposer à la souris
+
+## Réseau sans règle sudoers (2026-12-30)
+
+### Constat
+- Un compte administrateur peut lancer `networksetup` sans root ni mot de passe, sauf si « Exiger un mot de passe d’administrateur pour accéder aux réglages affectant l’ensemble du système » est activé.
+- Essai sur ce Mac (macOS 26.5.1) : écriture sans effet sur « Arduino Leonardo », code 0, droit `system.services.systemconfiguration.network` accordé par `authd`.
+- Refus : code 14, avant toute modification.
+
+### Décisions
+- Essayer directement. Sur un code 14 à la première commande, relancer tout le lot avec une seule invite administrateur.
+- Règle sudoers, onglet « Accès administrateur » et proposition de l'accueil supprimés.
+- Règle des versions précédentes : bandeau permanent avec « Supprimer ».
+
+### Étapes
+- [x] 1. Tests d'abord : exécution directe, repli, retour arrière, ancienne règle
+- [x] 2. Exécuteur, `LegacySudoersRule`, suppression de `QuickAccess`
+- [x] 3. Écrans : bandeau, accueil, réglages
+- [x] 4. README, site, DEVELOPPEMENT.md, CLAUDE.md, traductions, leçon
+- [x] 5. Suite complète (455 tests, 0 échec), quatre bugs introduits et détectés, Release, rendus
+- [x] Vérifié par Nathan : profil appliqué, ancienne règle supprimée
+
+## Service facultatif « Ne plus demander le mot de passe » (2026-12-30)
+
+### Décisions
+- Choix de l’utilisateur, dans Réglages, « Mot de passe ». Sans choix : macOS demande le mot de passe quand il l’exige.
+- Sans compte développeur : service root lié à l’empreinte exacte de l’app, à renouveler à chaque version.
+- Bibliothèques limitées à la copie exacte de Sparkle, sur Apple Silicon. Mac Intel et macOS 13 : pas de service.
+- L’installation supprime aussi l’ancienne règle sudoers.
+
+### Étapes
+- [x] 1. Prototype : app attendue acceptée, autre app et bibliothèque remplacée refusées
+- [x] 2. Service, installation, réglages, bandeau, signature
+- [x] 3. Essai de bout en bout sans root avec la vraie signature, huit bugs introduits et détectés, rendus
+- [x] 4. README, site, DEVELOPPEMENT.md, CLAUDE.md, leçons
+- [x] Essai réel par Nathan (13:37) : option de macOS activée, `networksetup` refusé (code 14), service installé, profils appliqués sans mot de passe, service supprimé proprement
+- [ ] À vérifier par Nathan : vider le cache DNS avec le service
+- [x] Version Beta 1.6, build 6
+- [x] Relecture de sécurité : root vérifie et utilise sa propre copie de l’app. Essayé avec la vraie signature, sans root
+- [ ] À vérifier par Nathan : installer le service avec la Beta 1.6 publiée (script modifié depuis l’essai de 13:37)
