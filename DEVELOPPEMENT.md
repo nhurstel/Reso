@@ -2,7 +2,7 @@
 
 Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans [README.md](README.md).
 
-Version Beta 1.5, documentation du 30 décembre 2026
+Version Beta 1.6, documentation du 30 décembre 2026
 
 ## Architecture
 
@@ -15,6 +15,7 @@ Version Beta 1.5, documentation du 30 décembre 2026
 | `Reso/Views/` | Vues SwiftUI |
 | `Reso/Theme/` | Couleurs, traits, polices, composants et symboles d’état |
 | `ResoWidget/` | Extension WidgetKit |
+| `ResoService/` | Service système facultatif |
 | `Shared/` | Données échangées entre l’application et le widget |
 | `ResoTests/` | Tests unitaires |
 
@@ -83,7 +84,36 @@ L’application est signée sans Developer ID. Conséquences :
 
 ### Droits d’administrateur
 
-`networksetup` requiert des droits d’administrateur. Un profil est appliqué en un seul lot, avec une seule demande de mot de passe. En cas d’échec, les réglages précédents sont rétablis.
+macOS laisse un compte administrateur changer les réglages réseau avec `networksetup`, sans mot de passe. Il le refuse, avec le code 14 et avant toute modification, dans deux cas :
+
+- le compte est standard ;
+- l’option « Exiger un mot de passe d’administrateur pour accéder aux réglages affectant l’ensemble du système » est activée.
+
+Reso essaie donc directement. Après un refus, tout le lot est relancé par le service système s’il est installé, sinon avec une seule demande de mot de passe. En cas d’échec, les réglages précédents sont rétablis. Vider le cache DNS exige toujours root, car il faut relancer `mDNSResponder`.
+
+Reso n’installe plus de règle sudoers : une telle règle vaut pour toutes les apps du compte et contourne l’option ci-dessus. Celle des versions précédentes est signalée jusqu’à sa suppression (`LegacySudoersRule`).
+
+### Service système facultatif
+
+`ResoService` est un LaunchDaemon, installé seulement à la demande de l’utilisateur. Il refuse tout ce qui ne remplit pas ces trois conditions :
+
+| Condition | Vérifiée par |
+|---|---|
+| L’app a exactement l’empreinte enregistrée à l’installation (`cdhash`) | macOS, avec `setConnectionCodeSigningRequirement` |
+| Le compte est celui qui a donné l’autorisation | `PrivilegedServiceHandler` |
+| La commande fait partie de la liste | `PrivilegedCommand.isAllowedInService` |
+
+Une nouvelle commande `networksetup` doit être ajoutée à cette liste.
+
+Sans certificat, aucune identité ne survit à une mise à jour : l’autorisation est à renouveler à chaque version.
+
+L’empreinte ne couvre pas les bibliothèques. Sans précaution, une copie de Reso avec un Sparkle remplacé serait acceptée. `scripts/sign-app.sh` limite donc les bibliothèques à la copie exacte de Sparkle (`codesign --library-constraint`). Sans cette limite, `AppIdentity` refuse de proposer le service : c’est le cas des versions Debug, des Mac Intel et de macOS 13. Sur Intel, la limite empêcherait l’app de démarrer sous Rosetta.
+
+Pour essayer le service, signer une version Release :
+
+```bash
+scripts/sign-app.sh chemin/vers/Reso.app
+```
 
 ## Compilation
 
@@ -133,7 +163,7 @@ Les tests n’utilisent ni le trousseau, ni les profils enregistrés, ni la conf
    ./scripts/release.sh
    ```
 
-   Le script compile la version Release, crée le fichier `.dmg` dans `build/`, le signe (EdDSA) et génère `docs/appcast.xml`.
+   Le script compile la version Release, la signe (`scripts/sign-app.sh`), crée le fichier `.dmg` dans `build/`, le signe (EdDSA) et génère `docs/appcast.xml`.
 
 4. Déposer le fichier `.dmg` dans une nouvelle version sur GitHub.
 5. Dans `docs/appcast.xml`, remplacer `REMPLACER_PAR_URL_GITHUB_RELEASES` par l’adresse du dossier de téléchargement.

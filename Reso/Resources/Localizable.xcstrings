@@ -122,9 +122,6 @@
         }
       }
     },
-    "Ajoute Reso à sudoers pour exécuter networksetup sans invite de mot de passe à chaque profil." : {
-
-    },
     "Accès aux profils, aux interfaces et aux actions courantes depuis la barre de menus." : {
 
     },
@@ -236,17 +233,6 @@
         }
       }
     },
-    "Autorise networksetup, dscacheutil et killall sans mot de passe." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allows networksetup, dscacheutil and killall without password."
-          }
-        }
-      }
-    },
     "AutoSwitch" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -353,17 +339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configured"
-          }
-        }
-      }
-    },
-    "Configurer sudoers" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configure sudoers"
           }
         }
       }
@@ -749,17 +724,6 @@
         }
       }
     },
-    "Le helper privilégié permet d'exécuter networksetup sans aucun prompt admin." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The privileged helper allows running networksetup without any admin prompt."
-          }
-        }
-      }
-    },
     "Chaque application de profil est enregistrée dans l’historique." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1019,17 +983,6 @@
         }
       }
     },
-    "Accès administrateur" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Administrator Access"
-          }
-        }
-      }
-    },
     "Profil" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1117,16 +1070,6 @@
     },
     "reso" : {
 
-    },
-    "Reso a besoin de privilèges pour modifier les réglages réseau. Configurez sudoers pour éviter les prompts répétitifs." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reso needs privileges to modify network settings. Configure sudoers to avoid repetitive prompts."
-          }
-        }
-      }
     },
     "Lancement automatique à l’ouverture de session." : {
 
@@ -1231,17 +1174,6 @@
         }
       }
     },
-    "Sudoers NOPASSWD" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sudoers NOPASSWD"
-          }
-        }
-      }
-    },
     "Suivant" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1260,17 +1192,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete"
-          }
-        }
-      }
-    },
-    "Supprimer la configuration sudoers ?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove sudoers configuration?"
           }
         }
       }
@@ -1348,22 +1269,6 @@
     },
     "Visuel" : {
 
-    },
-    "Votre mot de passe administrateur sera demandé une seule fois pour configurer l'accès. Ensuite, Reso pourra appliquer les profils réseau instantanément." : {
-
-    },
-    "Vous devrez saisir votre mot de passe administrateur à chaque application de profil réseau." : {
-
-    },
-    "Activation possible ultérieurement dans Réglages → Accès administrateur." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can be enabled later in Settings → Administrator Access."
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

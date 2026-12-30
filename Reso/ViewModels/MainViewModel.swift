@@ -66,7 +66,8 @@ final class MainViewModel: ObservableObject {
     // MARK: - Sub-ViewModels
 
     let profileVM: ProfileViewModel
-    let privilegeVM: PrivilegeViewModel
+    let legacyRuleVM: LegacyRuleViewModel
+    let passwordVM: PasswordViewModel
 
     // MARK: - Services (délégués au container)
 
@@ -92,7 +93,8 @@ final class MainViewModel: ObservableObject {
             networkService: sc.networkService
         )
 
-        self.privilegeVM = PrivilegeViewModel(
-            quickAccess: AppEnvironment.isRunningTests ? .fixed(.notInstalled) : .live)
+        self.legacyRuleVM = LegacyRuleViewModel(rule: AppEnvironment.isRunningTests ? .absent : .live)
+        self.passwordVM = PasswordViewModel(
+            service: AppEnvironment.isRunningTests ? .fixed(.notInstalled) : .live)
     }
 }

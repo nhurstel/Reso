@@ -67,6 +67,8 @@ fi
 [ -d "$APP" ] || fail "Reso.app introuvable après la compilation."
 BUILT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
 [ "$BUILT" = "$BUILD_NUMBER" ] || fail "L’application porte le numéro $BUILT au lieu de $BUILD_NUMBER. Lancer : xcodegen generate"
+# Limite les bibliothèques chargées : le service sans mot de passe en dépend.
+"$ROOT/scripts/sign-app.sh" "$APP" || fail "Signature impossible."
 if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "get-task-allow"; then
     fail "L’application contient get-task-allow. Ne pas la distribuer."
 fi

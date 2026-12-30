@@ -6,6 +6,7 @@ enum AppError: LocalizedError {
     case privilegeRequired
     case encryptionError(String)
     case sudoersError(String)
+    case authorizationError(String)
     case scannerError(String)
 
     var errorDescription: String? {
@@ -15,7 +16,8 @@ enum AppError: LocalizedError {
         case .privilegeRequired:
             return "Droits administrateur requis. Recommencer, puis saisir le mot de passe d’un administrateur."
         case .encryptionError(let msg):      return "Chiffrement impossible : \(msg)"
-        case .sudoersError(let msg):         return "Autorisation non modifiée : \(msg)"
+        case .sudoersError(let msg):         return "Ancienne autorisation non supprimée : \(msg)"
+        case .authorizationError(let msg):   return "Autorisation impossible : \(msg)"
         case .scannerError(let msg):         return "\(msg)"
         }
     }

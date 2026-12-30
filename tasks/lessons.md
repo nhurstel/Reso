@@ -34,5 +34,9 @@
 | 2026-12-29 | Réglage technique exposé (« délai entre deux applications ») et nom interne montré à l’utilisateur (« accès rapide », « application automatique ») : incompris | N’afficher un réglage que si quelqu’un a une raison de le changer. Nommer une option par son effet, avec un exemple, et dire ce qui se passe, pour qui, le risque et comment revenir |
 | 2026-12-29 | `git commit` enchaîné à `git status` sans lire la liste : `.claude/STATE.md`, déjà dans l’index, est parti sur GitHub | Lire `git diff --cached --name-only` avant de commiter, dans une commande séparée |
 | 2026-12-30 | Glisser-déposer : proposition `.move` alors que la source n’autorise que `.copy`, et type déclaré sans `public.data`. macOS risquait de refuser le dépôt | Comparer l’opération proposée au masque de la source, et les types écoutés par la zone de dépôt au type fourni |
+| 2026-12-30 | Règle sudoers installée depuis mars pour éviter un mot de passe que macOS n’exige pas d’un administrateur | Avant de contourner une protection, essayer l’appel sans privilège et lire le manuel de l’outil. Laisser l’outil décider, puis demander le mot de passe s’il refuse |
+| 2026-12-30 | Service root lié à l’empreinte de l’app : une copie avec une bibliothèque remplacée gardait la même empreinte et était acceptée | Pour tout contrôle d’identité, essayer de le tromper (copie, bibliothèque, variable d’environnement) avant de s’y fier |
+| 2026-12-30 | Empreinte d’une seule architecture comparée à un exécutable universel : installation refusée | Vérifier une signature pour toutes les architectures (`--all-architectures`), et tester avec l’exécutable livré |
+| 2026-12-30 | `sign-app.sh` cachait les messages de `codesign` : échec sans explication | Ne pas envoyer d’erreur vers `/dev/null` dans un script ; l’afficher en cas d’échec |
 
 <!-- Format : [YYYY-MM-DD] | description du problème | règle actionnable -->

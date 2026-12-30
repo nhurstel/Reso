@@ -881,32 +881,6 @@ struct DisclosureMark: View {
     }
 }
 
-/// Toute la ligne déplie le contenu. Le style de macOS ne réagit que sur la flèche.
-struct RowDisclosureStyle: DisclosureGroupStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                configuration.isExpanded.toggle()
-            } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    DisclosureMark(isExpanded: configuration.isExpanded)
-                    configuration.label
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 4)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(configuration.isExpanded ? "Déplié" : "Replié")
-            if configuration.isExpanded { configuration.content }
-        }
-    }
-}
-
-extension DisclosureGroupStyle where Self == RowDisclosureStyle {
-    static var row: RowDisclosureStyle { RowDisclosureStyle() }
-}
-
 /// Groupe de réglages sous un intertitre.
 struct FormSection<Content: View>: View {
     let title: String
