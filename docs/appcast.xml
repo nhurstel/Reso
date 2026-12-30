@@ -4,19 +4,19 @@
         <title>Reso</title>
         <link>https://nhurstel.github.io/Reso/appcast.xml</link>
         <item>
-            <title>Beta 1.6</title>
-            <pubDate>Wed, 30 Dec 2026 13:00:22 +0000</pubDate>
-            <sparkle:version>6</sparkle:version>
-            <sparkle:shortVersionString>Beta 1.6</sparkle:shortVersionString>
+            <title>Beta 1.6.1</title>
+            <pubDate>Wed, 30 Dec 2026 13:24:09 +0000</pubDate>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>Beta 1.6.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
-                <h3>Beta 1.6</h3>
+                <h3>Beta 1.6.1</h3>
                 <p>Notes de version : github.com/nhurstel/Reso/releases</p>
             ]]></description>
             <enclosure
-                url="https://github.com/nhurstel/Reso/releases/download/v1.6/Reso-Beta-1.6.dmg"
-                sparkle:edSignature="Oy96+Ktzx3SXf9MpDMGIaDOeDzwA3G+yWZ/lANUs7vRBOKY4dPamPJwSYjHyvRFgZjMPkLCuRu6QKdsrOpD/Aw=="
-                length="4770973"
+                url="https://github.com/nhurstel/Reso/releases/download/v1.6.1/Reso-Beta-1.6.1.dmg"
+                sparkle:edSignature="bHlMn4LO3+YygZaTsu7UQp1GDE30bECMOvHbpJSE6ChLI0mdUkR3y3+te+eNbDd4j0vr14AjWxDZXe1Rjb9sBQ=="
+                length="4771086"
                 type="application/octet-stream"/>
         </item>
     </channel>

@@ -80,7 +80,7 @@ La fenêtre « À propos de Reso » affiche la signature de l’auteur, `signa
 L’application est signée sans Developer ID. Conséquences :
 
 - macOS bloque le premier lancement ;
-- sans certificat, macOS refuse de charger Sparkle si SIP est activé. La permission `disable-library-validation` l’autorise, et `scripts/sign-app.sh` limite ce chargement à la copie exacte de Sparkle ;
+- sans certificat, macOS refuse de charger Sparkle si SIP est activé. La permission `disable-library-validation` l’autorise, et `scripts/sign-app.sh` limite ce chargement à la copie exacte de Sparkle. Cette limite n’existe ni sur Intel ni sur macOS 13 : un programme capable de modifier l’app pourrait y faire charger son code ;
 - aucun App Group n’est disponible, le widget lit donc `UserDefaults(suiteName: "com.reso.shared")` en lecture seule.
 
 ### Droits d’administrateur

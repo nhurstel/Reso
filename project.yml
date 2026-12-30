@@ -98,7 +98,8 @@ targets:
       properties:
         com.apple.security.personal-information.location: true
         # Sans certificat, macOS refuse toute bibliothèque tierce, donc Sparkle, et l'app ne démarre pas.
-        # Invisible sur un Mac où SIP est désactivé. scripts/sign-app.sh limite ensuite à Sparkle.
+        # Invisible sur un Mac où SIP est désactivé. scripts/sign-app.sh limite ensuite à Sparkle,
+        # sur Apple Silicon à partir de macOS 14. Ailleurs, aucune limite : le service n'y est pas proposé.
         com.apple.security.cs.disable-library-validation: true
     settings:
       base:
