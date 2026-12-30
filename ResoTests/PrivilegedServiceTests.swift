@@ -138,12 +138,54 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
 
     /// Le vrai service, tel qu'il est livré dans l'app. Il est copié, jamais lancé.
     private let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ResoService")
+    private var app: URL { root.appendingPathComponent("L'app.app") }
+    private var appTool: URL { app.appendingPathComponent("Contents/MacOS/ResoService") }
 
-    private func install(_ requirement: String) async throws -> ProcessOutput {
+    /// Petite app signée comme Reso, avec le service à l'intérieur. Renvoie son empreinte.
+    private func makeApp() async throws -> String {
+        let files = FileManager.default
+        try files.createDirectory(at: appTool.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try files.copyItem(at: tool, to: appTool)
+        // Universelle, comme l'app publiée : chaque architecture a sa propre empreinte.
+        let intel = root.appendingPathComponent("intel").path
+        for arguments in [
+            ["/usr/bin/true", "-thin", "x86_64", "-output", intel],
+            ["-create", tool.path, intel, "-output", app.appendingPathComponent("Contents/MacOS/Reso").path],
+        ] {
+            let output = try await ProcessRunner.run("/usr/bin/lipo", arguments)
+            XCTAssertTrue(output.succeeded, output.message)
+        }
+        let info = ["CFBundleExecutable": "Reso", "CFBundleIdentifier": "com.reso.essai", "CFBundlePackageType": "APPL"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: app.appendingPathComponent("Contents/Info.plist"))
+        try await sign(app)
+        var code: SecStaticCode?
+        XCTAssertEqual(SecStaticCodeCreateWithPath(app as CFURL, [], &code), errSecSuccess)
+        let signature = try XCTUnwrap(AppIdentity.information(of: XCTUnwrap(code)))
+        let hash = try XCTUnwrap(signature[kSecCodeInfoUnique as String] as? Data)
+        return hash.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func sign(_ url: URL) async throws {
+        let output = try await ProcessRunner.run("/usr/bin/codesign", ["--force", "--sign", "-", url.path])
+        XCTAssertTrue(output.succeeded, output.message)
+    }
+
+    private func install(hash: String) async throws -> ProcessOutput {
         let daemon = try PrivilegedServiceInstaller.daemonDefinition(uid: getuid(), identity: identity, locations: locations)
         let script = PrivilegedServiceInstaller.installScript(
-            source: tool.path, requirement: requirement, daemon: daemon, locations: locations)
+            app: app.path, requirement: try XCTUnwrap(PrivilegedServiceContract.requirement(hash: hash)),
+            daemon: daemon, locations: locations)
         return try await ProcessRunner.run("/bin/sh", ["-c", script])
+    }
+
+    private func assertRefused(_ output: ProcessOutput, line: UInt = #line) throws {
+        XCTAssertFalse(output.succeeded, line: line)
+        XCTAssertTrue(output.message.contains("modifiée"), output.message, line: line)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.tools), [], line: line)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.daemons), [], line: line)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: locations.legacyRule), line: line)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("log").path), line: line)
     }
 
     private func status(uid: uid_t = getuid(), identity: String?, responds: Bool = true) async -> PrivilegedServiceStatus {
@@ -155,7 +197,7 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         let absent = await status(identity: identity)
         XCTAssertEqual(absent, .notInstalled)
 
-        let output = try await install(XCTUnwrap(PrivilegedServiceInstaller.fingerprints(ofTool: tool)))
+        let output = try await install(hash: makeApp())
         XCTAssertTrue(output.succeeded, output.message)
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: locations.tool)), try Data(contentsOf: tool))
         let modes = try [locations.tool, locations.daemon].map {
@@ -185,19 +227,30 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: locations.daemon))
     }
 
-    /// Un exécutable remplacé dans l'app juste avant l'installation ne doit jamais tourner en root.
-    func testReplacedToolIsRefusedAndNothingIsInstalled() async throws {
-        let output = try await install("cdhash H\"\(String(repeating: "0", count: 40))\"")
-        XCTAssertFalse(output.succeeded)
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.tools), [])
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.daemons), [])
-        XCTAssertTrue(FileManager.default.fileExists(atPath: locations.legacyRule))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("log").path))
+    /// Un exécutable remplacé dans l'app ne doit jamais tourner en root, même correctement signé.
+    func testReplacedToolIsRefused() async throws {
+        let hash = try await makeApp()
+        try FileManager.default.removeItem(at: appTool)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: appTool)
+        try await sign(appTool)
+        try assertRefused(await install(hash: hash))
+        // L'app entière signée de nouveau est cohérente, mais ce n'est plus celle qui est ouverte.
+        try await sign(app)
+        try assertRefused(await install(hash: hash))
+    }
+
+    /// Un lien ferait relire à root un fichier que le compte peut encore modifier.
+    func testLinkedToolIsRefused() async throws {
+        let hash = try await makeApp()
+        let outside = root.appendingPathComponent("outside")
+        try FileManager.default.moveItem(at: appTool, to: outside)
+        try FileManager.default.createSymbolicLink(at: appTool, withDestinationURL: outside)
+        try assertRefused(await install(hash: hash))
     }
 
     func testScriptSurvivesAppleScriptQuoting() async throws {
         let daemon = try PrivilegedServiceInstaller.daemonDefinition(uid: 501, identity: identity, locations: .init())
-        let script = PrivilegedServiceInstaller.installScript(source: "/Apps/L'été/x", requirement: "cdhash H\"\(identity)\"", daemon: daemon)
+        let script = PrivilegedServiceInstaller.installScript(app: "/Apps/L'été/Reso.app", requirement: "cdhash H\"\(identity)\"", daemon: daemon)
         let output = try await ProcessRunner.run(
             "/usr/bin/osascript", ["-e", "return \"\(ShellQuoting.appleScript(script))\""])
         XCTAssertEqual(output.stdout.trimmingCharacters(in: .newlines), script)

@@ -426,3 +426,5 @@ Usage : application de bureau. Registres : Réglages (préférences, formulaires
 - [x] Essai réel par Nathan (13:37) : option de macOS activée, `networksetup` refusé (code 14), service installé, profils appliqués sans mot de passe, service supprimé proprement
 - [ ] À vérifier par Nathan : vider le cache DNS avec le service
 - [x] Version Beta 1.6, build 6
+- [x] Relecture de sécurité : root vérifie et utilise sa propre copie de l’app. Essayé avec la vraie signature, sans root
+- [ ] À vérifier par Nathan : installer le service avec la Beta 1.6 publiée (script modifié depuis l’essai de 13:37)

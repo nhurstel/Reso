@@ -48,8 +48,16 @@ enum AppIdentity {
 
     /// Empreinte de l'app en cours, ou `nil` si une autre app pourrait se faire passer pour elle.
     static let current: String? = {
-        guard hasGenuineHome, let info = signingInformation() else { return nil }
-        return hash(from: info)
+        guard hasGenuineHome, #available(macOS 14, *) else { return nil }
+        var code: SecCode?, file: SecStaticCode?, expected: SecRequirement?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecCodeCopyStaticCode(code, [], &file) == errSecSuccess, let file,
+              let info = information(of: file), let hash = hash(from: info),
+              let text = PrivilegedServiceContract.requirement(hash: hash),
+              SecRequirementCreateWithString(text as CFString, [], &expected) == errSecSuccess,
+              // L'empreinte est lue sur le disque : confirmer que c'est celle du processus en cours.
+              SecCodeCheckValidity(code, [], expected) == errSecSuccess else { return nil }
+        return hash
     }()
 
     /// L'empreinte ne couvre pas les bibliothèques chargées. Elle ne suffit donc que si la signature
@@ -69,16 +77,6 @@ enum AppIdentity {
         guard let entry = getpwuid(getuid()), let path = entry.pointee.pw_dir else { return false }
         return URL(fileURLWithPath: String(cString: path)).standardizedFileURL
             == URL(fileURLWithPath: NSHomeDirectory()).standardizedFileURL
-    }
-
-    private static func signingInformation() -> [String: Any]? {
-        var code: SecCode?
-        var file: SecStaticCode?
-        guard #available(macOS 14, *),
-              SecCodeCopySelf([], &code) == errSecSuccess, let code,
-              SecCodeCheckValidity(code, [], nil) == errSecSuccess,
-              SecCodeCopyStaticCode(code, [], &file) == errSecSuccess, let file else { return nil }
-        return information(of: file)
     }
 
     static func information(of code: SecStaticCode) -> [String: Any]? {
@@ -191,15 +189,12 @@ enum PrivilegedServiceInstaller {
     // MARK: - Installation
 
     static func install() async throws {
-        guard let identity = AppIdentity.current else {
+        guard let identity = AppIdentity.current,
+              let requirement = PrivilegedServiceContract.requirement(hash: identity) else {
             throw AppError.authorizationError("cette copie de Reso ne peut pas être identifiée par macOS.")
         }
-        let source = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ResoService")
-        let requirement = try await Task.detached {
-            try verifiedRequirement(ofTool: source, in: Bundle.main.bundleURL, identity: identity)
-        }.value
         try await runPrivileged(installScript(
-            source: source.path, requirement: requirement,
+            app: Bundle.main.bundleURL.path, requirement: requirement,
             daemon: try daemonDefinition(uid: getuid(), identity: identity, locations: Locations())))
         // launchd démarre le service à la première connexion.
         for _ in 0..<5 {
@@ -211,31 +206,6 @@ enum PrivilegedServiceInstaller {
         }
         throw AppError.authorizationError(
             "macOS bloque le service. L’autoriser dans Réglages Système, Général, Ouverture et extensions.")
-    }
-
-    /// Le service fait partie de ce que couvre la signature de l'app : si celle-ci est intacte,
-    /// ses empreintes sont fiables. Root les vérifie de nouveau sur sa propre copie.
-    static func verifiedRequirement(ofTool tool: URL, in app: URL, identity: String) throws -> String {
-        let refusal = AppError.authorizationError("l’app a été modifiée. Réinstaller Reso.")
-        var code: SecStaticCode?, expected: SecRequirement?
-        let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckNestedCode)
-        guard let text = PrivilegedServiceContract.requirement(hash: identity),
-              SecRequirementCreateWithString(text as CFString, [], &expected) == errSecSuccess,
-              SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,
-              SecStaticCodeCheckValidity(code, flags, expected) == errSecSuccess,
-              let requirement = fingerprints(ofTool: tool) else { throw refusal }
-        return requirement
-    }
-
-    /// Sans certificat, la signature se désigne par ses empreintes, une par architecture :
-    /// `cdhash H"…" or cdhash H"…"`.
-    static func fingerprints(ofTool tool: URL) -> String? {
-        var code: SecStaticCode?, designated: SecRequirement?, text: CFString?
-        guard SecStaticCodeCreateWithPath(tool as CFURL, [], &code) == errSecSuccess, let code,
-              SecCodeCopyDesignatedRequirement(code, [], &designated) == errSecSuccess, let designated,
-              SecRequirementCopyString(designated, [], &text) == errSecSuccess,
-              let text = text as String?, text.hasPrefix("cdhash ") else { return nil }
-        return text
     }
 
     static func daemonDefinition(uid: uid_t, identity: String, locations: Locations) throws -> String {
@@ -250,24 +220,28 @@ enum PrivilegedServiceInstaller {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Script exécuté en root. L'exécutable est d'abord copié là où seul root peut écrire, puis
-    /// vérifié : le remplacer entre-temps dans l'app ne sert à rien.
+    /// Script exécuté en root. L'app est d'abord copiée là où seul root peut entrer, puis cette copie
+    /// est vérifiée et sert de source : modifier l'app pendant l'installation ne sert à rien.
+    /// Seule la partie Apple Silicon porte l'empreinte attendue : sans `--architecture`, tout est comparé.
+    /// Aucune empreinte du service n'est lue avant : elle pourrait venir d'un fichier déjà remplacé.
     static func installScript(
-        source: String, requirement: String, daemon: String, locations: Locations = Locations()
+        app: String, requirement: String, daemon: String, locations: Locations = Locations()
     ) -> String {
         let quote = ShellQuoting.posix
         let service = "system/\(PrivilegedServiceContract.label)"
         return """
         set -e; /bin/mkdir -p \(quote(locations.tools)); \
-        t=$(/usr/bin/mktemp \(quote("\(locations.tools)/.reso.XXXXXX"))); \
-        p=$(/usr/bin/mktemp \(quote("\(locations.daemons)/.reso.XXXXXX"))); \
-        trap '/bin/rm -f "$t" "$p"' EXIT; \
-        /bin/cat \(quote(source)) > "$t"; \
-        /usr/bin/codesign --verify --strict --all-architectures -R \(quote("=\(requirement)")) "$t"; \
-        /usr/bin/printf '%s' \(quote(daemon)) > "$p"; \
-        /usr/sbin/chown \(locations.owner) "$t" "$p"; /bin/chmod 0755 "$t"; /bin/chmod 0644 "$p"; \
+        d=$(/usr/bin/mktemp -d \(quote("\(locations.tools)/.reso.XXXXXX"))); \
+        trap '/bin/rm -rf "$d"' EXIT; \
+        a="$d/Reso.app"; m="$a/Contents/MacOS"; /usr/bin/ditto \(quote(app)) "$a"; \
+        if [ -L "$a" ] || [ -L "$a/Contents" ] || [ -L "$m" ] || [ -L "$m/ResoService" ] || \
+        ! /usr/bin/codesign --verify --deep --strict --architecture arm64 -R \(quote("=\(requirement)")) "$a"; then \
+        echo \(quote("L’app a été modifiée. Réinstaller Reso.")) >&2; exit 1; fi; \
+        /bin/cat "$m/ResoService" > "$d/tool"; /usr/bin/printf '%s' \(quote(daemon)) > "$d/plist"; \
+        /usr/sbin/chown \(locations.owner) "$d/tool" "$d/plist"; \
+        /bin/chmod 0755 "$d/tool"; /bin/chmod 0644 "$d/plist"; \
         \(stopScript(locations)); \
-        /bin/mv -f "$t" \(quote(locations.tool)); /bin/mv -f "$p" \(quote(locations.daemon)); \
+        /bin/mv -f "$d/tool" \(quote(locations.tool)); /bin/mv -f "$d/plist" \(quote(locations.daemon)); \
         \(quote(locations.launchctl)) enable \(service); \
         \(quote(locations.launchctl)) bootstrap system \(quote(locations.daemon)); \
         /bin/rm -f \(quote(locations.legacyRule))

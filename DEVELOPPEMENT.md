@@ -109,6 +109,10 @@ Sans certificat, aucune identité ne survit à une mise à jour : l’autorisat
 
 L’empreinte ne couvre pas les bibliothèques. Sans précaution, une copie de Reso avec un Sparkle remplacé serait acceptée. `scripts/sign-app.sh` limite donc les bibliothèques à la copie exacte de Sparkle (`codesign --library-constraint`). Sans cette limite, `AppIdentity` refuse de proposer le service : c’est le cas des versions Debug, des Mac Intel et de macOS 13. Sur Intel, la limite empêcherait l’app de démarrer sous Rosetta.
 
+À l’installation, root copie l’app dans un dossier où lui seul peut entrer, vérifie cette copie, puis y prend le service. Vérifier l’app à son emplacement ne suffit pas : un programme pourrait la modifier entre la vérification et la copie.
+
+Limite connue : macOS ne vérifie pas les autres ressources de l’app (images, interfaces de Sparkle) quand elle se connecte. Un programme déjà actif sur le compte pourrait en tirer parti, comme il peut modifier les profils. Il n’obtiendrait que les commandes de la liste, jamais un accès root général.
+
 Pour essayer le service, signer une version Release :
 
 ```bash
