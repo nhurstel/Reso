@@ -107,6 +107,15 @@ final class AppIdentityTests: XCTestCase {
         for weak in [unlocked, soft, debuggable] { XCTAssertNil(AppIdentity.hash(from: weak)) }
     }
 
+    /// Sans cette permission, l'app s'arrête au lancement sur tout Mac où SIP est activé.
+    func testAppMayLoadSparkleWithoutACertificate() throws {
+        var code: SecStaticCode?
+        XCTAssertEqual(SecStaticCodeCreateWithPath(Bundle.main.bundleURL as CFURL, [], &code), errSecSuccess)
+        let info = try XCTUnwrap(AppIdentity.information(of: XCTUnwrap(code)))
+        let entitlements = info[kSecCodeInfoEntitlementsDict as String] as? [String: Any]
+        XCTAssertEqual(entitlements?["com.apple.security.cs.disable-library-validation"] as? Bool, true)
+    }
+
     func testDevelopmentBuildIsNeverAuthorized() {
         XCTAssertNil(AppIdentity.current)
     }

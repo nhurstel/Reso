@@ -428,3 +428,9 @@ Usage : application de bureau. Registres : Réglages (préférences, formulaires
 - [x] Version Beta 1.6, build 6
 - [x] Relecture de sécurité : root vérifie et utilise sa propre copie de l’app. Essayé avec la vraie signature, sans root
 - [ ] À vérifier par Nathan : installer le service avec la Beta 1.6 publiée (script modifié depuis l’essai de 13:37)
+
+## Arrêt au lancement avec SIP activé (2026-12-30, Beta 1.6.1)
+
+- [x] Cause : signature sans certificat et validation des bibliothèques. Présent dans la 1.5 et la 1.6, invisible sur le Mac de développement (SIP désactivé)
+- [x] Permission `disable-library-validation`, contrôle dans `sign-app.sh`, test
+- [x] Vérifié par Nathan sur un autre Mac (macOS 27.2.1, SIP activé) : la 1.6.1 démarre et applique un profil

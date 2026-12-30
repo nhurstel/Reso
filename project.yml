@@ -25,8 +25,8 @@ settings:
     DEVELOPMENT_TEAM: ""
     # Version partagée par l'app et le widget.
     # CURRENT_PROJECT_VERSION doit augmenter à chaque release : Sparkle compare ce numéro.
-    MARKETING_VERSION: "Beta 1.6"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "Beta 1.6.1"
+    CURRENT_PROJECT_VERSION: "7"
   configs:
     Release:
       # Sinon Xcode ajoute get-task-allow, qui laisse un autre processus lire la mémoire de l'app.
@@ -97,6 +97,9 @@ targets:
       path: Reso/Resources/Reso.entitlements
       properties:
         com.apple.security.personal-information.location: true
+        # Sans certificat, macOS refuse toute bibliothèque tierce, donc Sparkle, et l'app ne démarre pas.
+        # Invisible sur un Mac où SIP est désactivé. scripts/sign-app.sh limite ensuite à Sparkle.
+        com.apple.security.cs.disable-library-validation: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.reso.app

@@ -2,7 +2,7 @@
 
 Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans [README.md](README.md).
 
-Version Beta 1.6, documentation du 30 décembre 2026
+Version Beta 1.6.1, documentation du 30 décembre 2026
 
 ## Architecture
 
@@ -80,6 +80,7 @@ La fenêtre « À propos de Reso » affiche la signature de l’auteur, `signa
 L’application est signée sans Developer ID. Conséquences :
 
 - macOS bloque le premier lancement ;
+- sans certificat, macOS refuse de charger Sparkle si SIP est activé. La permission `disable-library-validation` l’autorise, et `scripts/sign-app.sh` limite ce chargement à la copie exacte de Sparkle ;
 - aucun App Group n’est disponible, le widget lit donc `UserDefaults(suiteName: "com.reso.shared")` en lecture seule.
 
 ### Droits d’administrateur

@@ -18,6 +18,8 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 codesign -d --entitlements - --xml "$APP" > "$WORK/entitlements.plist" 2>/dev/null
+grep -q "cs.disable-library-validation" "$WORK/entitlements.plist" \
+    || { echo "Erreur : permission de charger Sparkle absente. L’app ne démarrerait pas avec SIP activé." >&2; exit 1; }
 HASH=$(codesign -dvvv -a arm64 "$SPARKLE" 2>&1 | sed -n 's/^CDHash=//p')
 [ ${#HASH} -eq 40 ] || { echo "Erreur : empreinte de Sparkle introuvable." >&2; exit 1; }
 cat > "$WORK/libraries.plist" <<PLIST

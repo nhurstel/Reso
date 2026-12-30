@@ -39,5 +39,6 @@
 | 2026-12-30 | Empreinte d’une seule architecture comparée à un exécutable universel : installation refusée | Préciser l’architecture dans chaque vérification, et tester avec une app universelle signée par `sign-app.sh`, pas seulement en Debug |
 | 2026-12-30 | `sign-app.sh` cachait les messages de `codesign` : échec sans explication | Ne pas envoyer d’erreur vers `/dev/null` dans un script ; l’afficher en cas d’échec |
 | 2026-12-30 | Installation du service : app vérifiée, puis empreinte relue sur le disque. Un remplacement entre les deux aurait donné root à un autre programme | Un script root copie d’abord dans un dossier fermé, vérifie la copie, puis n’utilise qu’elle. Ne rien relire à l’emplacement d’origine |
+| 2026-12-30 | Beta 1.6 publiée, mais arrêt au lancement sur un autre Mac : macOS y refuse Sparkle. SIP est désactivé sur le Mac de développement, ce qui cachait le défaut depuis la Beta 1.5 au moins | Lancer `csrutil status` avant de conclure d’un essai de sécurité ou de lancement. Essayer chaque version sur un Mac avec SIP activé avant de la publier |
 
 <!-- Format : [YYYY-MM-DD] | description du problème | règle actionnable -->
