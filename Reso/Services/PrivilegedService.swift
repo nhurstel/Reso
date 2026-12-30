@@ -222,7 +222,8 @@ enum PrivilegedServiceInstaller {
 
     /// Script exécuté en root. L'app est d'abord copiée là où seul root peut entrer, puis cette copie
     /// est vérifiée et sert de source : modifier l'app pendant l'installation ne sert à rien.
-    /// Seule la partie Apple Silicon porte l'empreinte attendue : sans `--architecture`, tout est comparé.
+    /// Seule la partie Apple Silicon porte l'empreinte attendue. Du service, on n'installe donc que
+    /// cette partie, contrôlée elle-même avec l'empreinte inscrite dans la signature de l'app.
     /// Aucune empreinte du service n'est lue avant : elle pourrait venir d'un fichier déjà remplacé.
     static func installScript(
         app: String, requirement: String, daemon: String, locations: Locations = Locations()
@@ -233,11 +234,15 @@ enum PrivilegedServiceInstaller {
         set -e; /bin/mkdir -p \(quote(locations.tools)); \
         d=$(/usr/bin/mktemp -d \(quote("\(locations.tools)/.reso.XXXXXX"))); \
         trap '/bin/rm -rf "$d"' EXIT; \
-        a="$d/Reso.app"; m="$a/Contents/MacOS"; /usr/bin/ditto \(quote(app)) "$a"; \
-        if [ -L "$a" ] || [ -L "$a/Contents" ] || [ -L "$m" ] || [ -L "$m/ResoService" ] || \
-        ! /usr/bin/codesign --verify --deep --strict --architecture arm64 -R \(quote("=\(requirement)")) "$a"; then \
+        a="$d/Reso.app"; c="$a/Contents"; m="$c/MacOS"; s="$c/_CodeSignature"; /usr/bin/ditto \(quote(app)) "$a"; \
+        if [ -L "$a" ] || [ -L "$c" ] || [ -L "$m" ] || [ -L "$m/ResoService" ] || \
+        [ -L "$s" ] || [ -L "$s/CodeResources" ] || \
+        ! /usr/bin/codesign --verify --deep --strict --architecture arm64 -R \(quote("=\(requirement)")) "$a" || \
+        ! /usr/bin/ditto --arch arm64 "$m/ResoService" "$d/thin" || \
+        ! r=$(/usr/libexec/PlistBuddy -c 'Print :files2:MacOS/ResoService:requirement' "$s/CodeResources") || \
+        ! /usr/bin/codesign --verify --strict --all-architectures -R "=$r" "$d/thin"; then \
         echo \(quote("L’app a été modifiée. Réinstaller Reso.")) >&2; exit 1; fi; \
-        /bin/cat "$m/ResoService" > "$d/tool"; /usr/bin/printf '%s' \(quote(daemon)) > "$d/plist"; \
+        /bin/cat "$d/thin" > "$d/tool"; /usr/bin/printf '%s' \(quote(daemon)) > "$d/plist"; \
         /usr/sbin/chown \(locations.owner) "$d/tool" "$d/plist"; \
         /bin/chmod 0755 "$d/tool"; /bin/chmod 0644 "$d/plist"; \
         \(stopScript(locations)); \

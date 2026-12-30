@@ -141,33 +141,41 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
     private var app: URL { root.appendingPathComponent("L'app.app") }
     private var appTool: URL { app.appendingPathComponent("Contents/MacOS/ResoService") }
 
-    /// Petite app signée comme Reso, avec le service à l'intérieur. Renvoie son empreinte.
+    /// Petite app signée comme Reso, universelle comme elle, avec le service à l'intérieur. Renvoie son empreinte.
     private func makeApp() async throws -> String {
-        let files = FileManager.default
-        try files.createDirectory(at: appTool.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try files.copyItem(at: tool, to: appTool)
-        // Universelle, comme l'app publiée : chaque architecture a sa propre empreinte.
-        let intel = root.appendingPathComponent("intel").path
-        for arguments in [
-            ["/usr/bin/true", "-thin", "x86_64", "-output", intel],
-            ["-create", tool.path, intel, "-output", app.appendingPathComponent("Contents/MacOS/Reso").path],
-        ] {
-            let output = try await ProcessRunner.run("/usr/bin/lipo", arguments)
-            XCTAssertTrue(output.succeeded, output.message)
-        }
+        try FileManager.default.createDirectory(at: appTool.deletingLastPathComponent(), withIntermediateDirectories: true)
         let info = ["CFBundleExecutable": "Reso", "CFBundleIdentifier": "com.reso.essai", "CFBundlePackageType": "APPL"]
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
             .write(to: app.appendingPathComponent("Contents/Info.plist"))
+        try await makeUniversal(appTool, arm: tool)
+        try await makeUniversal(app.appendingPathComponent("Contents/MacOS/Reso"), arm: tool)
         try await sign(app)
+        return try fingerprint(app)
+    }
+
+    /// Chaque architecture a sa propre empreinte.
+    private func makeUniversal(_ url: URL, arm: URL, intelIdentifier: String = "intel") async throws {
+        let intel = root.appendingPathComponent("intel")
+        try await run("/usr/bin/lipo", "/usr/bin/true", "-thin", "x86_64", "-output", intel.path)
+        try await run("/usr/bin/codesign", "--force", "--sign", "-", "--identifier", intelIdentifier, intel.path)
+        try? FileManager.default.removeItem(at: url)
+        try await run("/usr/bin/lipo", "-create", arm.path, intel.path, "-output", url.path)
+    }
+
+    private func fingerprint(_ url: URL) throws -> String {
         var code: SecStaticCode?
-        XCTAssertEqual(SecStaticCodeCreateWithPath(app as CFURL, [], &code), errSecSuccess)
+        XCTAssertEqual(SecStaticCodeCreateWithPath(url as CFURL, [], &code), errSecSuccess)
         let signature = try XCTUnwrap(AppIdentity.information(of: XCTUnwrap(code)))
         let hash = try XCTUnwrap(signature[kSecCodeInfoUnique as String] as? Data)
         return hash.map { String(format: "%02x", $0) }.joined()
     }
 
     private func sign(_ url: URL) async throws {
-        let output = try await ProcessRunner.run("/usr/bin/codesign", ["--force", "--sign", "-", url.path])
+        try await run("/usr/bin/codesign", "--force", "--sign", "-", url.path)
+    }
+
+    private func run(_ executable: String, _ arguments: String...) async throws {
+        let output = try await ProcessRunner.run(executable, arguments)
         XCTAssertTrue(output.succeeded, output.message)
     }
 
@@ -237,6 +245,15 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         // L'app entière signée de nouveau est cohérente, mais ce n'est plus celle qui est ouverte.
         try await sign(app)
         try assertRefused(await install(hash: hash))
+    }
+
+    /// La partie Intel du service n'est pas vérifiée : elle ne doit donc jamais être installée.
+    func testOtherArchitectureIsNeverInstalled() async throws {
+        let hash = try await makeApp()
+        try await makeUniversal(appTool, arm: tool, intelIdentifier: "autre")
+        let output = try await install(hash: hash)
+        guard output.succeeded else { return try assertRefused(output) }
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: locations.tool)), try Data(contentsOf: tool))
     }
 
     /// Un lien ferait relire à root un fichier que le compte peut encore modifier.
