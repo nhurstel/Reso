@@ -9,7 +9,6 @@ options:
   developmentLanguage: fr
   knownRegions:
     - fr
-    - en
 
 configs:
   Debug: debug
@@ -71,6 +70,8 @@ targets:
       properties:
         CFBundleName: Reso
         CFBundleDisplayName: Reso
+        # Une seule langue : les menus de macOS et de Sparkle suivent celle de l'app.
+        CFBundleLocalizations: [fr]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities

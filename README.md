@@ -232,7 +232,7 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 - Supervision : cinq dernières minutes, sans enregistrement.
 - Profil par Wi-Fi et widget : fonctionnement uniquement lorsque Reso est ouvert.
 - Profils DHCP d’une même interface : le profil actif est déduit de l’historique. Sans entrée dans l’historique, il n’est pas identifiable.
-- Langue : interface en français. Traduction anglaise incomplète.
+- Langue : français uniquement.
 
 ## Dépannage
 
@@ -264,7 +264,9 @@ L’architecture, la compilation et la publication sont décrites dans [DEVELOPP
 
 Une faille se signale en privé : voir [SECURITY.md](SECURITY.md).
 
-© Nathan HURSTEL. Tous droits réservés. Reso contient Sparkle, sous [licence MIT](Reso/Resources/Licence-Sparkle.txt).
+Reso est un logiciel libre, sous [licence MIT](LICENSE). Il contient Sparkle, également sous [licence MIT](Reso/Resources/Licence-Sparkle.txt).
+
+© Nathan HURSTEL. La signature de l’auteur n’est pas couverte par la licence.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/signature-petite-sur-noir.svg">

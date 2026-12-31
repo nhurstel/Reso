@@ -59,7 +59,6 @@ L’interface et les textes appliquent la charte graphique et rédactionnelle de
 | Cadre de bouton à l’encre pleine sur fond critique | À 55 %, le contraste du cadre est inférieur à 3:1 |
 | Heure du relevé dans le widget, au lieu de l’âge | macOS redessine le widget par intervalles : l’âge affiché serait faux |
 | Réglages à l’infinitif, « bug report » et « Annuler » | Formulations courantes, plus rapides à comprendre |
-| Traduction anglaise partielle | Si macOS est en anglais, un écran peut contenir les deux langues |
 
 ### Icône
 
@@ -148,6 +147,20 @@ xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -desti
 
 Les tests n’utilisent ni le trousseau, ni les profils enregistrés, ni la configuration réseau du Mac.
 
+Un test facultatif refait les captures du README et du site, avec des données d’exemple et le numéro de version actuel :
+
+```bash
+TEST_RUNNER_RESO_CAPTURES=1 xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS' -only-testing:ResoTests/ScreenshotTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
+```
+
+## Contribution
+
+1. Créer une branche à partir de `main`.
+2. Ajouter un test pour chaque correction, puis lancer toute la suite.
+3. Ouvrir une pull request qui décrit l’effet du changement et les vérifications faites.
+
+Les textes de l’app sont en français, le code en anglais.
+
 ## Publication
 
 | Prérequis | Commande ou emplacement |
@@ -156,7 +169,7 @@ Les tests n’utilisent ni le trousseau, ni les profils enregistrés, ni la conf
 | Outils Sparkle | Archive extraite dans `sparkle-tools/` |
 
 1. Augmenter `CURRENT_PROJECT_VERSION` dans `project.yml`. Sparkle propose une mise à jour uniquement si ce numéro augmente.
-2. Générer le projet :
+2. Générer le projet, puis refaire les captures (voir « Tests ») :
 
    ```bash
    xcodegen generate
