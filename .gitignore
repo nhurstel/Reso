@@ -26,8 +26,9 @@ sparkle-tools/
 *.p12
 *.key
 
-# Notes de session et fichiers de mesure (locaux)
+# Notes de travail et fichiers de mesure (locaux)
 .claude/
+tasks/
 .superpowers/
 docs/superpowers/
 *.profraw

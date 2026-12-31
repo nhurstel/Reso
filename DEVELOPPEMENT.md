@@ -2,7 +2,7 @@
 
 Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans [README.md](README.md).
 
-Version Beta 1.6.1, documentation du 30 décembre 2026
+Version Beta 1.6.1, documentation du 31 décembre 2026
 
 ## Architecture
 
@@ -170,6 +170,18 @@ Les tests n’utilisent ni le trousseau, ni les profils enregistrés, ni la conf
 
    Le script compile la version Release, la signe (`scripts/sign-app.sh`), crée le fichier `.dmg` dans `build/`, le signe (EdDSA) et génère `docs/appcast.xml`.
 
-4. Déposer le fichier `.dmg` dans une nouvelle version sur GitHub.
-5. Dans `docs/appcast.xml`, remplacer `REMPLACER_PAR_URL_GITHUB_RELEASES` par l’adresse du dossier de téléchargement.
-6. Enregistrer `docs/appcast.xml` dans git, puis envoyer le commit. La mise à jour est alors proposée aux utilisateurs.
+4. Créer sur GitHub la version indiquée par le script (`v1.6.1` pour « Beta 1.6.1 »), puis y déposer le fichier `.dmg`. L’adresse inscrite dans `docs/appcast.xml` en dépend.
+5. Enregistrer `docs/appcast.xml` dans git, puis envoyer le commit sur `main`. La mise à jour est alors proposée aux utilisateurs.
+6. Quelques minutes plus tard, contrôler les adresses lues par Sparkle :
+
+   ```bash
+   ./scripts/check-update.sh
+   ```
+
+### Hébergement des mises à jour
+
+L’app lit `https://nhurstel.github.io/Reso/appcast.xml`. Cette adresse est inscrite dans chaque copie installée. Trois conditions sont à conserver :
+
+- le dépôt est public ;
+- GitHub Pages publie le dossier `docs/` de la branche `main` ;
+- le dépôt s’appelle `Reso`, avec une majuscule : GitHub Pages distingue `Reso` et `reso`.

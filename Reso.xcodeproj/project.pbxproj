@@ -113,6 +113,7 @@
 		AA919EA781D0E2CCF1C5C711 /* CoreWLAN.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C2F2184D25A909368DF97C4 /* CoreWLAN.framework */; };
 		AB07829D3E8E86D1E7DB5DDE /* PortScannerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 543219388E61BF0DBDC2F402 /* PortScannerService.swift */; };
 		AC1F8F6BF5BC065233685269 /* InterfaceListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 280BE316F7E7D3E3C0D9C36C /* InterfaceListView.swift */; };
+		AC957C5E7BADA6DD1EC2939E /* Licence-Sparkle.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1111CCC40D143014A05BB9A9 /* Licence-Sparkle.txt */; };
 		B1A5632925ECC957142B2812 /* SpeedTestViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4134B61E765F4CE9F0CA2D90 /* SpeedTestViewModel.swift */; };
 		B275E281C731756E6AABC01A /* DiagnosticParsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D44F4CCF94CA9D2C64D0633 /* DiagnosticParsingTests.swift */; };
 		B2A687B04F588AEF05DD12E0 /* PasswordViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 619FCA3DC1350067E8E14AD2 /* PasswordViewModel.swift */; };
@@ -210,6 +211,7 @@
 		0925FEE24CDB18B8E3B1CD65 /* AddressSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressSettingsTests.swift; sourceTree = "<group>"; };
 		09C221F1E7824E3B4A3ED490 /* HistoryListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryListView.swift; sourceTree = "<group>"; };
 		0C2F2184D25A909368DF97C4 /* CoreWLAN.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreWLAN.framework; path = System/Library/Frameworks/CoreWLAN.framework; sourceTree = SDKROOT; };
+		1111CCC40D143014A05BB9A9 /* Licence-Sparkle.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Licence-Sparkle.txt"; sourceTree = "<group>"; };
 		116FD0EAA07989B1D2CFE640 /* ActiveProfiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveProfiles.swift; sourceTree = "<group>"; };
 		1B5974D5BDF0DE50D4572B9B /* ThroughputMeter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThroughputMeter.swift; sourceTree = "<group>"; };
 		1C1825C0CCE3C384D8558689 /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = System/Library/Frameworks/SystemConfiguration.framework; sourceTree = SDKROOT; };
@@ -549,6 +551,7 @@
 			isa = PBXGroup;
 			children = (
 				4CEB64B2BC0BD43320FD66D2 /* Info.plist */,
+				1111CCC40D143014A05BB9A9 /* Licence-Sparkle.txt */,
 				CC6FD529CE9A1C44490AC959 /* Localizable.xcstrings */,
 				DD5F882B74A1353C792210D9 /* Reso.entitlements */,
 			);
@@ -872,6 +875,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				108E91867D0CA5FD7C314F50 /* Assets.xcassets in Resources */,
+				AC957C5E7BADA6DD1EC2939E /* Licence-Sparkle.txt in Resources */,
 				75D6D0FAE180F7B13F8AD3F2 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

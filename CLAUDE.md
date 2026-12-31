@@ -38,6 +38,8 @@ Reso/
 │   ├── NetworkProfile.swift      # Profil réseau (IPv4, IPv6, DNS, Proxy, AutoSwitch)
 │   ├── NetworkInterface.swift    # Interface réseau active
 │   ├── ActiveProfiles.swift      # Déduit le profil actif de chaque interface
+│   ├── AppSettings.swift         # Réglages enregistrés
+│   ├── AppError.swift            # Erreurs affichées : cause, puis action
 │   ├── AddressSettings.swift     # Adresse, masque et passerelle modifiés dans Interfaces
 │   ├── NetworkConfigSnapshot.swift # Entrée d'historique
 │   ├── MonitoringSample.swift    # Échantillon monitoring + MonitoringStats
@@ -73,6 +75,12 @@ Reso/
 │   ├── WoLService.swift          # Envoi magic packets UDP
 │   ├── WoLStore.swift            # Persistance appareils WoL
 │   ├── LANScannerService.swift   # Scan ARP du réseau local
+│   ├── SpeedTestService.swift    # Mesure du débit (speed.cloudflare.com)
+│   ├── PortScannerService.swift  # Analyse des ports TCP courants
+│   ├── ProfileImportExport.swift # Fichiers .resoprofile : lecture contrôlée, export
+│   ├── BugReporter.swift         # Fichier « Bug report »
+│   ├── ResoLogger.swift          # Journal système
+│   ├── DebugConsoleService.swift # Messages de la console
 │   ├── EncryptionService.swift   # AES-256-GCM
 │   ├── KeychainService.swift     # Stockage clés
 │   └── LegacySudoersRule.swift   # Suppression de la règle sudoers des versions précédentes
@@ -81,6 +89,7 @@ Reso/
 │   ├── ProfileViewModel.swift    # CRUD profils
 │   ├── ProfileFormViewModel.swift # Formulaire création/édition
 │   ├── DiagnosticViewModel.swift # État outils diagnostic
+│   ├── SpeedTestViewModel.swift  # Mesure du débit
 │   ├── LANScannerViewModel.swift # Scanner LAN
 │   ├── PasswordViewModel.swift   # Réglage « Mot de passe » : état et installation du service
 │   └── LegacyRuleViewModel.swift # Bandeau de l'ancienne règle sudoers

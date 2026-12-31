@@ -11,7 +11,7 @@
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
                 <h3>Beta 1.6.1</h3>
-                <p>Notes de version : github.com/nhurstel/Reso/releases</p>
+                <p><a href="https://github.com/nhurstel/Reso/releases/tag/v1.6.1">Notes de version</a></p>
             ]]></description>
             <enclosure
                 url="https://github.com/nhurstel/Reso/releases/download/v1.6.1/Reso-Beta-1.6.1.dmg"

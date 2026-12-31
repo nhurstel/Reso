@@ -32,6 +32,7 @@ VERSION=$(setting MARKETING_VERSION)
 BUILD_NUMBER=$(setting CURRENT_PROJECT_VERSION)
 [ -n "$VERSION" ] && [ -n "$BUILD_NUMBER" ] || fail "Version introuvable dans project.yml."
 DMG="Reso-${VERSION// /-}.dmg"
+TAG="v${VERSION##* }"   # « Beta 1.6.1 » → v1.6.1
 
 # Sparkle ne propose une mise à jour que si ce numéro augmente.
 # Comparer avec l'appcast committé : relancer le script après un essai doit rester possible.
@@ -127,10 +128,10 @@ cat > "$DOCS/appcast.xml" <<APPCAST
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
                 <h3>${VERSION}</h3>
-                <p>Notes de version : github.com/nhurstel/Reso/releases</p>
+                <p><a href="https://github.com/nhurstel/Reso/releases/tag/${TAG}">Notes de version</a></p>
             ]]></description>
             <enclosure
-                url="REMPLACER_PAR_URL_GITHUB_RELEASES/${DMG}"
+                url="https://github.com/nhurstel/Reso/releases/download/${TAG}/${DMG}"
                 sparkle:edSignature="${SIGNATURE}"
                 length="${FILESIZE}"
                 type="application/octet-stream"/>
@@ -142,6 +143,6 @@ APPCAST
 echo "appcast.xml : $DOCS/appcast.xml"
 echo ""
 echo "Version ${VERSION} prête. Étapes suivantes :"
-echo "1. Déposer build/${DMG} dans une nouvelle version sur GitHub."
-echo "2. Dans docs/appcast.xml, remplacer REMPLACER_PAR_URL_GITHUB_RELEASES par l’adresse du dossier de téléchargement."
-echo "3. Enregistrer docs/appcast.xml dans git, puis envoyer le commit."
+echo "1. Créer la version ${TAG} sur GitHub et y déposer build/${DMG}."
+echo "2. Enregistrer docs/appcast.xml dans git, puis envoyer le commit sur main."
+echo "3. Quelques minutes plus tard, lancer ./scripts/check-update.sh"
