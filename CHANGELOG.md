@@ -2,7 +2,7 @@
 
 Changes visible to users, most recent version first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## Beta 1.8, January 1, 2027
 
 ### Added
 
