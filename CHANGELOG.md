@@ -2,7 +2,7 @@
 
 Changes visible to users, most recent version first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## Beta 1.7, January 1, 2027
 
 ### Added
 
@@ -13,6 +13,10 @@ Changes visible to users, most recent version first. The format follows [Keep a 
 - Reso is in English. French remains available, in full.
 - Dates, numbers and units follow the language and region of the Mac.
 - Reso becomes free software, under the MIT License.
+
+### Security
+
+- Updates use Sparkle 2.11.2. It fixes a vulnerability that let another program get administrator rights during an update that asks for the password.
 
 ## Beta 1.6.1, December 30, 2026
 
