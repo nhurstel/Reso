@@ -7,13 +7,13 @@ final class LANScannerTests: XCTestCase {
 
     func testCalculateIPRangeSlash24() {
         let range = LANScannerService.calculateIPRange(ip: "192.168.1.0", mask: "255.255.255.0")
-        XCTAssertEqual(range.count, 254) // .1 à .254
+        XCTAssertEqual(range.count, 254) // .1 to .254
         XCTAssertEqual(range.first, "192.168.1.1")
         XCTAssertEqual(range.last, "192.168.1.254")
     }
 
     func testCalculateIPRangeWithHostIP() {
-        // Doit fonctionner même avec une IP hôte (pas l'adresse réseau)
+        // Must work even with a host IP address (not the network address)
         let range = LANScannerService.calculateIPRange(ip: "192.168.1.42", mask: "255.255.255.0")
         XCTAssertEqual(range.count, 254)
         XCTAssertTrue(range.contains("192.168.1.42"))
@@ -32,9 +32,9 @@ final class LANScannerTests: XCTestCase {
     }
 
     func testCalculateIPRangeTooLargeSlash21() {
-        // /21 = 2048 hôtes — doit retourner vide
+        // /21 = 2048 hosts: must return an empty array
         let range = LANScannerService.calculateIPRange(ip: "10.0.0.1", mask: "255.255.248.0")
-        XCTAssertTrue(range.isEmpty, "Un sous-réseau /21 ne devrait pas être accepté")
+        XCTAssertTrue(range.isEmpty, "A /21 subnet should not be accepted")
     }
 
     func testCalculateIPRangeInvalidIP() {
@@ -95,7 +95,7 @@ final class LANScannerTests: XCTestCase {
     func testParseARPOutputIncompleteEntry() {
         let output = "? (192.168.1.50) at (incomplete) on en0 ifscope [ethernet]\n"
         let results = LANScannerService.parseARPOutput(output)
-        XCTAssertTrue(results.isEmpty, "Entrées ARP incomplètes doivent être ignorées")
+        XCTAssertTrue(results.isEmpty, "Incomplete ARP entries must be ignored")
     }
 
     func testParseARPOutputFilterByInterface() {
@@ -130,7 +130,7 @@ final class LANScannerTests: XCTestCase {
     }
 
     func testParseRTTLessThan() {
-        // Certaines implémentations de ping utilisent "time<1 ms"
+        // Some ping implementations use "time<1 ms"
         let output = "64 bytes from 192.168.1.1: icmp_seq=0 ttl=64 time<1 ms"
         let rtt = LANScannerService.parseRTT(from: output)
         XCTAssertNotNil(rtt)
@@ -165,7 +165,7 @@ final class LANScannerTests: XCTestCase {
         XCTAssertEqual(host.responseTimeDisplay, Measure.absent)
 
         host.responseTime = 1.234
-        XCTAssertEqual(host.responseTimeDisplay, "1,2\u{A0}ms")
+        XCTAssertEqual(host.responseTimeDisplay, "1.2\u{A0}ms")
     }
 
     func testLANHostMacDisplay() {
@@ -210,7 +210,7 @@ final class LANScannerTests: XCTestCase {
     }
 
     func testServiceNameWithEmoji() {
-        XCTAssertEqual(LANScannerService.serviceNameToLocalHostname("MacBook Pro Nathan 🦔"), "MacBook-Pro-Nathan")
+        XCTAssertEqual(LANScannerService.serviceNameToLocalHostname("MacBook Pro Alex 🦔"), "MacBook-Pro-Alex")
     }
 
     func testServiceNameAlreadyHyphenated() {
@@ -226,7 +226,7 @@ final class LANScannerTests: XCTestCase {
     }
 
     func testServiceNameOnlyEmoji() {
-        // Émoji seul → vide après filtrage
+        // Emoji only → empty after filtering
         XCTAssertEqual(LANScannerService.serviceNameToLocalHostname("🦔🐱"), "")
     }
 
@@ -246,11 +246,6 @@ final class LANScannerTests: XCTestCase {
         XCTAssertEqual(vm.sortOrder, .byIP)
         XCTAssertEqual(vm.reachableCount, 0)
         XCTAssertEqual(vm.durationDisplay, Measure.absent)
-    }
-
-    @MainActor
-    func testViewModelSortOrders() {
-        XCTAssertEqual(LANScannerViewModel.SortOrder.allCases.count, 3)
     }
 
     @MainActor

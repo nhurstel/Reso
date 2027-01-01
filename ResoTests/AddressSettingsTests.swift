@@ -1,7 +1,7 @@
 import XCTest
 @testable import Reso
 
-// MARK: - Saisie
+// MARK: - Typing
 
 final class AddressSettingsTests: XCTestCase {
 
@@ -13,8 +13,8 @@ final class AddressSettingsTests: XCTestCase {
     }
 
     func testInvalidValuesAreRefused() {
-        XCTAssertFalse(AddressSettings(address: "").isValid, "sans adresse, rien à appliquer")
-        XCTAssertNil(AddressSettings(address: "").addressError, "un champ vide n'est pas une faute de saisie")
+        XCTAssertFalse(AddressSettings(address: "").isValid, "no address, nothing to apply")
+        XCTAssertNil(AddressSettings(address: "").addressError, "an empty field is not a typing error")
         XCTAssertNotNil(AddressSettings(address: "192.168.1").addressError)
         XCTAssertNotNil(AddressSettings(address: "10.0.0.5", mask: "255.0.255.0").maskError)
         XCTAssertNotNil(AddressSettings(address: "10.0.0.5", gateway: "10.0.0.300").gatewayError)
@@ -24,7 +24,7 @@ final class AddressSettingsTests: XCTestCase {
     func testOldGatewayIsReportedAfterChangingNetwork() {
         let settings = AddressSettings(address: "10.0.0.5", mask: "255.0.0.0", gateway: "192.168.1.1")
         XCTAssertTrue(settings.isGatewayOutsideSubnet)
-        XCTAssertTrue(settings.isValid, "signalé, pas refusé")
+        XCTAssertTrue(settings.isValid, "reported, not refused")
     }
 
     func testVPNAddressCannotBeEdited() {
@@ -37,14 +37,14 @@ final class AddressSettingsTests: XCTestCase {
     }
 }
 
-// MARK: - Application
+// MARK: - Applying
 
 @MainActor
 final class SetAddressTests: XCTestCase {
 
     private let settings = AddressSettings(address: "192.168.1.50", mask: "255.255.255.0", gateway: "192.168.1.1")
 
-    /// Les DNS du bail disparaissent avec lui : l'interface garderait une adresse sans résoudre aucun nom.
+    /// The DNS servers of the lease disappear with it: the interface would keep an address without resolving any name.
     func testLeavingDHCPKeepsTheDNSServersInUse() async throws {
         let mock = MockNetworkSetupExecutor()
         let wifi = NetworkInterface.mockWifi
@@ -73,15 +73,15 @@ final class SetAddressTests: XCTestCase {
         let mock = MockNetworkSetupExecutor()
         do {
             try await NetworkApplier.test(mock).setAddress(AddressSettings(address: "10.0.0"), for: .mockWifi)
-            XCTFail("une adresse incomplète doit être refusée")
+            XCTFail("an incomplete address must be refused")
         } catch {}
         XCTAssertTrue(mock.capturedCommands.isEmpty)
     }
 
-    /// Le bouton de cette interface, et lui seul, affiche l'action en cours. L'échec reste affiché.
+    /// The button of this interface, and only this one, shows the action in progress. The failure stays visible.
     func testViewModelReportsTheOperationAndTheFailure() async {
         let mock = MockNetworkSetupExecutor()
-        mock.shouldThrow = AppError.invalidProfile("refusé")
+        mock.shouldThrow = AppError.invalidProfile("refused")
         let vm = ProfileViewModel(
             profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()),
             applier: .test(mock), networkService: .simulated())

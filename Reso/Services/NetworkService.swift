@@ -8,7 +8,7 @@ import CoreWLAN
 #endif
 
 // MARK: - NetworkService
-// Lecture de la configuration réseau via SystemConfiguration + getifaddrs
+// Reads the network configuration through SystemConfiguration + getifaddrs
 
 @MainActor
 final class NetworkService: ObservableObject {
@@ -23,8 +23,8 @@ final class NetworkService: ObservableObject {
     private let read: @Sendable () -> [NetworkInterface]
 
     /// - Parameters:
-    ///   - observesSystem: suivre les changements réseau (désactivé dans les tests).
-    ///   - read: lecture des interfaces, exécutée hors du thread principal.
+    ///   - observesSystem: follow network changes (disabled in tests).
+    ///   - read: reads the interfaces, off the main thread.
     init(
         observesSystem: Bool = true,
         read: @escaping @Sendable () -> [NetworkInterface] = { NetworkService.readInterfaces() }
@@ -32,7 +32,7 @@ final class NetworkService: ObservableObject {
         self.read = read
         guard observesSystem else { return }
         setupDynamicStoreObserver()
-        // Différer le premier refresh pour ne pas publier pendant la construction des vues
+        // Defer the first refresh so as not to publish while views are being built
         Task { @MainActor [weak self] in
             self?.refresh()
         }
@@ -58,23 +58,23 @@ final class NetworkService: ObservableObject {
         refreshTask = Task { await reload() }
     }
 
-    /// Relit les interfaces et attend le résultat.
+    /// Reads the interfaces again and waits for the result.
     func reload() async {
         isRefreshing = true
         let read = read
         let result = await Task.detached(priority: .userInitiated) { read() }.value
-        guard !Task.isCancelled else { return }   // une lecture plus récente a pris le relais
+        guard !Task.isCancelled else { return }   // a more recent read took over
         interfaces = result
         isRefreshing = false
-        ResoLogger.network.debug("Interfaces actualisées : \(result.count)")
+        ResoLogger.network.debug("Interfaces refreshed: \(result.count)")
     }
 
     func interface(named bsdName: String) -> NetworkInterface? {
         interfaces.first { $0.bsdName == bsdName }
     }
 
-    /// Présélection d'un écran tant que l'utilisateur n'a rien choisi : l'interface reliée
-    /// à Internet, à défaut la première active. Aucune n'est présentée comme « principale ».
+    /// Preselection of a screen until the user chooses: the interface connected
+    /// to the Internet, otherwise the first active one. None is presented as "primary".
     var suggestedInterface: NetworkInterface? { Self.suggested(in: interfaces) }
 
     nonisolated static func suggested(in interfaces: [NetworkInterface]) -> NetworkInterface? {
@@ -84,14 +84,14 @@ final class NetworkService: ObservableObject {
     // MARK: - Reading
 
     nonisolated static func readInterfaces() -> [NetworkInterface] {
-        // 1. Récupère les infos IP via getifaddrs (Darwin)
+        // 1. Get the IP information through getifaddrs (Darwin)
         let ipMap = readIPAddresses()
 
-        // 2. Récupère les métadonnées via SCNetworkInterface
+        // 2. Get the metadata through SCNetworkInterface
         let scInterfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
         var result: [NetworkInterface] = []
 
-        // 3. Passerelle, DNS, lien et mode d'adressage, par service réseau
+        // 3. Gateway, DNS, link and addressing mode, per network service
         let state = NetworkState.read()
 
         for scIface in scInterfaces {
@@ -108,7 +108,7 @@ final class NetworkService: ObservableObject {
 
             let details = state.details(for: bsdName)
 
-            // 4. SSID Wi-Fi
+            // 4. Wi-Fi SSID
             var ssid: String?
             if interfaceType == .wifi {
                 ssid = readWiFiSSID(interface: bsdName)
@@ -181,7 +181,7 @@ final class NetworkService: ObservableObject {
                 map[name] = (ip, maskStr ?? existing?.mask, existing?.mac, existing?.ipv6)
 
             case AF_INET6:
-                // IPv6 (on garde juste la première adresse link-local ou globale)
+                // IPv6 (only the first link-local or global address is kept)
                 var buf = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
                 addr.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { sin6 in
                     _ = inet_ntop(AF_INET6, &sin6.pointee.sin6_addr, &buf, socklen_t(INET6_ADDRSTRLEN))
@@ -202,12 +202,12 @@ final class NetworkService: ObservableObject {
                 //   offset 6: sdl_alen (u_char)
                 //   offset 7: sdl_slen (u_char)
                 //   offset 8: sdl_data[] (variable length — nlen + alen bytes)
-                // On lit via raw pointer pour éviter de dépasser les 12 bytes du tableau statique.
+                // Read through a raw pointer to avoid going past the 12 bytes of the static array.
                 let rawAddr = UnsafeRawPointer(addr)
                 let sdlNlen = Int(rawAddr.load(fromByteOffset: 5, as: UInt8.self))
                 let sdlAlen = Int(rawAddr.load(fromByteOffset: 6, as: UInt8.self))
                 guard sdlAlen == 6 else { break }
-                let macOffset = 8 + sdlNlen   // sdl_data commence à l'offset 8
+                let macOffset = 8 + sdlNlen   // sdl_data starts at offset 8
                 let mac = (0..<6).map { i in
                     String(format: "%02x", rawAddr.load(fromByteOffset: macOffset + i, as: UInt8.self))
                 }.joined(separator: ":")
@@ -251,7 +251,7 @@ final class NetworkService: ObservableObject {
     // MARK: - SCDynamicStore observer
 
     private func setupDynamicStoreObserver() {
-        // Callback C : récupère self via le pointeur info du contexte
+        // C callback: gets self through the info pointer of the context
         let callback: SCDynamicStoreCallBack = { _, _, info in
             guard let info else { return }
             let service = Unmanaged<NetworkService>.fromOpaque(info).takeUnretainedValue()
@@ -274,7 +274,7 @@ final class NetworkService: ObservableObject {
             callback,
             &context
         ) else {
-            ResoLogger.network.error("SCDynamicStoreCreate échoué, fallback sur timer")
+            ResoLogger.network.error("SCDynamicStoreCreate failed, falling back to a timer")
             setupTimerFallback()
             return
         }
@@ -284,17 +284,17 @@ final class NetworkService: ObservableObject {
         SCDynamicStoreSetNotificationKeys(store, nil, NetworkState.watchedKeys as CFArray)
 
         guard let rls = SCDynamicStoreCreateRunLoopSource(nil, store, 0) else {
-            ResoLogger.network.error("SCDynamicStoreCreateRunLoopSource échoué, fallback sur timer")
+            ResoLogger.network.error("SCDynamicStoreCreateRunLoopSource failed, falling back to a timer")
             setupTimerFallback()
             return
         }
 
         self.runLoopSource = rls
         CFRunLoopAddSource(CFRunLoopGetMain(), rls, .defaultMode)
-        ResoLogger.network.info("SCDynamicStore observer actif — notifications push réseau")
+        ResoLogger.network.info("SCDynamicStore observer active, network push notifications")
     }
 
-    /// Debounce : évite les rafales de callbacks lors de changements multiples simultanés
+    /// Debounce: avoids bursts of callbacks when several changes happen at once
     private func scheduleRefresh() {
         debounceTask?.cancel()
         debounceTask = Task { @MainActor in
@@ -304,8 +304,8 @@ final class NetworkService: ObservableObject {
         }
     }
 
-    /// Fallback si SCDynamicStore échoue (ne devrait pas arriver en usage normal).
-    /// Intervalle conservateur (30s) pour préserver la batterie.
+    /// Fallback if SCDynamicStore fails (should not happen in normal use).
+    /// Conservative interval (30 s) to preserve the battery.
     private func setupTimerFallback() {
         let timer = Timer(timeInterval: 30.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
@@ -314,6 +314,6 @@ final class NetworkService: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         fallbackTimer = timer
-        ResoLogger.network.warning("Mode polling actif (30s) — SCDynamicStore indisponible")
+        ResoLogger.network.warning("Polling active (30 s), SCDynamicStore unavailable")
     }
 }

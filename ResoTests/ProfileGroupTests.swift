@@ -27,24 +27,24 @@ final class ProfileGroupTests: XCTestCase {
         vm.profileStore.profiles.filter { $0.groupName == group }.map(\.name).sorted()
     }
 
-    // MARK: - Créer
+    // MARK: - Creating
 
     func testCreateGroupMovesTheChosenProfiles() throws {
         let (a, b, c) = (profile("A"), profile("B", group: "Studio"), profile("C"))
         let vm = makeViewModel([a, b, c])
         vm.createGroup(with: [a.id])
         var draft = try XCTUnwrap(vm.groupDraft)
-        draft.name = "  Tournée "
+        draft.name = "  Touring "
         draft.members.insert(b.id)
         vm.saveGroup(draft)
 
         XCTAssertNil(vm.groupDraft)
-        XCTAssertEqual(names(vm, in: "Tournée"), ["A", "B"])
+        XCTAssertEqual(names(vm, in: "Touring"), ["A", "B"])
         XCTAssertEqual(names(vm, in: ""), ["C"])
-        XCTAssertEqual(vm.profileStore.groupNames, ["Studio", "Tournée"], "un groupe vidé reste")
+        XCTAssertEqual(vm.profileStore.groupNames, ["Studio", "Touring"], "an emptied group remains")
     }
 
-    /// Un nom déjà pris réunirait deux groupes, sans moyen de les séparer ensuite.
+    /// A name already in use would merge two groups, with no way to separate them afterwards.
     func testGroupWithoutAValidNameIsRefused() throws {
         let (a, b) = (profile("A"), profile("B", group: "Studio"))
         let vm = makeViewModel([a, b])
@@ -53,7 +53,7 @@ final class ProfileGroupTests: XCTestCase {
         for name in ["", "   ", "Studio", "studio "] {
             draft.name = name
             vm.saveGroup(draft)
-            XCTAssertNotNil(vm.groupDraft, "« \(name) » doit être refusé")
+            XCTAssertNotNil(vm.groupDraft, "“\(name)” must be refused")
         }
         XCTAssertEqual(vm.profileStore.groupNames, ["Studio"])
         XCTAssertEqual(names(vm, in: "Studio"), ["B"])
@@ -66,33 +66,33 @@ final class ProfileGroupTests: XCTestCase {
         let vm = makeViewModel(store)
         vm.createGroup()
         var draft = try XCTUnwrap(vm.groupDraft)
-        draft.name = "Tournée"
+        draft.name = "Touring"
         vm.saveGroup(draft)
         XCTAssertNil(vm.groupDraft)
-        XCTAssertEqual(vm.groupedProfiles.map(\.id), [.named("Tournée"), .ungrouped])
+        XCTAssertEqual(vm.groupedProfiles.map(\.id), [.named("Touring"), .ungrouped])
 
         vm.searchText = "A"
-        XCTAssertEqual(vm.groupedProfiles.map(\.id), [.ungrouped], "une recherche ne montre que ses résultats")
+        XCTAssertEqual(vm.groupedProfiles.map(\.id), [.ungrouped], "a search only shows its results")
         vm.searchText = ""
 
         store.flush()
         let reopened = ProfileStore(storage: storage)
-        XCTAssertEqual(reopened.groupNames, ["Tournée"], "conservé après la fermeture")
-        reopened.deleteGroup("Tournée")
+        XCTAssertEqual(reopened.groupNames, ["Touring"], "kept after closing")
+        reopened.deleteGroup("Touring")
         XCTAssertEqual(reopened.groupNames, [])
         XCTAssertEqual(reopened.profiles.count, 1)
     }
 
-    /// Supprimer ou sortir le dernier profil ne doit pas supprimer le groupe à l'insu de l'utilisateur.
+    /// Deleting or moving out the last profile must not delete the group without the user knowing.
     func testGroupStaysWhenItsLastProfileLeaves() {
-        let (a, b) = (profile("A", group: "Studio"), profile("B", group: "Tournée"))
+        let (a, b) = (profile("A", group: "Studio"), profile("B", group: "Touring"))
         let vm = makeViewModel([a, b])
         vm.deleteProfile(a)
         vm.move([b.id], to: "")
-        XCTAssertEqual(vm.profileStore.groupNames, ["Studio", "Tournée"])
+        XCTAssertEqual(vm.profileStore.groupNames, ["Studio", "Touring"])
     }
 
-    // MARK: - Modifier et supprimer
+    // MARK: - Editing and deleting
 
     func testEditGroupRenamesAddsAndRemoves() throws {
         let (a, b, c) = (profile("A", group: "Studio"), profile("B", group: "Studio"), profile("C"))
@@ -100,7 +100,7 @@ final class ProfileGroupTests: XCTestCase {
         vm.editGroup("Studio")
         var draft = try XCTUnwrap(vm.groupDraft)
         XCTAssertEqual(draft.members, [a.id, b.id])
-        XCTAssertNil(draft.nameError(existing: vm.profileStore.groupNames), "garder son propre nom est permis")
+        XCTAssertNil(draft.nameError(existing: vm.profileStore.groupNames), "keeping its own name is allowed")
         draft.name = "STUDIO"
         draft.members = [b.id, c.id]
         vm.saveGroup(draft)
@@ -110,16 +110,16 @@ final class ProfileGroupTests: XCTestCase {
     }
 
     func testDeleteGroupKeepsItsProfiles() {
-        let vm = makeViewModel([profile("A", group: "Studio"), profile("B", group: "Tournée")])
+        let vm = makeViewModel([profile("A", group: "Studio"), profile("B", group: "Touring")])
         vm.deleteGroup("Studio")
         XCTAssertEqual(vm.profileStore.profiles.count, 2)
         XCTAssertEqual(names(vm, in: ""), ["A"])
-        XCTAssertEqual(names(vm, in: "Tournée"), ["B"])
+        XCTAssertEqual(names(vm, in: "Touring"), ["B"])
     }
 
-    // MARK: - Liste
+    // MARK: - List
 
-    /// Un favori reste dans son groupe, à la place choisie.
+    /// A favorite stays in its group, in the chosen place.
     func testFavoriteKeepsItsPlaceInItsGroup() {
         let vm = makeViewModel([
             profile("A", group: "Studio"), profile("B", group: "Studio", isFavorite: true),
@@ -128,7 +128,7 @@ final class ProfileGroupTests: XCTestCase {
         XCTAssertEqual(sections(vm), [["C"], ["A", "B"], ["D"]])
     }
 
-    // MARK: - Glisser-déposer
+    // MARK: - Drag and drop
 
     private func sections(_ vm: ProfileViewModel) -> [[String]] {
         vm.groupedProfiles.map { $0.profiles.map(\.name) }
@@ -145,10 +145,10 @@ final class ProfileGroupTests: XCTestCase {
         vm.drop([d.id], in: .named("Studio"), near: b.id, after: false)
         XCTAssertEqual(sections(vm), [["A", "C", "D", "B"], []])
         vm.drop([a.id], in: .named("Studio"))
-        XCTAssertEqual(sections(vm), [["C", "D", "B", "A"], []], "sur le titre : à la fin du groupe")
+        XCTAssertEqual(sections(vm), [["C", "D", "B", "A"], []], "on the title: at the end of the group")
     }
 
-    /// Un dépôt qui « rebondirait » dans une autre section donnerait l'impression d'un échec.
+    /// A drop that "bounced" to another section would look like a failure.
     func testDropOnFavoritesAndUngroupedStaysThere() {
         let (a, b) = (profile("A", group: "Studio", isFavorite: true), profile("B", isFavorite: true))
         let vm = makeViewModel([a, b])
@@ -165,13 +165,13 @@ final class ProfileGroupTests: XCTestCase {
         vm.profileStore.addGroup("Studio")
         vm.toggleProfileSelection(all[3], extend: false)
         vm.toggleProfileSelection(all[1], extend: true)
-        XCTAssertEqual(vm.movedIDs(with: all[0]), [all[0].id], "un profil hors de la sélection se déplace seul")
+        XCTAssertEqual(vm.movedIDs(with: all[0]), [all[0].id], "a profile outside the selection moves alone")
         let moved = vm.movedIDs(with: all[1])
         vm.drop(moved, in: .named("Studio"))
         XCTAssertEqual(sections(vm), [["B", "D"], ["A", "C"]])
         vm.drop([all[0].id], in: .named("Studio"))
         vm.drop(moved, in: .named("Studio"), near: all[1].id)
-        XCTAssertEqual(sections(vm), [["B", "D", "A"], ["C"]], "déposée sur elle-même : rien ne change")
+        XCTAssertEqual(sections(vm), [["B", "D", "A"], ["C"]], "dropped on itself: nothing changes")
     }
 
     func testMoveGroup() {
@@ -193,18 +193,18 @@ final class ProfileGroupTests: XCTestCase {
         XCTAssertEqual(vm.profileStore.groupNames, ["Z", "1"])
     }
 
-    /// Données de la Beta 1.4 : aucun fichier de groupes, seulement un nom sur chaque profil.
+    /// Beta 1.4 data: no group file, only a name on each profile.
     func testGroupsOfAnOlderVersionAreRecovered() throws {
         let storage = StorageLocation.ephemeral()
         let old = ProfileStore(storage: storage)
-        old.add(contentsOf: [profile("A", group: "Tournée"), profile("B", group: "Studio")])
+        old.add(contentsOf: [profile("A", group: "Touring"), profile("B", group: "Studio")])
         old.flush()
         try FileManager.default.removeItem(at: old.groupStore.fileURL)
         let store = ProfileStore(storage: storage)
-        XCTAssertEqual(store.groupNames, ["Studio", "Tournée"])
-        XCTAssertEqual(store.profiles(for: "Tournée").map(\.name), ["A"])
-        store.delete(ids: Set(store.profiles(for: "Tournée").map(\.id)))
-        XCTAssertEqual(store.groupNames, ["Studio", "Tournée"], "vidé, il reste")
+        XCTAssertEqual(store.groupNames, ["Studio", "Touring"])
+        XCTAssertEqual(store.profiles(for: "Touring").map(\.name), ["A"])
+        store.delete(ids: Set(store.profiles(for: "Touring").map(\.id)))
+        XCTAssertEqual(store.groupNames, ["Studio", "Touring"], "emptied, it remains")
     }
 
     func testNewProfileStartsInItsGroup() {
@@ -213,10 +213,10 @@ final class ProfileGroupTests: XCTestCase {
         XCTAssertTrue(vm.showProfileForm)
         XCTAssertEqual(ProfileFormViewModel(editing: vm.profileToEdit, group: vm.newProfileGroup).groupName, "Studio")
         vm.addProfile()
-        XCTAssertEqual(vm.newProfileGroup, "", "le groupe précédent ne doit pas être repris")
+        XCTAssertEqual(vm.newProfileGroup, "", "the previous group must not be used again")
     }
 
-    /// Majuscule + clic par-dessus un groupe replié : ses profils cachés seraient supprimés avec les autres.
+    /// Shift-click across a collapsed group: its hidden profiles would be deleted with the others.
     func testRangeSelectionSkipsHiddenProfiles() {
         let (a, hidden, c) = (profile("A", group: "1"), profile("B", group: "2"), profile("C", group: "3"))
         let vm = makeViewModel([a, hidden, c])
@@ -232,15 +232,15 @@ final class ProfileGroupTests: XCTestCase {
     }
 }
 
-// MARK: - Anciens fichiers
+// MARK: - Old files
 
 final class RemovedDefaultProfileTests: XCTestCase {
 
-    /// « Profil par défaut » n'existe plus : un fichier qui contient encore la clé doit rester lisible.
+    /// "Default profile" no longer exists: a file that still contains the key must remain readable.
     func testFileWithTheOldKeyIsStillRead() throws {
-        let json = #"{"name":"Ancien","interfaceName":"en0","interfaceDisplayName":"Wi-Fi","isDefault":true,"isFavorite":true}"#
+        let json = #"{"name":"Old","interfaceName":"en0","interfaceDisplayName":"Wi-Fi","isDefault":true,"isFavorite":true}"#
         let profile = try JSONDecoder().decode(NetworkProfile.self, from: Data(json.utf8))
-        XCTAssertEqual(profile.name, "Ancien")
+        XCTAssertEqual(profile.name, "Old")
         XCTAssertTrue(profile.isFavorite)
     }
 }

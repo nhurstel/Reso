@@ -2,11 +2,11 @@ import SwiftUI
 
 // MARK: - StatusLevel
 
-/// États de la charte, du plus grave au moins grave. Le symbole accompagne toujours un texte.
+/// States of the style guide, from the most to the least serious. The symbol always comes with a text.
 enum StatusLevel: Int, Comparable {
     case critical, lost, alert, stale, unknown, empty, normal
 
-    /// Couleur du symbole hors d'un fond plein.
+    /// Color of the symbol outside a solid background.
     var symbolColor: Color {
         switch self {
         case .critical:               return DashboardTheme.critical
@@ -17,7 +17,7 @@ enum StatusLevel: Int, Comparable {
         }
     }
 
-    /// Couleur du texte hors d'un fond plein. L'état OK ne colore que son symbole.
+    /// Color of the text outside a solid background. The OK state only colors its symbol.
     var textColor: Color { self == .normal ? DashboardTheme.ink : symbolColor }
 
     var isEmphasized: Bool { self <= .alert }
@@ -27,8 +27,8 @@ enum StatusLevel: Int, Comparable {
 
 // MARK: - StatusSymbol
 
-/// ■ critique, × connexion perdue, ▲ alerte, ◇ périmé, ? inconnu, ○ aucune donnée, ● OK.
-/// Formes dessinées : les caractères correspondants n'ont pas la même taille.
+/// ■ critical, × connection lost, ▲ warning, ◇ outdated, ? unknown, ○ no data, ● OK.
+/// Drawn shapes: the matching characters do not have the same size.
 struct StatusSymbol: View {
     let level: StatusLevel
     @Environment(\.support) private var support
@@ -57,7 +57,7 @@ struct StatusSymbol: View {
 
 // MARK: - StatusLabel
 
-/// Symbole et texte d'un état. L'alerte est une étiquette ambre sur fond clair.
+/// Symbol and text of a state. The warning is an amber label on a light background.
 struct StatusLabel: View {
     let level: StatusLevel
     let text: String
@@ -86,7 +86,7 @@ struct StatusLabel: View {
     }
 }
 
-// MARK: - Formes
+// MARK: - Shapes
 
 private struct Triangle: Shape {
     func path(in rect: CGRect) -> Path {

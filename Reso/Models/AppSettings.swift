@@ -1,8 +1,8 @@
 import SwiftUI
 
 // MARK: - AppSettings
-// Clés et valeurs par défaut pour les préférences utilisateur.
-// Utilisé avec @AppStorage dans les vues et UserDefaults.standard dans les services.
+// Keys and default values of the user preferences.
+// Used with @AppStorage in views and UserDefaults.standard in services.
 
 enum AppSettings {
 
@@ -19,15 +19,53 @@ enum AppSettings {
 
     // MARK: - Defaults
 
-    static let defaultCooldown: Int   = 5       // secondes
+    static let defaultCooldown: Int   = 5       // seconds
     static let defaultMaxEntries: Int = 20
     static let historyRange = 5...200
 
-    // MARK: - Lecture
+    // MARK: - Reading
 
-    /// Affichée par défaut. `bool(forKey:)` renverrait `false` tant que la clé n'existe pas.
+    /// Shown by default. `bool(forKey:)` would return `false` as long as the key does not exist.
     static func isMenuBarEnabled(in defaults: UserDefaults = .standard) -> Bool {
         defaults.object(forKey: menuBarEnabledKey) as? Bool ?? true
+    }
+}
+
+// MARK: - AppLanguage
+// Stored under the key macOS itself uses for System Settings, General, Language & Region, Applications:
+// both settings stay in sync, and the menus and Sparkle follow. Read by macOS when the app launches.
+
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case automatic = ""
+    case english = "en"
+    case french  = "fr"
+
+    static let key = "AppleLanguages"
+
+    var id: String { rawValue }
+
+    /// Each language is listed under its own name.
+    var label: String {
+        switch self {
+        case .automatic: return String(localized: "Automatic")
+        case .english:   return "English"
+        case .french:    return "Français"
+        }
+    }
+
+    /// Setting in effect, read once: a change only applies at the next launch.
+    static let atLaunch = saved(in: .standard, domain: Bundle.main.bundleIdentifier ?? "")
+
+    /// - Parameter domain: preferences of the app alone. `object(forKey:)` would return the languages of macOS.
+    static func saved(in defaults: UserDefaults, domain: String) -> AppLanguage {
+        let languages = defaults.persistentDomain(forName: domain)?[key] as? [String]
+        let code = languages?.first.flatMap { Locale.Language(identifier: $0).languageCode?.identifier }
+        return code.flatMap(AppLanguage.init) ?? .automatic
+    }
+
+    func save(in defaults: UserDefaults) {
+        if self == .automatic { defaults.removeObject(forKey: Self.key) }
+        else { defaults.set([rawValue], forKey: Self.key) }
     }
 }
 
@@ -42,9 +80,9 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .auto:  return "Automatique"
-        case .light: return "Clair"
-        case .dark:  return "Sombre"
+        case .auto:  return String(localized: "Automatic")
+        case .light: return String(localized: "Light")
+        case .dark:  return String(localized: "Dark")
         }
     }
 

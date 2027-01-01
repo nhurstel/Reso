@@ -1,7 +1,7 @@
 import Foundation
 
 // MARK: - HistoryStore
-// Dernières configurations appliquées, de la plus récente à la plus ancienne.
+// Latest applied configurations, most recent first.
 
 @MainActor
 final class HistoryStore: EncryptedStore<NetworkConfigSnapshot> {
@@ -15,22 +15,22 @@ final class HistoryStore: EncryptedStore<NetworkConfigSnapshot> {
         super.init(name: "history", storage: storage)
     }
 
-    /// Nombre max d'entrées, configurable dans les Préférences.
+    /// Maximum number of entries, set in Settings.
     private var maxEntries: Int {
         let value = defaults.integer(forKey: AppSettings.historyMaxEntriesKey)
         return value > 0 ? value : AppSettings.defaultMaxEntries
     }
 
-    /// Enregistre l'application d'un profil (succès ou échec).
+    /// Records the application of a profile (success or failure).
     func record(profile: NetworkProfile, success: Bool, errorMessage: String? = nil) {
         let snapshot = NetworkConfigSnapshot(profile: profile, success: success, errorMessage: errorMessage)
         let limit = maxEntries
         mutate { $0 = Array(([snapshot] + $0).prefix(limit)) }
-        ResoLogger.profiles.info("Historique : \(profile.name) — \(success ? "succès" : "échec")")
+        ResoLogger.profiles.info("History: \(profile.name), \(success ? "success" : "failure")")
     }
 
     func clearHistory() {
         mutate { $0 = [] }
-        ResoLogger.profiles.info("Historique effacé")
+        ResoLogger.profiles.info("History cleared")
     }
 }

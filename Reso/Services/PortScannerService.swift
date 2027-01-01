@@ -2,8 +2,8 @@ import Foundation
 import Network
 
 // MARK: - PortScannerService
-// Scan TCP des ports courants d'un hôte via NWConnection.
-// Pas de privilèges root requis.
+// TCP scan of the common ports of a host with NWConnection.
+// No root privileges required.
 
 enum PortScannerService {
 
@@ -14,7 +14,7 @@ enum PortScannerService {
         var id: UInt16 { port }
     }
 
-    // Ports courants (port, nom du service)
+    // Common ports (port, service name)
     static let knownPorts: [(UInt16, String)] = [
         (21,   "FTP"),
         (22,   "SSH"),
@@ -34,10 +34,10 @@ enum PortScannerService {
         (5900, "VNC"),
         (8080, "HTTP Alt"),
         (8443, "HTTPS Alt"),
-        (9100, "Impression"),
+        (9100, String(localized: "Printing")),
     ]
 
-    // MARK: - Scan complet (concurrence limitée à 20)
+    // MARK: - Full scan (concurrency limited to 20)
 
     static func scan(
         host: String,
@@ -65,7 +65,7 @@ enum PortScannerService {
         }
     }
 
-    // MARK: - Test d'un port individuel via NWConnection
+    // MARK: - Testing a single port with NWConnection
 
     static func isPortOpen(host: String, port: UInt16, timeout: TimeInterval) async -> Bool {
         await withCheckedContinuation { continuation in
@@ -79,8 +79,8 @@ enum PortScannerService {
                 port: nwPort,
                 using: .tcp
             )
-            // Once protège la continuation contre les appels multiples.
-            // Toutes les opérations passent par `queue` (serial) — accès sérialisé.
+            // Once protects the continuation against multiple calls.
+            // All operations go through `queue` (serial): access is serialized.
             let once = Once()
 
             connection.stateUpdateHandler = { state in
@@ -113,7 +113,7 @@ enum PortScannerService {
 }
 
 // MARK: - Once
-// Garantit qu'un bloc ne s'exécute qu'une seule fois, même depuis des closures concurrentes.
+// Guarantees that a block runs only once, even from concurrent closures.
 
 private final class Once: @unchecked Sendable {
     private let lock = NSLock()

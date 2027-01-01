@@ -2,21 +2,21 @@ import Foundation
 import CryptoKit
 
 // MARK: - EncryptionService
-// Chiffrement AES-256-GCM des données de profils.
+// AES-256-GCM encryption of the profile data.
 //
-// Format du fichier chiffré (v1 et v2 — structure identique) :
-//   Bytes 0-3   : Magic "RESO" (identifiant de format)
+// Encrypted file format (v1 and v2, same structure):
+//   Bytes 0-3   : Magic "RESO" (format identifier)
 //   Bytes 4-5   : Version (UInt16 big-endian)
-//   Bytes 6-17  : Nonce (12 bytes pour AES-GCM)
-//   Bytes 18-N  : Ciphertext + GCM tag (16 bytes de tag en fin)
+//   Bytes 6-17  : Nonce (12 bytes for AES-GCM)
+//   Bytes 18-N  : Ciphertext + GCM tag (16-byte tag at the end)
 //
-// v1 : pas d'AAD — rétro-compatibilité lecture seule
-// v2 : AAD authentifié mais non stocké, fourni par l'appelant. Il lie le contenu à son
-//      rôle : nom logique du fichier (.resodb) ou chemin complet (anciens fichiers .json).
+// v1: no AAD, read only for backward compatibility
+// v2: AAD authenticated but not stored, provided by the caller. It ties the content to its
+//     role: logical file name (.resodb) or full path (old .json files).
 
 enum EncryptionService {
 
-    // MARK: - Constantes
+    // MARK: - Constants
 
     private static let magic: [UInt8] = [0x52, 0x45, 0x53, 0x4F] // "RESO"
     private static let v1: UInt16 = 1
@@ -26,16 +26,16 @@ enum EncryptionService {
 
     // MARK: - Public
 
-    /// Chiffre les données en clair avec la clé AES-256.
+    /// Encrypts plain data with the AES-256 key.
     ///
     /// - Parameters:
-    ///   - plaintext: Données à chiffrer.
-    ///   - key: Clé AES-256 (32 bytes).
-    ///   - aad: Additional Authenticated Data optionnel (ex. : nom logique du fichier).
-    ///          Si fourni, la version v2 est écrite ; sinon v1.
+    ///   - plaintext: Data to encrypt.
+    ///   - key: AES-256 key (32 bytes).
+    ///   - aad: Optional Additional Authenticated Data (e.g. logical file name).
+    ///          If provided, version v2 is written; otherwise v1.
     static func encrypt(_ plaintext: Data, key: Data, aad: Data? = nil) throws -> Data {
         guard key.count == 32 else {
-            throw AppError.encryptionError("Clé invalide : \(key.count) octets au lieu de 32")
+            throw AppError.encryptionError(String(localized: "Invalid key: \(key.count) bytes instead of 32"))
         }
 
         let symmetricKey = SymmetricKey(data: key)
@@ -50,7 +50,7 @@ enum EncryptionService {
             fileVersion = v1
         }
 
-        // Assembler le format : magic + version + nonce + ciphertext + tag
+        // Assemble the format: magic + version + nonce + ciphertext + tag
         var output = Data(capacity: headerSize + sealedBox.ciphertext.count + tagSize)
 
         // Magic
@@ -72,41 +72,41 @@ enum EncryptionService {
         return output
     }
 
-    /// Déchiffre les données avec la clé AES-256.
+    /// Decrypts the data with the AES-256 key.
     ///
     /// - Parameters:
-    ///   - data: Données chiffrées au format Reso (v1 ou v2).
-    ///   - key: Clé AES-256 (32 bytes).
-    ///   - aad: Additional Authenticated Data. Requis pour les fichiers v2 (doit correspondre
-    ///          exactement à l'AAD utilisé lors du chiffrement). Ignoré pour les fichiers v1.
+    ///   - data: Encrypted data in the Reso format (v1 or v2).
+    ///   - key: AES-256 key (32 bytes).
+    ///   - aad: Additional Authenticated Data. Required for v2 files (must exactly match
+    ///          the AAD used for encryption). Ignored for v1 files.
     static func decrypt(_ data: Data, key: Data, aad: Data? = nil) throws -> Data {
         guard key.count == 32 else {
-            throw AppError.encryptionError("Clé invalide : \(key.count) octets au lieu de 32")
+            throw AppError.encryptionError(String(localized: "Invalid key: \(key.count) bytes instead of 32"))
         }
         guard data.count > headerSize + tagSize else {
-            throw AppError.encryptionError("Données chiffrées trop courtes (\(data.count) octets)")
+            throw AppError.encryptionError(String(localized: "Encrypted data too short (\(data.count) bytes)"))
         }
 
-        // Vérifier le magic
+        // Check the magic
         let fileMagic = [UInt8](data[0..<4])
         guard fileMagic == magic else {
-            throw AppError.encryptionError("Format de fichier invalide (signature incorrecte)")
+            throw AppError.encryptionError(String(localized: "Invalid file format (wrong signature)"))
         }
 
-        // Lire la version — accepte v1 et v2
+        // Read the version: accepts v1 and v2
         let versionData = data[4..<6]
         let version = versionData.withUnsafeBytes { $0.load(as: UInt16.self).bigEndian }
         guard version == v1 || version == v2 else {
-            throw AppError.encryptionError("Version de chiffrement non prise en charge : \(version)")
+            throw AppError.encryptionError(String(localized: "Unsupported encryption version: \(version)"))
         }
 
-        // Extraire nonce, ciphertext, tag
+        // Extract nonce, ciphertext, tag
         let nonceData = data[6..<18]
         let nonce = try AES.GCM.Nonce(data: nonceData)
 
         let ciphertextAndTag = data[18...]
         guard ciphertextAndTag.count > tagSize else {
-            throw AppError.encryptionError("Données chiffrées invalides")
+            throw AppError.encryptionError(String(localized: "Invalid encrypted data"))
         }
 
         let ciphertext = ciphertextAndTag.dropLast(tagSize)
@@ -119,13 +119,13 @@ enum EncryptionService {
             return try AES.GCM.open(sealedBox, using: symmetricKey)
         } else { // v2
             guard let aad else {
-                throw AppError.encryptionError("Données d’authentification (AAD) requises pour déchiffrer un fichier de version 2")
+                throw AppError.encryptionError(String(localized: "Authentication data (AAD) required to decrypt a version 2 file"))
             }
             return try AES.GCM.open(sealedBox, using: symmetricKey, authenticating: aad)
         }
     }
 
-    /// Vérifie si les données sont au format chiffré Reso (magic bytes "RESO").
+    /// Whether the data is in the encrypted Reso format (magic bytes "RESO").
     static func isEncrypted(_ data: Data) -> Bool {
         guard data.count >= 4 else { return false }
         return [UInt8](data[0..<4]) == magic

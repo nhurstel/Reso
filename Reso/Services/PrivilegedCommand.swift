@@ -1,13 +1,13 @@
 import Foundation
 
 // MARK: - PrivilegedCommand
-// Partagé entre l'app et le service système (ResoService).
+// Shared between the app and the system service (ResoService).
 
-/// Commande d'administration : binaire et arguments, jamais une chaîne shell.
+/// Administration command: binary and arguments, never a shell string.
 struct PrivilegedCommand: Equatable, Codable, Sendable {
     let executable: String
     let arguments: [String]
-    /// Vrai si la commande échoue toujours sans root, même pour un administrateur.
+    /// True if the command always fails without root, even for an administrator.
     var needsRoot = false
 
     private static let networksetupPath = "/usr/sbin/networksetup"
@@ -21,10 +21,10 @@ struct PrivilegedCommand: Equatable, Codable, Sendable {
         PrivilegedCommand(executable: "/usr/bin/killall", arguments: ["-HUP", "mDNSResponder"], needsRoot: true),
     ]
 
-    /// Sous-commande, ex. « -setdhcp ».
+    /// Subcommand, e.g. "-setdhcp".
     var subcommand: String { arguments.first ?? "" }
 
-    /// Les journaux partent dans les rapports de bug : une URL y perd identifiants et paramètres.
+    /// Logs end up in bug reports: a URL loses its credentials and parameters there.
     var logDescription: String {
         arguments.map { argument in
             guard argument.contains("://") else { return argument }
@@ -37,7 +37,7 @@ struct PrivilegedCommand: Equatable, Codable, Sendable {
         }.joined(separator: " ")
     }
 
-    // MARK: - Liste du service
+    // MARK: - Commands allowed in the service
 
     private static let serviceSubcommands: Set<String> = [
         "-setdhcp", "-setmanual", "-setdnsservers", "-setsearchdomains",
@@ -46,7 +46,7 @@ struct PrivilegedCommand: Equatable, Codable, Sendable {
         "-setwebproxystate", "-setsecurewebproxystate", "-setsocksfirewallproxystate", "-setautoproxystate",
     ]
 
-    /// Le service root n'exécute que ces commandes, quoi que l'app lui demande.
+    /// The root service only runs these commands, whatever the app asks.
     var isAllowedInService: Bool {
         let hasControl = arguments.contains { $0.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) }
         guard !hasControl else { return false }

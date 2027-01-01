@@ -11,13 +11,13 @@ enum AppError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidProfile(let msg):       return "Profil invalide : \(msg)"
-        case .networkApplyError(let msg):    return "Opération réseau impossible : \(msg)"
+        case .invalidProfile(let msg):       return String(localized: "Invalid profile: \(msg)")
+        case .networkApplyError(let msg):    return String(localized: "Network operation failed: \(msg)")
         case .privilegeRequired:
-            return "Droits administrateur requis. Recommencer, puis saisir le mot de passe d’un administrateur."
-        case .encryptionError(let msg):      return "Chiffrement impossible : \(msg)"
-        case .sudoersError(let msg):         return "Ancienne autorisation non supprimée : \(msg)"
-        case .authorizationError(let msg):   return "Autorisation impossible : \(msg)"
+            return String(localized: "Administrator rights required. Try again, then enter an administrator password.")
+        case .encryptionError(let msg):      return String(localized: "Encryption failed: \(msg)")
+        case .sudoersError(let msg):         return String(localized: "Old authorization not removed: \(msg)")
+        case .authorizationError(let msg):   return String(localized: "Authorization failed: \(msg)")
         case .scannerError(let msg):         return "\(msg)"
         }
     }

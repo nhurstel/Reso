@@ -14,6 +14,7 @@
 	<string>6.0</string>
 	<key>CFBundleLocalizations</key>
 	<array>
+		<string>en</string>
 		<string>fr</string>
 	</array>
 	<key>CFBundleName</key>
@@ -40,11 +41,11 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© Nathan HURSTEL</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Détection des équipements présents sur le réseau local.</string>
+	<string>Detection of the devices on the local network.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Le nom du réseau Wi-Fi est requis pour appliquer automatiquement le profil associé. La position n’est ni lue ni enregistrée.</string>
+	<string>The Wi-Fi network name is required to apply the associated profile automatically. The location is neither read nor saved.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Le nom du réseau Wi-Fi est requis pour appliquer automatiquement le profil associé. La position n’est ni lue ni enregistrée.</string>
+	<string>The Wi-Fi network name is required to apply the associated profile automatically. The location is neither read nor saved.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SUAutomaticallyUpdate</key>
@@ -63,7 +64,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Élément de la liste des profils</string>
+			<string>Profile list item</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.reso.profile-list-item</string>
 		</dict>

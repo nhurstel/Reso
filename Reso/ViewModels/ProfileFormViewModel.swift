@@ -16,7 +16,7 @@ final class ProfileFormViewModel: ObservableObject {
     @Published var ipAddress: String = ""
     @Published var subnetMask: String = "255.255.255.0"
     @Published var gateway: String = ""
-    /// Un champ par serveur, IPv4 ou IPv6 ; les champs vides sont ignorés.
+    /// One field per server, IPv4 or IPv6; empty fields are ignored.
     @Published var dnsServers: [String] = ["", ""]
     @Published var searchDomains: String = ""
     @Published var ipv6Mode: NetworkProfile.IPv6Mode = .automatic
@@ -40,17 +40,17 @@ final class ProfileFormViewModel: ObservableObject {
     // AutoSwitch
     @Published var isAutoSwitchEnabled: Bool = false
     @Published var autoSwitchSSIDsText: String = ""
-    /// 0 = prioritaire, 100 = en dernier.
+    /// 0 = first, 100 = last.
     @Published var autoSwitchPriority: Int = 50
 
-    /// Profil modifié : point de départ de `buildProfile()`, pour ne rien perdre
-    /// de ce que le formulaire n'affiche pas (favori, date de création…).
+    /// Edited profile: starting point of `buildProfile()`, so as not to lose anything
+    /// the form does not show (favorite, creation date…).
     private let original: NetworkProfile?
     var existingId: UUID? { original?.id }
 
     // MARK: - Init
 
-    /// - Parameter group: groupe proposé pour un nouveau profil.
+    /// - Parameter group: group suggested for a new profile.
     init(editing profile: NetworkProfile? = nil, group: String = "") {
         original = profile
         groupName = group
@@ -58,38 +58,38 @@ final class ProfileFormViewModel: ObservableObject {
     }
 
     // MARK: - Validation
-    // Calculée à chaque lecture : pas de délai pendant lequel une valeur fausse passerait.
+    // Computed at each read: no delay during which a wrong value would pass.
 
-    /// Ce qui empêche d'enregistrer. Mêmes règles que l'application du profil.
+    /// What prevents saving. Same rules as applying the profile.
     var problems: [String] {
         var problems: [String] = []
-        if name.trimmed.isEmpty { problems.append("Nom requis") }
-        if selectedInterfaceName.isEmpty { problems.append("Interface requise") }
+        if name.trimmed.isEmpty { problems.append(String(localized: "Name required")) }
+        if selectedInterfaceName.isEmpty { problems.append(String(localized: "Interface required")) }
         return problems + ProfileValidator.problems(in: buildProfile())
     }
 
     var isValid: Bool { problems.isEmpty }
 
-    // Erreurs sous les champs : seulement après une saisie, un champ vide n'est pas « faux ».
+    // Errors under the fields: only after typing, an empty field is not "wrong".
 
     var ipError: String? {
-        error("Adresse IP invalide. Saisir quatre valeurs de 0 à 255.", ipAddress, when: ipMode == .staticIP, IPValidator.isValidIPv4)
+        error(String(localized: "Invalid IP address. Enter four values from 0 to 255."), ipAddress, when: ipMode == .staticIP, IPValidator.isValidIPv4)
     }
     var maskError: String? {
-        error("Masque invalide. Exemple : 255.255.255.0.", subnetMask, when: ipMode == .staticIP, IPValidator.isValidSubnetMask)
+        error(String(localized: "Invalid subnet mask. Example: 255.255.255.0."), subnetMask, when: ipMode == .staticIP, IPValidator.isValidSubnetMask)
     }
     var gatewayError: String? {
-        error("Passerelle invalide. Saisir quatre valeurs de 0 à 255.", gateway, when: ipMode == .staticIP, IPValidator.isValidIPv4)
+        error(String(localized: "Invalid gateway. Enter four values from 0 to 255."), gateway, when: ipMode == .staticIP, IPValidator.isValidIPv4)
     }
     func dnsError(at index: Int) -> String? {
         guard dnsServers.indices.contains(index) else { return nil }
-        return error("Adresse invalide. Saisir une adresse IPv4 ou IPv6.", dnsServers[index], IPValidator.isValidIP)
+        return error(String(localized: "Invalid address. Enter an IPv4 or IPv6 address."), dnsServers[index], IPValidator.isValidIP)
     }
     var ipv6Error: String? {
-        error("Adresse IPv6 invalide. Exemple : 2001:db8::1.", ipv6Address, when: ipv6Mode == .manual, IPValidator.isValidIPv6)
+        error(String(localized: "Invalid IPv6 address. Example: 2001:db8::1."), ipv6Address, when: ipv6Mode == .manual, IPValidator.isValidIPv6)
     }
     var ipv6PrefixError: String? {
-        error("Préfixe invalide. Saisir une valeur de 1 à 128.", ipv6PrefixLength, when: ipv6Mode == .manual, IPValidator.isValidPrefixLength)
+        error(String(localized: "Invalid prefix. Enter a value from 1 to 128."), ipv6PrefixLength, when: ipv6Mode == .manual, IPValidator.isValidPrefixLength)
     }
     var proxyHTTPPortError: String? {
         error(Self.portMessage, proxyHTTPPort, when: proxyEnabled, IPValidator.isValidPort)
@@ -101,7 +101,7 @@ final class ProfileFormViewModel: ObservableObject {
         error(Self.portMessage, proxySOCKSPort, when: proxyEnabled, IPValidator.isValidPort)
     }
 
-    private static let portMessage = "Port invalide. Saisir une valeur de 1 à 65535."
+    private static let portMessage = String(localized: "Invalid port. Enter a value from 1 to 65535.")
 
     private func error(
         _ message: String, _ value: String, when applies: Bool = true, _ isValid: (String) -> Bool
@@ -110,7 +110,7 @@ final class ProfileFormViewModel: ObservableObject {
         return !applies || value.isEmpty || isValid(value) ? nil : message
     }
 
-    // MARK: - Serveurs DNS
+    // MARK: - DNS servers
 
     var dns1: String {
         get { dnsServers.first ?? "" }
@@ -133,7 +133,7 @@ final class ProfileFormViewModel: ObservableObject {
         dnsServers.remove(at: index)
     }
 
-    /// Toujours au moins deux champs visibles.
+    /// Always at least two visible fields.
     private func showDNS(_ servers: [String]) {
         dnsServers = servers + Array(repeating: "", count: max(0, 2 - servers.count))
     }
@@ -192,7 +192,7 @@ final class ProfileFormViewModel: ObservableObject {
     func populate(from interface: NetworkInterface) {
         selectedInterfaceName = interface.bsdName
         selectedInterfaceDisplayName = interface.displayName
-        // Interface en DHCP : recopier son bail en ferait une adresse fixe.
+        // DHCP interface: copying its lease would turn it into a fixed address.
         let isDHCP = interface.ipv4Method == .dhcp
         if isDHCP {
             ipMode = .dhcp

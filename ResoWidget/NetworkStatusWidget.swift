@@ -9,14 +9,14 @@ struct NetworkStatusProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NetworkStatusEntry) -> Void) {
-        // La galerie de widgets montre un exemple, pas un état vide.
+        // The widget gallery shows an example, not an empty state.
         completion(NetworkStatusEntry(date: Date(), data: context.isPreview ? .placeholder : WidgetDataProvider.load()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NetworkStatusEntry>) -> Void) {
         let now = Date()
         let entries = NetworkStatusEntry.timeline(for: WidgetDataProvider.load(), at: now)
-        // L'app demande un rechargement à chaque changement. À défaut, relecture toutes les 15 minutes.
+        // The app requests a reload at each change. Otherwise, read again every 15 minutes.
         completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(WidgetData.refreshInterval))))
     }
 }
@@ -25,12 +25,12 @@ struct NetworkStatusProvider: TimelineProvider {
 
 struct NetworkStatusEntry: TimelineEntry {
     let date: Date
-    /// Nil : l'app n'a encore rien publié.
+    /// Nil: the app has not published anything yet.
     let data: WidgetData?
 
     var isStale: Bool { data.map { date >= $0.staleDate } ?? false }
 
-    /// La seconde entrée signale la péremption à l'heure exacte, même sans relecture.
+    /// The second entry reports outdated data at the exact time, even without a new read.
     static func timeline(for data: WidgetData?, at date: Date) -> [NetworkStatusEntry] {
         let entry = NetworkStatusEntry(date: date, data: data)
         guard let data, data.staleDate > date else { return [entry] }
@@ -38,13 +38,13 @@ struct NetworkStatusEntry: TimelineEntry {
     }
 }
 
-// MARK: - Exemple
+// MARK: - Example
 
 extension WidgetData {
     static let placeholder = WidgetData(
         activeInterfaceName: "Wi-Fi",
         activeIP: "192.168.1.42",
-        ssid: "Bureau",
+        ssid: "Office",
         isConnected: true,
         lastUpdated: Date(),
         throughputSamples: [12, 40, 32, 88, 64, 120, 96, 140].enumerated().map { index, value in
@@ -53,8 +53,8 @@ extension WidgetData {
                 bytesIn: value * 10_000, bytesOut: value * 2_000)
         },
         favoriteProfiles: [
-            .init(id: UUID(), name: "Bureau", interfaceName: "Wi-Fi", summary: "DHCP"),
-            .init(id: UUID(), name: "Laboratoire", interfaceName: "Ethernet", summary: "192.168.1.10")
+            .init(id: UUID(), name: "Office", interfaceName: "Wi-Fi", summary: "DHCP"),
+            .init(id: UUID(), name: "Workshop", interfaceName: "Ethernet", summary: "192.168.1.10")
         ]
     )
 }
@@ -69,12 +69,12 @@ struct NetworkStatusWidget: Widget {
             NetworkStatusWidgetView(entry: entry)
         }
         .configurationDisplayName("Reso")
-        .description("Interface active, adresse IP, débit et profils favoris")
+        .description("Active interface, IP address, throughput and favorite profiles")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
-// MARK: - Vue selon la taille
+// MARK: - View for each size
 
 struct NetworkStatusWidgetView: View {
     let entry: NetworkStatusEntry
@@ -89,7 +89,7 @@ struct NetworkStatusWidgetView: View {
             }
         }
         .font(DashboardTheme.bodyFont)
-        // Des valeurs périmées passent en texte secondaire.
+        // Outdated values switch to secondary text.
         .foregroundStyle(entry.isStale ? DashboardTheme.secondary : DashboardTheme.ink)
         .containerBackground(DashboardTheme.background, for: .widget)
     }

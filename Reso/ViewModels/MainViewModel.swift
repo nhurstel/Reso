@@ -15,30 +15,30 @@ enum SidebarItem: CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .interfaces:   return "Interfaces"
-        case .profiles:     return "Profils"
+        case .interfaces:   return String(localized: "Interfaces")
+        case .profiles:     return String(localized: "Profiles")
         case .comparison:   return "A/B"
-        case .diagnostics:  return "Diagnostic"
-        case .scanner:      return "Réseau local"
-        case .monitoring:   return "Supervision"
-        case .logs:         return "Historique"
+        case .diagnostics:  return String(localized: "Diagnostics")
+        case .scanner:      return String(localized: "Local Network")
+        case .monitoring:   return String(localized: "Monitoring")
+        case .logs:         return String(localized: "History")
         }
     }
 
-    /// Contenu de l'écran, affiché en infobulle.
+    /// Content of the screen, shown as a tooltip.
     var summary: String {
         switch self {
-        case .interfaces:   return "Interfaces réseau du Mac"
-        case .profiles:     return "Profils réseau enregistrés"
-        case .comparison:   return "Comparer deux profils"
-        case .diagnostics:  return "Ping, traceroute, résolution DNS, adresse IP publique et débit"
-        case .scanner:      return "Équipements présents sur le réseau local"
-        case .monitoring:   return "Débit, latence et perte de paquets en temps réel"
-        case .logs:         return "Historique des profils appliqués"
+        case .interfaces:   return String(localized: "Network interfaces of this Mac")
+        case .profiles:     return String(localized: "Saved network profiles")
+        case .comparison:   return String(localized: "Compare two profiles")
+        case .diagnostics:  return String(localized: "Ping, traceroute, DNS lookup, public IP address and speed")
+        case .scanner:      return String(localized: "Devices on the local network")
+        case .monitoring:   return String(localized: "Live throughput, latency and packet loss")
+        case .logs:         return String(localized: "History of applied profiles")
         }
     }
 
-    /// Configuration, outils, historique.
+    /// Configuration, tools, history.
     static let groups: [[SidebarItem]] = [
         [.interfaces, .profiles, .comparison],
         [.diagnostics, .scanner, .monitoring],
@@ -47,8 +47,8 @@ enum SidebarItem: CaseIterable, Hashable {
 }
 
 // MARK: - MainViewModel
-// Coordinateur léger : navigation et sélection.
-// Les services sont possédés par ServiceContainer (injecté).
+// Lightweight coordinator: navigation and selection.
+// The services are owned by ServiceContainer (injected).
 
 @MainActor
 final class MainViewModel: ObservableObject {
@@ -57,7 +57,7 @@ final class MainViewModel: ObservableObject {
 
     @Published var selectedSidebarItem: SidebarItem = .interfaces
     @Published private var selectedInterfaceName: String?
-    /// Toujours relue dans NetworkService : une copie garderait l'ancienne adresse.
+    /// Always read from NetworkService: a copy would keep the old address.
     var selectedInterface: NetworkInterface? {
         get { selectedInterfaceName.flatMap { services.networkService.interface(named: $0) } }
         set { selectedInterfaceName = newValue?.bsdName }
@@ -69,11 +69,11 @@ final class MainViewModel: ObservableObject {
     let legacyRuleVM: LegacyRuleViewModel
     let passwordVM: PasswordViewModel
 
-    // MARK: - Services (délégués au container)
+    // MARK: - Services (delegated to the container)
 
     let services: ServiceContainer
 
-    /// Raccourcis pour compatibilité avec les vues existantes
+    /// Shortcuts for compatibility with the existing views
     var networkService: NetworkService { services.networkService }
     var autoSwitchService: AutoSwitchService { services.autoSwitchService }
     var wolStore: WoLStore { services.wolStore }

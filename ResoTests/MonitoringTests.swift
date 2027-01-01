@@ -5,34 +5,34 @@ import XCTest
 
 final class MonitoringSampleTests: XCTestCase {
 
-    // Virgule décimale et espace insécable avant l'unité, quelle que soit la langue du Mac.
+    // Unit and separators follow the language; a non-breaking space precedes the unit.
 
     func testFormatThroughputBytes() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(0), "0\u{A0}o/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(512), "512\u{A0}o/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(0), "0\u{A0}B/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(512), "512\u{A0}B/s")
     }
 
-    /// Puissances de 1 000 : 1 ko vaut 1 000 octets.
+    /// Powers of 1,000: 1 kB is 1,000 bytes.
     func testFormatThroughputUnits() {
-        XCTAssertEqual(MonitoringSample.formatThroughput(999), "999\u{A0}o/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(1_000), "1,0\u{A0}ko/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(10_000), "10,0\u{A0}ko/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(1_000_000), "1,0\u{A0}Mo/s")
-        XCTAssertEqual(MonitoringSample.formatThroughput(1_000_000_000), "1,00\u{A0}Go/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(999), "999\u{A0}B/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_000), "1.0\u{A0}kB/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(10_000), "10.0\u{A0}kB/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_000_000), "1.0\u{A0}MB/s")
+        XCTAssertEqual(MonitoringSample.formatThroughput(1_000_000_000), "1.00\u{A0}GB/s")
     }
 
     func testFormatDataVolume() {
-        XCTAssertEqual(MonitoringSample.formatDataVolume(0), "0\u{A0}o")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000), "1,0\u{A0}ko")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000_000), "1,0\u{A0}Mo")
-        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000_000_000), "1,00\u{A0}Go")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(0), "0\u{A0}B")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000), "1.0\u{A0}kB")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000_000), "1.0\u{A0}MB")
+        XCTAssertEqual(MonitoringSample.formatDataVolume(1_000_000_000), "1.00\u{A0}GB")
     }
 
     func testFormatLatency() {
         XCTAssertEqual(MonitoringSample.formatLatency(nil), Measure.absent)
-        XCTAssertEqual(MonitoringSample.formatLatency(0.5), "0,50\u{A0}ms")
-        XCTAssertEqual(MonitoringSample.formatLatency(1.0), "1,0\u{A0}ms")
-        XCTAssertEqual(MonitoringSample.formatLatency(25.3), "25,3\u{A0}ms")
+        XCTAssertEqual(MonitoringSample.formatLatency(0.5), "0.50\u{A0}ms")
+        XCTAssertEqual(MonitoringSample.formatLatency(1.0), "1.0\u{A0}ms")
+        XCTAssertEqual(MonitoringSample.formatLatency(25.3), "25.3\u{A0}ms")
     }
 }
 
@@ -141,7 +141,7 @@ final class MonitoringStatsTests: XCTestCase {
     }
 }
 
-// MARK: - Seuils et échelle des graphiques
+// MARK: - Chart thresholds and scale
 
 final class MeasureLevelTests: XCTestCase {
 
@@ -179,7 +179,7 @@ final class ChartScaleTests: XCTestCase {
     func testSpreadSeparatesLabelsWithinLimit() {
         XCTAssertEqual(ChartScale.spread([10, 50], gap: 16, limit: 100), [10, 50])
         XCTAssertEqual(ChartScale.spread([10, 12, 14], gap: 16, limit: 100), [10, 26, 42])
-        // Le bas est atteint : seuls les libellés voisins remontent.
+        // The bottom is reached: only the neighboring labels move up.
         XCTAssertEqual(ChartScale.spread([10, 95, 98], gap: 16, limit: 100), [10, 84, 100])
         XCTAssertEqual(ChartScale.spread([], gap: 16, limit: 100), [])
     }

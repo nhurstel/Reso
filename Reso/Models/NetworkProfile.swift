@@ -10,8 +10,8 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     var groupName: String = ""
     var notes: String = ""
 
-    // Interface cible
-    var interfaceName: String           // BSD name, ex: "en0"
+    // Target interface
+    var interfaceName: String           // BSD name, e.g. "en0"
     var interfaceDisplayName: String    // ex: "Wi-Fi"
 
     // IPv4
@@ -35,24 +35,35 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     // AutoSwitch
     var autoSwitchSSIDs: [String] = []
     var isAutoSwitchEnabled: Bool = false
-    var autoSwitchPriority: Int = 50   // 0 = priorité max, 100 = min. Par défaut 50.
+    var autoSwitchPriority: Int = 50   // 0 = highest priority, 100 = lowest. 50 by default.
 
-    // Métadonnées
+    // Metadata
     var isFavorite: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
     // MARK: - Enums
+    // The raw values are stored in profiles and exported files: never translate them.
 
     enum IPMode: String, Codable, CaseIterable {
         case dhcp      = "DHCP"
         case staticIP  = "Manuel"
+
+        var label: String { self == .dhcp ? "DHCP" : String(localized: "Manual") }
     }
 
     enum IPv6Mode: String, Codable, CaseIterable {
         case automatic = "Automatique"
         case disabled  = "Désactivé"
         case manual    = "Manuel"
+
+        var label: String {
+            switch self {
+            case .automatic: return String(localized: "Automatic")
+            case .disabled:  return String(localized: "Off")
+            case .manual:    return String(localized: "Manual")
+            }
+        }
     }
 
     // MARK: - Computed
@@ -60,7 +71,7 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     var summary: String {
         switch ipMode {
         case .dhcp:     return "DHCP"
-        case .staticIP: return ipAddress.isEmpty ? "Manuel" : ipAddress
+        case .staticIP: return ipAddress.isEmpty ? ipMode.label : ipAddress
         }
     }
 
@@ -73,7 +84,7 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     }
 
     var autoSwitchDisplay: String {
-        guard isAutoSwitchEnabled, !autoSwitchSSIDs.isEmpty else { return "Inactif" }
+        guard isAutoSwitchEnabled, !autoSwitchSSIDs.isEmpty else { return String(localized: "Inactive") }
         return autoSwitchSSIDs.joined(separator: ", ")
     }
 
@@ -83,17 +94,17 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     }
 
     var proxyDisplay: String {
-        guard proxy.isEnabled else { return "Inactif" }
+        guard proxy.isEnabled else { return String(localized: "Inactive") }
         var parts: [String] = []
         if proxy.hasHTTP { parts.append("HTTP") }
         if proxy.hasHTTPS { parts.append("HTTPS") }
         if proxy.hasSOCKS { parts.append("SOCKS") }
         if proxy.hasPAC { parts.append("PAC") }
-        return parts.isEmpty ? "Activé" : parts.joined(separator: ", ")
+        return parts.isEmpty ? String(localized: "Enabled") : parts.joined(separator: ", ")
     }
 }
 
-// MARK: - Codable (backward compat — les anciens profils n'ont pas autoSwitch*)
+// MARK: - Codable (backward compat: old profiles have no autoSwitch* keys)
 
 extension NetworkProfile {
     enum CodingKeys: String, CodingKey {
@@ -139,14 +150,14 @@ extension NetworkProfile {
 // MARK: - Snapshot
 
 extension NetworkProfile {
-    /// Crée un profil depuis l'interface réseau active actuelle
+    /// Creates a profile from the currently active network interface
     static func snapshot(from interface: NetworkInterface, named name: String) -> NetworkProfile {
         var profile = NetworkProfile(
             name: name,
             interfaceName: interface.bsdName,
             interfaceDisplayName: interface.displayName
         )
-        // Interface en DHCP : figer son bail créerait un conflit d'adresse plus tard.
+        // DHCP interface: freezing its lease would create an address conflict later.
         let isDHCP = interface.ipv4Method == .dhcp
         if !isDHCP, let ip = interface.ipv4Address, !ip.isEmpty {
             profile.ipMode = .staticIP

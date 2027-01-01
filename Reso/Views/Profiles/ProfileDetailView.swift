@@ -28,50 +28,50 @@ struct ProfileDetailView: View {
         }
     }
 
-    // MARK: - En-tête
+    // MARK: - Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(profile.name) {
-                if isActive { StatusLabel(.normal, "Actif") }
+                if isActive { StatusLabel(.normal, String(localized: "Active")) }
             }
             HStack(spacing: 10) {
-                ActionButton("Appliquer le profil", isBusy: isBusy) { profileVM.applyProfile(profile) }
+                ActionButton(String(localized: "Apply Profile"), isBusy: isBusy) { profileVM.applyProfile(profile) }
                     .buttonStyle(.prominent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(profileVM.isApplying && !isBusy)
-                    .help("Appliquer ce profil à l’interface \(profile.interfaceDisplayName) (⌘↩)")
+                    .help("Apply this profile to the interface \(profile.interfaceDisplayName) (⌘↩)")
 
-                Button("Modifier le profil…") { profileVM.editProfile(profile) }
+                Button("Edit Profile…") { profileVM.editProfile(profile) }
                     .buttonStyle(.framed)
 
                 Menu {
                     ProfileSecondaryActions(profile: profile, onDelete: onDelete)
                 } label: {
-                    Text("Autres actions  ▾")
+                    Text("More Actions  ▾")
                 }
                 .menuStyle(.button)
                 .buttonStyle(.framed)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .accessibilityLabel("Autres actions")
+                .accessibilityLabel("More actions")
             }
             .padding(.horizontal, DashboardTheme.margin)
             .padding(.bottom, 14)
         }
     }
 
-    // MARK: - Réglages
+    // MARK: - Settings
 
     private var ipv4: some View {
-        DataSection("Adresse") {
-            DataRow("Interface", "\(profile.interfaceDisplayName) (\(profile.interfaceName))", isData: false, isCopyable: false)
-            DataRow("Mode", profile.ipMode.rawValue, isData: false, isCopyable: false)
+        DataSection(String(localized: "Address")) {
+            DataRow(String(localized: "Interface"), "\(profile.interfaceDisplayName) (\(profile.interfaceName))", isData: false, isCopyable: false)
+            DataRow(String(localized: "Mode"), profile.ipMode.label, isData: false, isCopyable: false)
             if profile.ipMode == .staticIP {
-                DataRow("Adresse IP", profile.ipAddress)
-                DataRow("Masque", profile.subnetDisplay)
+                DataRow(String(localized: "IP address"), profile.ipAddress)
+                DataRow(String(localized: "Subnet mask"), profile.subnetDisplay)
                 DataRow(
-                    "Passerelle", profile.gateway.isEmpty ? Measure.absent : profile.gateway,
+                    String(localized: "Gateway"), profile.gateway.isEmpty ? Measure.absent : profile.gateway,
                     isCopyable: !profile.gateway.isEmpty)
             }
         }
@@ -80,29 +80,29 @@ struct ProfileDetailView: View {
     private var dns: some View {
         DataSection("DNS") {
             if profile.dnsServers.isEmpty {
-                DataRow("Serveurs DNS", "Automatique (DHCP)", isData: false, isCopyable: false)
+                DataRow(String(localized: "DNS servers"), String(localized: "Automatic (DHCP)"), isData: false, isCopyable: false)
             }
             ForEach(Array(profile.dnsServers.enumerated()), id: \.offset) { index, server in
-                DataRow(index == 0 ? "DNS primaire" : "DNS secondaire \(index)", server)
+                DataRow(index == 0 ? String(localized: "Primary DNS") : String(localized: "Secondary DNS \(index)"), server)
             }
             if !profile.searchDomains.isEmpty {
-                DataRow("Domaines de recherche", profile.searchDomains.joined(separator: ", "))
+                DataRow(String(localized: "Search domains"), profile.searchDomains.joined(separator: ", "))
             }
         }
     }
 
     private var ipv6: some View {
         DataSection("IPv6") {
-            DataRow("Mode", profile.ipv6Mode.rawValue, isData: false, isCopyable: false)
+            DataRow(String(localized: "Mode"), profile.ipv6Mode.label, isData: false, isCopyable: false)
             if profile.ipv6Mode == .manual {
-                DataRow("Adresse IPv6", profile.ipv6Address)
-                DataRow("Préfixe", "/\(profile.ipv6PrefixLength)")
+                DataRow(String(localized: "IPv6 address"), profile.ipv6Address)
+                DataRow(String(localized: "Prefix"), "/\(profile.ipv6PrefixLength)")
             }
         }
     }
 
     private var proxy: some View {
-        DataSection("Proxy") {
+        DataSection(String(localized: "Proxy")) {
             if profile.proxy.hasHTTP {
                 DataRow("HTTP", "\(profile.proxy.httpHost):\(profile.proxy.httpPort)")
             }
@@ -112,24 +112,24 @@ struct ProfileDetailView: View {
             if profile.proxy.hasSOCKS {
                 DataRow("SOCKS", "\(profile.proxy.socksHost):\(profile.proxy.socksPort)")
             }
-            if profile.proxy.hasPAC { DataRow("URL PAC", profile.proxy.pacURL) }
-            if profile.proxy.hasBypass { DataRow("Contournement", profile.proxy.bypassDomains) }
+            if profile.proxy.hasPAC { DataRow(String(localized: "PAC URL"), profile.proxy.pacURL) }
+            if profile.proxy.hasBypass { DataRow(String(localized: "Bypass"), profile.proxy.bypassDomains) }
         }
     }
 
     private var autoSwitch: some View {
-        DataSection("Profil par Wi-Fi") {
+        DataSection(String(localized: "Wi-Fi switching")) {
             DataRow("Wi-Fi", profile.autoSwitchSSIDs.joined(separator: ", "), isData: false)
-            DataRow("Priorité", "\(profile.autoSwitchPriority)", isCopyable: false)
+            DataRow(String(localized: "Priority"), "\(profile.autoSwitchPriority)", isCopyable: false)
         }
     }
 
     private var information: some View {
-        DataSection("Informations") {
-            if !profile.groupName.isEmpty { DataRow("Groupe", profile.groupName, isData: false, isCopyable: false) }
-            if !profile.notes.isEmpty { DataRow("Notes", profile.notes, isData: false) }
-            DataRow("Création", Measure.dayAndTime(profile.createdAt), isData: false, isCopyable: false)
-            DataRow("Modification", Measure.dayAndTime(profile.updatedAt), isData: false, isCopyable: false)
+        DataSection(String(localized: "Information")) {
+            if !profile.groupName.isEmpty { DataRow(String(localized: "Group"), profile.groupName, isData: false, isCopyable: false) }
+            if !profile.notes.isEmpty { DataRow(String(localized: "Notes"), profile.notes, isData: false) }
+            DataRow(String(localized: "Created"), Measure.dayAndTime(profile.createdAt), isData: false, isCopyable: false)
+            DataRow(String(localized: "Modified"), Measure.dayAndTime(profile.updatedAt), isData: false, isCopyable: false)
         }
     }
 }
@@ -138,7 +138,7 @@ struct ProfileDetailView: View {
 
 #Preview {
     ProfileDetailView(
-        profile: NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
+        profile: NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
         onDelete: {})
         .environmentObject(ProfileStore(storage: .ephemeral()))
         .environmentObject(ProfileViewModel(profileStore: ProfileStore(storage: .ephemeral()), historyStore: HistoryStore(storage: .ephemeral()), applier: .preview(), networkService: NetworkService()))

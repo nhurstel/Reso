@@ -1,7 +1,7 @@
 import Foundation
 
 // MARK: - TracerouteHop
-// Représente un saut (hop) dans un traceroute.
+// A hop in a traceroute.
 
 struct TracerouteHop: Identifiable {
     let id = UUID()
@@ -36,14 +36,14 @@ struct TracerouteHop: Identifiable {
 
 // MARK: - TracerouteParser
 
-/// Reconstitue les sauts à partir des lignes de `traceroute`.
+/// Rebuilds the hops from the lines of `traceroute`.
 struct TracerouteParser {
     private(set) var hops: [TracerouteHop] = []
 
-    /// Formats :
+    /// Formats:
     /// - ` 1  box (192.168.1.1)  1.2 ms  1.4 ms  1.7 ms`
     /// - ` 2  * * *`
-    /// - `    autre (10.0.0.2)  4.0 ms` : suite du saut précédent, passé par un autre routeur
+    /// - `    other (10.0.0.2)  4.0 ms`: continues the previous hop, through another router
     mutating func consume(_ line: String) {
         var parts = line.split(separator: " ").map(String.init)
         guard let first = parts.first, !first.hasPrefix("traceroute") else { return }

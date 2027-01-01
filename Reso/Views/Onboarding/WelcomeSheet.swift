@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - WelcomeSheet
-// Présentation affichée au premier lancement.
+// Introduction shown at the first launch.
 
 struct WelcomeSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -13,27 +13,27 @@ struct WelcomeSheet: View {
                 Text("Reso")
                     .font(DashboardTheme.titleFont)
                     .accessibilityAddTraits(.isHeader)
-                Text("Gestion des profils réseau sur Mac")
+                Text("Network profiles for Mac")
             }
 
             section(
-                "Profil réseau",
-                "Un profil enregistre les réglages IP, DNS et proxy d’un environnement. Appliquer un profil modifie tous ces réglages.")
+                String(localized: "Network profile"),
+                String(localized: "A profile stores the IP, DNS and proxy settings of an environment. Applying a profile changes all of these settings."))
 
             section(
-                "Mot de passe administrateur",
-                "Selon le compte et les réglages du Mac, macOS peut le demander à chaque changement. Pour l’éviter : Réglages, Mot de passe.")
+                String(localized: "Administrator password"),
+                String(localized: "Depending on the account and the Mac’s settings, macOS may ask for it at each change. To avoid this: Settings, Password."))
 
             Spacer(minLength: 0)
 
             HStack(spacing: 10) {
                 Spacer()
-                Button("Fermer", action: finish)
+                Button("Close", action: finish)
                     .buttonStyle(.framed)
                     .keyboardShortcut(.cancelAction)
-                Button("Créer un profil") {
+                Button("New Profile") {
                     finish()
-                    // La feuille doit être fermée avant d'en ouvrir une autre.
+                    // The sheet must be closed before another one opens.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         profileVM.addProfile()
                     }

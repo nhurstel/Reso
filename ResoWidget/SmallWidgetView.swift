@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 // MARK: - SmallWidgetView
-// Interface active et adresse IP.
+// Active interface and IP address.
 
 struct SmallWidgetView: View {
     let entry: NetworkStatusEntry

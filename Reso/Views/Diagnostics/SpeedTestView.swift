@@ -6,9 +6,9 @@ struct SpeedTestView: View {
     @StateObject private var vm = SpeedTestViewModel()
 
     var body: some View {
-        DiagnosticPage(summary: "Mesure de la latence et des débits avec les serveurs publics de Cloudflare (speed.cloudflare.com). Cloudflare reçoit l’adresse publique du Mac. Volume échangé : 35 Mo.") {
+        DiagnosticPage(summary: String(localized: "Measures latency and throughput with Cloudflare’s public servers (speed.cloudflare.com). Cloudflare receives this Mac’s public address. Data used: 35 MB.")) {
             RunButton(
-                title: "Lancer le test", stopTitle: "Arrêter le test", isRunning: vm.isRunning,
+                title: String(localized: "Start Test"), stopTitle: String(localized: "Stop Test"), isRunning: vm.isRunning,
                 start: vm.start, stop: vm.stop)
         } result: {
             VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) {
@@ -18,14 +18,14 @@ struct SpeedTestView: View {
                     } else {
                         Text(phaseLabel)
                     }
-                    ProgressLine(label: "Avancement du test", value: progress)
+                    ProgressLine(label: String(localized: "Test progress"), value: progress)
                         .opacity(vm.isRunning ? 1 : 0)
                         .accessibilityHidden(!vm.isRunning)
                 }
                 HStack(alignment: .top, spacing: 52) {
-                    measure("Latence", vm.latencyMs, digits: 0, unit: "ms")
-                    measure("Débit descendant", download, digits: 1, unit: "Mb/s")
-                    measure("Débit montant", vm.uploadMbps, digits: 1, unit: "Mb/s")
+                    measure(String(localized: "Latency"), vm.latencyMs, digits: 0, unit: "ms")
+                    measure(String(localized: "Download"), download, digits: 1, unit: "Mb/s")
+                    measure(String(localized: "Upload"), vm.uploadMbps, digits: 1, unit: "Mb/s")
                 }
             }
             .padding(DashboardTheme.margin)
@@ -33,22 +33,24 @@ struct SpeedTestView: View {
         .onChange(of: vm.errorMessage) { Announcement.post($0 ?? "") }
     }
 
-    /// Valeur en cours de mesure, puis valeur finale.
+    /// Value being measured, then final value.
     private var download: Double? {
         vm.phase == .measuringDownload ? vm.liveDownloadMbps : vm.downloadMbps
     }
 
     private var phaseLabel: String {
         switch vm.phase {
-        case .idle:              return "Aucune mesure"
-        case .measuringLatency:  return "Étape 1 sur 3 : latence"
-        case .measuringDownload: return "Étape 2 sur 3 : débit descendant"
-        case .measuringUpload:   return "Étape 3 sur 3 : débit montant"
-        case .done:              return "Test terminé" + (vm.finishedAt.map { " à \(Measure.time($0))" } ?? "")
+        case .idle:              return String(localized: "No measurement")
+        case .measuringLatency:  return String(localized: "Step 1 of 3: latency")
+        case .measuringDownload: return String(localized: "Step 2 of 3: download")
+        case .measuringUpload:   return String(localized: "Step 3 of 3: upload")
+        case .done:
+            guard let finishedAt = vm.finishedAt else { return String(localized: "Test finished") }
+            return String(localized: "Test finished at \(Measure.time(finishedAt))")
         }
     }
 
-    /// Étapes terminées.
+    /// Finished steps.
     private var progress: Double {
         switch vm.phase {
         case .idle, .measuringLatency: return 0

@@ -2,7 +2,7 @@ import XCTest
 @testable import Reso
 
 // MARK: - ProfileImportExportTests
-// Décodage des fichiers, sans NSSavePanel/NSOpenPanel.
+// Decoding files, without NSSavePanel/NSOpenPanel.
 
 final class ProfileImportExportDecodingTests: XCTestCase {
 
@@ -14,12 +14,12 @@ final class ProfileImportExportDecodingTests: XCTestCase {
         profiles.map(ProfileImport.neutralized)
     }
 
-    // MARK: - Format wrapper {"profiles": [...]}
+    // MARK: - Wrapper format {"profiles": [...]}
 
     func test_decode_wrapperFormat_succeeds() throws {
         let profiles = [
-            NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
-            NetworkProfile(name: "Maison", interfaceName: "en1", interfaceDisplayName: "Ethernet"),
+            NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
+            NetworkProfile(name: "Home", interfaceName: "en1", interfaceDisplayName: "Ethernet"),
         ]
         let wrapper = ProfileExportWrapper(profiles: profiles)
 
@@ -30,12 +30,12 @@ final class ProfileImportExportDecodingTests: XCTestCase {
         let decoded = try decodeProfiles(from: data)
 
         XCTAssertEqual(decoded.count, 2)
-        XCTAssertEqual(decoded[0].name, "Bureau")
-        XCTAssertEqual(decoded[1].name, "Maison")
+        XCTAssertEqual(decoded[0].name, "Office")
+        XCTAssertEqual(decoded[1].name, "Home")
     }
 
     func test_decode_wrapperFormat_preservesProfileFields() throws {
-        var p = NetworkProfile(name: "Statique", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        var p = NetworkProfile(name: "Static", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         p.ipMode = .staticIP
         p.ipAddress = "192.168.1.10"
         p.subnetMask = "255.255.255.0"
@@ -54,7 +54,7 @@ final class ProfileImportExportDecodingTests: XCTestCase {
         XCTAssertEqual(decoded.first?.dnsServers, ["1.1.1.1", "8.8.8.8"])
     }
 
-    // MARK: - Format tableau brut [...]
+    // MARK: - Plain array format [...]
 
     func test_decode_rawArrayFormat_succeeds() throws {
         let profiles = [
@@ -82,7 +82,7 @@ final class ProfileImportExportDecodingTests: XCTestCase {
         XCTAssertTrue(decoded.isEmpty)
     }
 
-    // MARK: - Réassignation UUID à l'import
+    // MARK: - New UUID on import
 
     func test_reassignIDs_givesNewUUIDs() throws {
         let original = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
@@ -92,7 +92,7 @@ final class ProfileImportExportDecodingTests: XCTestCase {
 
         XCTAssertEqual(reassigned.count, 1)
         XCTAssertNotEqual(reassigned.first?.id, originalId,
-                          "L'import doit réassigner un nouvel UUID pour éviter les conflits")
+                          "The import must assign a new UUID to avoid conflicts")
     }
 
     func test_reassignIDs_allProfilesGetUniqueIDs() throws {
@@ -104,7 +104,7 @@ final class ProfileImportExportDecodingTests: XCTestCase {
         let ids = reassigned.map { $0.id }
         let uniqueIds = Set(ids)
 
-        XCTAssertEqual(uniqueIds.count, 3, "Chaque profil importé doit avoir un UUID unique")
+        XCTAssertEqual(uniqueIds.count, 3, "Each imported profile must have a unique UUID")
     }
 
     func test_reassignIDs_doNotCollideWithOriginals() throws {
@@ -115,17 +115,17 @@ final class ProfileImportExportDecodingTests: XCTestCase {
         let newIds = Set(reassigned.map { $0.id })
 
         XCTAssertTrue(originalIds.isDisjoint(with: newIds),
-                      "Les nouveaux IDs ne doivent pas coïncider avec les originaux")
+                      "The new IDs must not match the original ones")
     }
 
-    // MARK: - Données corrompues → erreur
+    // MARK: - Corrupted data → error
 
     func test_decode_corruptedData_throwsError() {
-        let corruptedData = Data("ceci n'est pas du JSON valide {{{".utf8)
+        let corruptedData = Data("this is not valid JSON {{{".utf8)
 
         XCTAssertThrowsError(
             try decodeProfiles(from: corruptedData),
-            "Les données corrompues doivent lever une erreur de décodage"
+            "Corrupted data must throw a decoding error"
         )
     }
 
@@ -134,23 +134,23 @@ final class ProfileImportExportDecodingTests: XCTestCase {
 
         XCTAssertThrowsError(
             try decodeProfiles(from: emptyData),
-            "Les données vides doivent lever une erreur de décodage"
+            "Empty data must throw a decoding error"
         )
     }
 
     func test_decode_wrongJSONStructure_throwsError() {
-        // Un JSON valide mais qui n'est pas un tableau ni un wrapper
+        // Valid JSON that is neither an array nor a wrapper
         let json = """
         {"key": "value", "number": 42}
         """.data(using: .utf8)!
 
         XCTAssertThrowsError(
             try decodeProfiles(from: json),
-            "Un JSON de mauvaise structure doit lever une erreur"
+            "JSON with a wrong structure must throw an error"
         )
     }
 
-    // MARK: - ProfileExportWrapper — métadonnées
+    // MARK: - ProfileExportWrapper: metadata
 
     func test_wrapperMetadata_version_isCorrect() throws {
         let wrapper = ProfileExportWrapper(profiles: [])

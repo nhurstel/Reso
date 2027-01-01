@@ -2,8 +2,8 @@ import Foundation
 import OSLog
 
 // MARK: - ResoLogger
-// Un point d'entrée par catégorie : `ResoLogger.apply.info("…")`.
-// Visible dans Console.app (sous-système « com.reso.app ») et dans la console intégrée.
+// One entry point per category: `ResoLogger.apply.info("…")`.
+// Visible in Console.app (subsystem "com.reso.app") and in the built-in console.
 
 enum ResoLogger {
     static let network    = ResoLog("network")
@@ -33,8 +33,8 @@ struct ResoLog: Sendable {
     func error(_ message: String) { write(.error, message) }
 
     private func write(_ level: DebugConsoleService.LogLevel, _ message: String) {
-        // Les messages contiennent des SSID et des adresses : ils restent privés dans le
-        // journal système (comportement par défaut d'OSLog pour une valeur dynamique).
+        // Messages contain SSIDs and addresses: they stay private in the
+        // system log (default behavior of OSLog for a dynamic value).
         switch level {
         case .debug:   logger.debug("\(message)")
         case .info:    logger.info("\(message)")

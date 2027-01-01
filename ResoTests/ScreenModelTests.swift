@@ -12,7 +12,7 @@ private func makeProfile(_ name: String, ip: String? = nil) -> NetworkProfile {
 
 // MARK: - Export
 
-/// Le fichier exporté n'est pas chiffré : aucun chemin d'export ne doit l'écrire sans confirmation.
+/// The exported file is not encrypted: no export path may write it without confirmation.
 @MainActor
 final class ExportConfirmationTests: XCTestCase {
 
@@ -25,16 +25,16 @@ final class ExportConfirmationTests: XCTestCase {
     }
 
     func testExportAllWaitsForConfirmation() {
-        let vm = makeViewModel([makeProfile("Bureau"), makeProfile("Labo")])
+        let vm = makeViewModel([makeProfile("Office"), makeProfile("Lab")])
         vm.exportAllProfiles()
-        XCTAssertEqual(vm.pendingExport?.profiles.map(\.name), ["Bureau", "Labo"])
+        XCTAssertEqual(vm.pendingExport?.profiles.map(\.name), ["Office", "Lab"])
     }
 
     func testExportOneProfileWaitsForConfirmation() {
-        let profile = makeProfile("Bureau")
-        let vm = makeViewModel([profile, makeProfile("Labo")])
+        let profile = makeProfile("Office")
+        let vm = makeViewModel([profile, makeProfile("Lab")])
         vm.exportProfile(profile)
-        XCTAssertEqual(vm.pendingExport?.profiles.map(\.name), ["Bureau"])
+        XCTAssertEqual(vm.pendingExport?.profiles.map(\.name), ["Office"])
     }
 
     func testNothingToExport() {
@@ -44,12 +44,12 @@ final class ExportConfirmationTests: XCTestCase {
     }
 }
 
-// MARK: - Comparaison
+// MARK: - Comparison
 
 final class ProfileComparisonTests: XCTestCase {
 
     func testIdenticalSettingsHaveNoDifference() {
-        // Le nom identifie le profil : il n'est pas un réglage comparé.
+        // The name identifies the profile: it is not a compared setting.
         let comparison = ProfileComparison(makeProfile("A"), makeProfile("B"))
         XCTAssertTrue(comparison.differences.isEmpty)
         XCTAssertFalse(comparison.rows.isEmpty)
@@ -57,18 +57,18 @@ final class ProfileComparisonTests: XCTestCase {
 
     func testManualAddressAgainstDHCP() {
         let comparison = ProfileComparison(makeProfile("A"), makeProfile("B", ip: "10.0.0.5"))
-        let address = comparison.differences.first { $0.label == "Adresse IP" }
-        XCTAssertEqual(address?.first, "Automatique")
+        let address = comparison.differences.first { $0.label == "IP address" }
+        XCTAssertEqual(address?.first, "Automatic")
         XCTAssertEqual(address?.second, "10.0.0.5")
-        XCTAssertTrue(comparison.differences.contains { $0.label == "Mode IPv4" })
+        XCTAssertTrue(comparison.differences.contains { $0.label == "IPv4 mode" })
     }
 }
 
-// MARK: - Historique
+// MARK: - History
 
 final class HistoryDayTests: XCTestCase {
 
-    /// La date d'un enregistrement est fixée à sa création : elle est remplacée dans le JSON.
+    /// The date of a record is set when it is created: it is replaced in the JSON.
     private func snapshot(_ name: String, at date: Date) throws -> NetworkConfigSnapshot {
         let data = try JSONEncoder().encode(NetworkConfigSnapshot(profile: makeProfile(name), success: true))
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -87,11 +87,11 @@ final class HistoryDayTests: XCTestCase {
             try snapshot("soir", at: noon.addingTimeInterval(3_600 * 8))
         ], calendar: calendar)
         XCTAssertEqual(days.map { $0.snapshots.map(\.profileName) }, [["soir", "midi"], ["veille"]])
-        XCTAssertEqual(days.map(\.title), days.map { Measure.day($0.date) }, "date absolue, même le jour même")
+        XCTAssertEqual(days.map(\.title), days.map { Measure.day($0.date) }, "absolute date, even on the same day")
     }
 }
 
-// MARK: - Navigation au clavier
+// MARK: - Keyboard navigation
 
 final class NeighborTests: XCTestCase {
 
@@ -109,7 +109,7 @@ final class NeighborTests: XCTestCase {
     }
 }
 
-// MARK: - Saisie d'un nombre
+// MARK: - Typing a number
 
 final class NumberInputTests: XCTestCase {
 
@@ -121,7 +121,7 @@ final class NumberInputTests: XCTestCase {
         XCTAssertEqual(NumberInput.value(from: "9999", in: range), 200)
     }
 
-    /// La valeur précédente est conservée.
+    /// The previous value is kept.
     func testInvalidTextIsIgnored() {
         for text in ["", "abc", "12,5", "99999999999999999999"] {
             XCTAssertNil(NumberInput.value(from: text, in: AppSettings.historyRange), text)

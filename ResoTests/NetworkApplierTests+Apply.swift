@@ -6,13 +6,13 @@ import XCTest
 final class MockNetworkSetupExecutor: NetworkSetupExecutor, @unchecked Sendable {
     typealias Call = (command: String, arguments: [String])
 
-    /// Commandes reçues, dans l'ordre.
+    /// Commands received, in order.
     var capturedCommands: [Call] = []
     var capturedRollback: [PrivilegedCommand] = []
-    /// Nombre de lots en cours au même moment (doit rester à 1).
+    /// Number of batches running at the same time (must stay at 1).
     private(set) var maxConcurrentBatches = 0
     private var runningBatches = 0
-    /// Si non nil, chaque lot échoue avec cette erreur.
+    /// If not nil, each batch fails with this error.
     var shouldThrow: Error?
     var delay: Duration = .zero
 
@@ -39,7 +39,7 @@ final class MockNetworkSetupExecutor: NetworkSetupExecutor, @unchecked Sendable 
 // MARK: - Helpers
 
 extension NetworkProfile {
-    /// Profil DHCP minimal pour les tests — pas d'appels réseau réels.
+    /// Minimal DHCP profile for tests, without real network calls.
     static func testDHCP(interface: String = "Wi-Fi") -> NetworkProfile {
         NetworkProfile(
             name: "Test DHCP",
@@ -49,7 +49,7 @@ extension NetworkProfile {
         // ipMode defaults to .dhcp
     }
 
-    /// Profil IP statique minimal valide pour les tests.
+    /// Minimal valid static IP profile for tests.
     static func testStaticIP(
         ip: String = "192.168.1.42",
         mask: String = "255.255.255.0",
@@ -68,7 +68,7 @@ extension NetworkProfile {
         return p
     }
 
-    /// Profil avec proxy PAC activé.
+    /// Profile with a PAC proxy turned on.
     static func testProxyPAC(
         url: String = "http://proxy.example.com/proxy.pac",
         interface: String = "Wi-Fi"
@@ -85,7 +85,7 @@ extension NetworkProfile {
 }
 
 extension NetworkApplier {
-    /// Applier sans effet : ni commande réelle, ni lecture de la configuration de la machine.
+    /// Applier without effect: no real command, no read of the configuration of the machine.
     @MainActor
     static func test(
         _ executor: NetworkSetupExecutor = MockNetworkSetupExecutor(),
@@ -112,7 +112,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         XCTAssertTrue(
             mock.hasCommand("-setdhcp"),
-            "Un profil DHCP doit appeler -setdhcp"
+            "A DHCP profile must call -setdhcp"
         )
     }
 
@@ -124,7 +124,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         XCTAssertFalse(
             mock.hasCommand("-setmanual"),
-            "Un profil DHCP ne doit pas appeler -setmanual"
+            "A DHCP profile must not call -setmanual"
         )
     }
 
@@ -135,15 +135,15 @@ final class NetworkApplierApplyTests: XCTestCase {
         try await applier.apply(.testDHCP(interface: "Wi-Fi"))
 
         let call = mock.calls(for: "-setdhcp").first
-        XCTAssertNotNil(call, "-setdhcp doit avoir été appelé")
-        // Le premier argument est le service name (résolu depuis le BSD name ou le displayName)
+        XCTAssertNotNil(call, "-setdhcp must have been called")
+        // The first argument is the service name (resolved from the BSD name or displayName)
         XCTAssertFalse(
             call?.arguments.isEmpty ?? true,
-            "-setdhcp doit recevoir au moins un argument (service name)"
+            "-setdhcp must receive at least one argument (service name)"
         )
     }
 
-    // MARK: - IP statique
+    // MARK: - Static IP
 
     func test_apply_staticIP_callsSetManual() async throws {
         let mock = MockNetworkSetupExecutor()
@@ -153,7 +153,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         XCTAssertTrue(
             mock.hasCommand("-setmanual"),
-            "Un profil IP statique doit appeler -setmanual"
+            "A static IP profile must call -setmanual"
         )
     }
 
@@ -169,11 +169,11 @@ final class NetworkApplierApplyTests: XCTestCase {
         XCTAssertNotNil(call)
         XCTAssertTrue(
             call?.arguments.contains(ip) ?? false,
-            "-setmanual doit contenir l'adresse IP"
+            "-setmanual must contain the IP address"
         )
         XCTAssertTrue(
             call?.arguments.contains(mask) ?? false,
-            "-setmanual doit contenir le masque de sous-réseau"
+            "-setmanual must contain the subnet mask"
         )
     }
 
@@ -187,7 +187,7 @@ final class NetworkApplierApplyTests: XCTestCase {
         let call = mock.calls(for: "-setmanual").first
         XCTAssertTrue(
             call?.arguments.contains(gateway) ?? false,
-            "-setmanual doit inclure la gateway si elle est valide"
+            "-setmanual must include the gateway if it is valid"
         )
     }
 
@@ -200,14 +200,14 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         await XCTAssertThrowsErrorAsync(try await applier.apply(profile)) { error in
             guard case AppError.invalidProfile = error else {
-                XCTFail("Attendu AppError.invalidProfile, reçu \(error)")
+                XCTFail("Expected AppError.invalidProfile, got \(error)")
                 return
             }
         }
-        XCTAssertFalse(mock.hasCommand("-setmanual"), "Aucune commande ne doit être envoyée si l'IP est invalide")
+        XCTAssertFalse(mock.hasCommand("-setmanual"), "No command may be sent if the IP address is invalid")
     }
 
-    // MARK: - Proxy PAC
+    // MARK: - PAC proxy
 
     func test_apply_proxyPAC_callsSetAutoProxyURL() async throws {
         let mock = MockNetworkSetupExecutor()
@@ -217,7 +217,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         XCTAssertTrue(
             mock.hasCommand("-setautoproxyurl"),
-            "Un profil avec PAC activé doit appeler -setautoproxyurl"
+            "A profile with PAC turned on must call -setautoproxyurl"
         )
     }
 
@@ -231,7 +231,7 @@ final class NetworkApplierApplyTests: XCTestCase {
         let call = mock.calls(for: "-setautoproxyurl").first
         XCTAssertTrue(
             call?.arguments.contains(pacURL) ?? false,
-            "-setautoproxyurl doit inclure l'URL PAC exacte"
+            "-setautoproxyurl must include the exact PAC URL"
         )
     }
 
@@ -239,12 +239,12 @@ final class NetworkApplierApplyTests: XCTestCase {
         let mock = MockNetworkSetupExecutor()
         let applier = NetworkApplier.test(mock)
 
-        // Profil DHCP sans proxy
+        // DHCP profile without a proxy
         try await applier.apply(.testDHCP())
 
         XCTAssertFalse(
             mock.hasCommand("-setautoproxyurl"),
-            "Sans proxy activé, -setautoproxyurl ne doit pas être appelé"
+            "Without a proxy turned on, -setautoproxyurl must not be called"
         )
     }
 
@@ -254,26 +254,26 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(.testDHCP())
 
-        // Quand proxy.isEnabled == false, les trois états proxy sont coupés
+        // When proxy.isEnabled == false, the three proxy states are turned off
         XCTAssertTrue(mock.hasCommand("-setwebproxystate"))
         XCTAssertTrue(mock.hasCommand("-setsecurewebproxystate"))
         XCTAssertTrue(mock.hasCommand("-setsocksfirewallproxystate"))
 
-        // Tous avec argument "off"
+        // All with the argument "off"
         let webOff = mock.calls(for: "-setwebproxystate").first
         XCTAssertTrue(webOff?.arguments.contains("off") ?? false)
     }
 
-    // MARK: - Erreur propagée depuis l'executor
+    // MARK: - Error rethrown from the executor
 
     func test_apply_executorThrows_propagatesError() async throws {
         let mock = MockNetworkSetupExecutor()
-        mock.shouldThrow = AppError.networkApplyError("sudo introuvable")
+        mock.shouldThrow = AppError.networkApplyError("sudo not found")
         let applier = NetworkApplier.test(mock)
 
         await XCTAssertThrowsErrorAsync(try await applier.apply(.testDHCP())) { error in
             guard case AppError.networkApplyError = error else {
-                XCTFail("Attendu AppError.networkApplyError, reçu \(error)")
+                XCTFail("Expected AppError.networkApplyError, got \(error)")
                 return
             }
         }
@@ -334,10 +334,10 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        // Sans search domains, networksetup attend le mot-clé "empty" pour vider la liste
+        // Without search domains, networksetup expects the keyword "empty" to clear the list
         let call = mock.calls(for: "-setsearchdomains").first
-        XCTAssertNotNil(call, "-setsearchdomains doit toujours être appelé")
-        XCTAssertTrue(call?.arguments.contains("empty") ?? false, "-setsearchdomains doit passer 'empty' quand la liste est vide")
+        XCTAssertNotNil(call, "-setsearchdomains must always be called")
+        XCTAssertTrue(call?.arguments.contains("empty") ?? false, "-setsearchdomains must pass 'empty' when the list is empty")
     }
 
     // MARK: - IPv6
@@ -351,7 +351,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        XCTAssertTrue(mock.hasCommand("-setv6automatic"), "IPv6 automatique doit appeler -setv6automatic")
+        XCTAssertTrue(mock.hasCommand("-setv6automatic"), "Automatic IPv6 must call -setv6automatic")
     }
 
     func test_apply_ipv6Disabled_callsSetV6Off() async throws {
@@ -363,7 +363,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        XCTAssertTrue(mock.hasCommand("-setv6off"), "IPv6 désactivé doit appeler -setv6off")
+        XCTAssertTrue(mock.hasCommand("-setv6off"), "Disabled IPv6 must call -setv6off")
     }
 
     func test_apply_ipv6Manual_callsSetV6ManualWithArgs() async throws {
@@ -377,10 +377,10 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        XCTAssertTrue(mock.hasCommand("-setv6manual"), "IPv6 manuel doit appeler -setv6manual")
+        XCTAssertTrue(mock.hasCommand("-setv6manual"), "Manual IPv6 must call -setv6manual")
         let call = mock.calls(for: "-setv6manual").first
-        XCTAssertTrue(call?.arguments.contains("2001:db8::1") ?? false, "-setv6manual doit contenir l'adresse IPv6")
-        XCTAssertTrue(call?.arguments.contains("64") ?? false, "-setv6manual doit contenir le préfixe")
+        XCTAssertTrue(call?.arguments.contains("2001:db8::1") ?? false, "-setv6manual must contain the IPv6 address")
+        XCTAssertTrue(call?.arguments.contains("64") ?? false, "-setv6manual must contain the prefix")
     }
 
     func test_apply_ipv6Manual_invalidAddress_throws() async throws {
@@ -389,12 +389,12 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         var profile = NetworkProfile.testDHCP()
         profile.ipv6Mode = .manual
-        profile.ipv6Address = "pas-une-ipv6"
+        profile.ipv6Address = "not-an-ipv6"
         profile.ipv6PrefixLength = "64"
 
         await XCTAssertThrowsErrorAsync(try await applier.apply(profile)) { error in
             guard case AppError.invalidProfile = error else {
-                XCTFail("Attendu AppError.invalidProfile pour adresse IPv6 invalide, reçu \(error)")
+                XCTFail("Expected AppError.invalidProfile for an invalid IPv6 address, got \(error)")
                 return
             }
         }
@@ -412,31 +412,31 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         await XCTAssertThrowsErrorAsync(try await applier.apply(profile)) { error in
             guard case AppError.invalidProfile = error else {
-                XCTFail("Attendu AppError.invalidProfile pour préfixe IPv6 invalide, reçu \(error)")
+                XCTFail("Expected AppError.invalidProfile for an invalid IPv6 prefix, got \(error)")
                 return
             }
         }
     }
 
-    // MARK: - IP statique — masque invalide
+    // MARK: - Static IP, invalid subnet mask
 
     func test_apply_staticIP_invalidMask_throws() async throws {
         let mock = MockNetworkSetupExecutor()
         let applier = NetworkApplier.test(mock)
 
         var profile = NetworkProfile.testStaticIP()
-        profile.subnetMask = "pas-un-masque"
+        profile.subnetMask = "not-a-mask"
 
         await XCTAssertThrowsErrorAsync(try await applier.apply(profile)) { error in
             guard case AppError.invalidProfile = error else {
-                XCTFail("Attendu AppError.invalidProfile pour masque invalide, reçu \(error)")
+                XCTFail("Expected AppError.invalidProfile for an invalid subnet mask, got \(error)")
                 return
             }
         }
-        XCTAssertFalse(mock.hasCommand("-setmanual"), "Aucune commande ne doit être envoyée si le masque est invalide")
+        XCTAssertFalse(mock.hasCommand("-setmanual"), "No command may be sent if the subnet mask is invalid")
     }
 
-    // MARK: - Proxy manuel HTTP / HTTPS / SOCKS
+    // MARK: - Manual HTTP / HTTPS / SOCKS proxy
 
     func test_apply_proxyHTTP_callsSetWebProxy() async throws {
         let mock = MockNetworkSetupExecutor()
@@ -449,7 +449,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        XCTAssertTrue(mock.hasCommand("-setwebproxy"), "Un proxy HTTP configuré doit appeler -setwebproxy")
+        XCTAssertTrue(mock.hasCommand("-setwebproxy"), "A configured HTTP proxy must call -setwebproxy")
         let call = mock.calls(for: "-setwebproxy").first
         XCTAssertTrue(call?.arguments.contains("proxy.corp.local") ?? false)
         XCTAssertTrue(call?.arguments.contains("8080") ?? false)
@@ -467,7 +467,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        XCTAssertTrue(mock.hasCommand("-setsecurewebproxy"), "Un proxy HTTPS configuré doit appeler -setsecurewebproxy")
+        XCTAssertTrue(mock.hasCommand("-setsecurewebproxy"), "A configured HTTPS proxy must call -setsecurewebproxy")
         let call = mock.calls(for: "-setsecurewebproxy").first
         XCTAssertTrue(call?.arguments.contains("secure.corp.local") ?? false)
         XCTAssertTrue(call?.arguments.contains("8443") ?? false)
@@ -484,7 +484,7 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        XCTAssertTrue(mock.hasCommand("-setsocksfirewallproxy"), "Un proxy SOCKS configuré doit appeler -setsocksfirewallproxy")
+        XCTAssertTrue(mock.hasCommand("-setsocksfirewallproxy"), "A configured SOCKS proxy must call -setsocksfirewallproxy")
         let call = mock.calls(for: "-setsocksfirewallproxy").first
         XCTAssertTrue(call?.arguments.contains("socks.corp.local") ?? false)
         XCTAssertTrue(call?.arguments.contains("1080") ?? false)
@@ -500,12 +500,12 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.apply(profile)
 
-        XCTAssertTrue(mock.hasCommand("-setproxybypassdomains"), "Des bypass domains doivent appeler -setproxybypassdomains")
+        XCTAssertTrue(mock.hasCommand("-setproxybypassdomains"), "Bypass domains must call -setproxybypassdomains")
         let call = mock.calls(for: "-setproxybypassdomains").first
         XCTAssertTrue(call?.arguments.contains("*.local") ?? false)
     }
 
-    // MARK: - Lot unique, retour arrière
+    // MARK: - Single batch, rollback
 
     func test_apply_sendsOneBatchWithRollback() async throws {
         let mock = MockNetworkSetupExecutor()
@@ -523,7 +523,7 @@ final class NetworkApplierApplyTests: XCTestCase {
         XCTAssertTrue(mock.capturedCommands.isEmpty)
     }
 
-    // MARK: - Applications simultanées
+    // MARK: - Simultaneous applications
 
     func test_apply_isSerialized() async throws {
         let mock = MockNetworkSetupExecutor()
@@ -560,7 +560,7 @@ final class NetworkApplierApplyTests: XCTestCase {
         XCTAssertFalse(mock.hasCommand("-setmanual"))
     }
 
-    /// Une fois commencée, une application va au bout : l'interrompre laisserait un état mixte.
+    /// Once started, an application runs to the end: interrupting it would leave a mixed state.
     func test_apply_cancelledWhileRunning_completes() async throws {
         let mock = MockNetworkSetupExecutor()
         mock.delay = .milliseconds(80)
@@ -594,13 +594,13 @@ final class NetworkApplierApplyTests: XCTestCase {
 
         try await applier.renewDHCP(for: iface)
 
-        XCTAssertTrue(mock.hasCommand("-setdhcp"), "renewDHCP doit appeler -setdhcp")
+        XCTAssertTrue(mock.hasCommand("-setdhcp"), "renewDHCP must call -setdhcp")
     }
 }
 
 // MARK: - XCTest async helper
 
-/// Extension pour asserter qu'une closure async lève une erreur.
+/// Asserts that an async closure throws an error.
 func XCTAssertThrowsErrorAsync<T>(
     _ expression: @autoclosure () async throws -> T,
     _ message: @autoclosure () -> String = "",
@@ -610,7 +610,7 @@ func XCTAssertThrowsErrorAsync<T>(
 ) async {
     do {
         _ = try await expression()
-        XCTFail(message().isEmpty ? "Attendu une erreur, mais aucune n'a été levée" : message(), file: file, line: line)
+        XCTFail(message().isEmpty ? "Expected an error, but none was thrown" : message(), file: file, line: line)
     } catch {
         errorHandler(error)
     }

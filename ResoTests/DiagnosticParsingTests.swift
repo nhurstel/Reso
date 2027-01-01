@@ -19,12 +19,12 @@ final class TracerouteParserTests: XCTestCase {
         XCTAssertEqual(hops.first?.ip, "192.168.1.1")
     }
 
-    /// Les mesures identiques étaient supprimées, ce qui faussait la moyenne.
+    /// Identical measurements used to be removed, which distorted the average.
     func testKeepsIdenticalMeasures() {
         XCTAssertEqual(parse(" 1  a (10.0.0.1)  2.0 ms  2.0 ms  5.0 ms").first?.averageLatency, 3)
     }
 
-    /// Plusieurs routeurs au même saut : traceroute continue sur la ligne suivante, sans numéro.
+    /// Several routers at the same hop: traceroute continues on the next line, without a number.
     func testContinuationLinesBelongToThePreviousHop() {
         let hops = parse(
             " 4  a (10.0.0.1)  3.0 ms",
@@ -50,11 +50,11 @@ final class TracerouteParserTests: XCTestCase {
     }
 }
 
-// MARK: - Hôte saisi
+// MARK: - Typed host
 
 final class DiagnosticHostTests: XCTestCase {
 
-    /// `-` en tête serait lu comme une option par ping ou traceroute, `@` et `+` par dig.
+    /// A leading `-` would be read as an option by ping or traceroute, `@` and `+` by dig.
     func testRejectsHostsReadAsOptions() {
         for host in ["-f", "--help", "@8.8.8.8", "+trace", "a b", "host/8"] {
             XCTAssertFalse(DiagnosticService.isValidHost(host), host)
@@ -68,12 +68,12 @@ final class DiagnosticHostTests: XCTestCase {
         vm.pingHost = "-f"
         vm.startPing()
         XCTAssertFalse(vm.isPinging)
-        // L'erreur s'affiche sous le champ, pas dans la sortie de la commande.
+        // The error appears under the field, not in the output of the command.
         XCTAssertNotNil(vm.pingError)
         XCTAssertTrue(vm.pingOutput.isEmpty)
     }
 
-    /// Relancer juste après un arrêt mélangeait les sorties des deux commandes.
+    /// Starting again right after stopping used to mix the output of both commands.
     @MainActor
     func testStoppedPingNoLongerWrites() async {
         let vm = DiagnosticViewModel()
@@ -92,7 +92,7 @@ final class DiagnosticHostTests: XCTestCase {
 
 final class PortScannerTests: XCTestCase {
 
-    /// Au-delà de la limite de concurrence, les résultats en attente étaient jetés.
+    /// Beyond the concurrency limit, pending results used to be dropped.
     func testEveryPortHasAResult() async throws {
         let listener = try NWListener(using: .tcp, on: .any)
         listener.newConnectionHandler = { $0.cancel() }
@@ -108,7 +108,7 @@ final class PortScannerTests: XCTestCase {
         for await value in ready { port = value }
         let open = try XCTUnwrap(port)
 
-        let ports = [(open, "Test")] + (1...12).map { (UInt16($0), "Fermé") }
+        let ports = [(open, "Test")] + (1...12).map { (UInt16($0), "Closed") }
         let results = await PortScannerService.scan(
             host: "127.0.0.1", ports: ports, concurrency: 3, timeout: 0.5) { _, _ in }
         XCTAssertEqual(results.count, 13)
@@ -116,11 +116,11 @@ final class PortScannerTests: XCTestCase {
     }
 }
 
-// MARK: - Débit
+// MARK: - Speed
 
 final class SpeedTestTests: XCTestCase {
 
-    /// Répond sans réseau : `/ok`, `/refused` (429), ou jamais (`/hang`).
+    /// Responds without a network: `/ok`, `/refused` (429), or never (`/hang`).
     private final class Stub: URLProtocol {
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -148,13 +148,13 @@ final class SpeedTestTests: XCTestCase {
         XCTAssertGreaterThan(speed ?? 0, 0)
     }
 
-    /// Un refus du serveur était mesuré comme un débit.
+    /// A refusal from the server used to be measured as a speed.
     func testHTTPErrorIsNotASpeed() async {
         let speed = await download("refused")
         XCTAssertNil(speed)
     }
 
-    /// « Arrêter » laissait le téléchargement de 25 Mo se terminer.
+    /// "Stop" used to let the 25 MB download finish.
     func testCancellationStopsTheDownload() async {
         let start = Date()
         let task = Task { await download("hang") }
@@ -166,11 +166,11 @@ final class SpeedTestTests: XCTestCase {
     }
 }
 
-// MARK: - Table ARP
+// MARK: - ARP table
 
 final class ARPFilterTests: XCTestCase {
 
-    /// « en1 » acceptait aussi les lignes de « en10 ».
+    /// "en1" used to accept the lines of "en10" too.
     func testInterfaceFilterIsExact() {
         let output = """
         ? (10.0.0.1) at aa:bb:cc:dd:ee:01 on en1 ifscope [ethernet]
@@ -180,7 +180,7 @@ final class ARPFilterTests: XCTestCase {
     }
 
     func testCancelledSweepStopsQuickly() async {
-        // 192.0.2.0/24 est réservé à la documentation : aucun hôte ne répond.
+        // 192.0.2.0/24 is reserved for documentation: no host responds.
         let ips = (1...200).map { "192.0.2.\($0)" }
         let start = Date()
         let task = Task {

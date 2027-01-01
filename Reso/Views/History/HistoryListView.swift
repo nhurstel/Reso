@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - HistoryListView
-// Profils appliqués, regroupés par jour.
+// Applied profiles, grouped by day.
 
 struct HistoryListView: View {
     @EnvironmentObject var historyStore: HistoryStore
@@ -16,44 +16,44 @@ struct HistoryListView: View {
     var body: some View {
         VStack(spacing: 0) {
             PageHeader(
-                "Historique",
-                detail: historyStore.snapshots.isEmpty ? nil : "Profils appliqués : \(historyStore.snapshots.count)"
+                String(localized: "History"),
+                detail: historyStore.snapshots.isEmpty ? nil : String(localized: "Applied profiles: \(historyStore.snapshots.count)")
             ) {
-                Button("Supprimer l’historique…") { confirmsClear = true }
+                Button("Delete History…") { confirmsClear = true }
                     .buttonStyle(.framed)
                     .disabled(historyStore.snapshots.isEmpty)
             }
             if historyStore.snapshots.isEmpty {
                 Rule()
                 EmptyState(
-                    message: "Aucun profil appliqué",
-                    detail: "Appliquer un profil depuis l’écran Profils. L’heure et le résultat sont enregistrés ici.")
+                    message: String(localized: "No profile applied"),
+                    detail: String(localized: "Apply a profile from the Profiles screen. The time and the result are recorded here."))
             } else {
                 table
             }
         }
         .confirmationDialog(
-            "Supprimer l’historique ?",
+            "Delete the history?",
             isPresented: $confirmsClear,
             titleVisibility: .visible
         ) {
-            Button("Supprimer l’historique", role: .destructive) { historyStore.clearHistory() }
-            Button("Conserver l’historique", role: .cancel) {}
+            Button("Delete History", role: .destructive) { historyStore.clearHistory() }
+            Button("Keep History", role: .cancel) {}
         } message: {
-            Text("Toutes les entrées seront supprimées définitivement.")
+            Text("All entries will be permanently deleted.")
         }
     }
 
-    // MARK: - Tableau
+    // MARK: - Table
 
     private var table: some View {
         VStack(spacing: 0) {
             TableHeader {
-                Text("Heure").column(Self.timeColumn)
-                Text("Résultat").column(Self.resultColumn)
-                Text("Profil").column(Self.profileColumn)
+                Text("Time").column(Self.timeColumn)
+                Text("Result").column(Self.resultColumn)
+                Text("Profile").column(Self.profileColumn)
                 Text("Interface").column(Self.interfaceColumn)
-                Text("Adresse IP").column(Self.addressColumn)
+                Text("IP address").column(Self.addressColumn)
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -78,7 +78,7 @@ struct HistoryListView: View {
                 Text(Measure.tableTime(snapshot.timestamp))
                     .monospacedDigit()
                     .column(Self.timeColumn)
-                StatusLabel(snapshot.success ? .normal : .alert, snapshot.success ? "Appliqué" : "Échec")
+                StatusLabel(snapshot.success ? .normal : .alert, snapshot.success ? String(localized: "Applied") : String(localized: "Failed"))
                     .column(Self.resultColumn)
                 Text(snapshot.profileName).column(Self.profileColumn)
                 Text(snapshot.interfaceDisplayName).column(Self.interfaceColumn)
@@ -90,7 +90,7 @@ struct HistoryListView: View {
             }
             .font(DashboardTheme.captionFont)
             .fixedSize(horizontal: false, vertical: true)
-            // Aligné sur la colonne du profil.
+            // Aligned with the profile column.
             .padding(.leading, (Self.timeColumn.width ?? 0) + (Self.resultColumn.width ?? 0) + 24)
         }
         .textSelection(.enabled)
@@ -111,10 +111,10 @@ struct HistoryListView: View {
     private func settings(_ snapshot: NetworkConfigSnapshot) -> String? {
         var settings: [String] = []
         if snapshot.ipMode != .dhcp && !snapshot.gateway.isEmpty {
-            settings.append("Passerelle : \(snapshot.gateway)")
+            settings.append(String(localized: "Gateway: \(snapshot.gateway)"))
         }
         if !snapshot.dnsServers.isEmpty {
-            settings.append("DNS : \(snapshot.dnsServers.joined(separator: ", "))")
+            settings.append(String(localized: "DNS: \(snapshot.dnsServers.joined(separator: ", "))"))
         }
         return settings.isEmpty ? nil : settings.joined(separator: "    ")
     }
@@ -127,10 +127,10 @@ struct HistoryDay: Identifiable {
     let snapshots: [NetworkConfigSnapshot]
     var id: Date { date }
 
-    /// Date absolue : « 29 décembre 2026 ».
+    /// Absolute date: "December 29, 2026".
     var title: String { Measure.day(date) }
 
-    /// Jours et applications du plus récent au plus ancien.
+    /// Days and applications, most recent first.
     static func grouped(_ snapshots: [NetworkConfigSnapshot], calendar: Calendar = .current) -> [HistoryDay] {
         Dictionary(grouping: snapshots) { calendar.startOfDay(for: $0.timestamp) }
             .map { HistoryDay(date: $0.key, snapshots: $0.value.sorted { $0.timestamp > $1.timestamp }) }

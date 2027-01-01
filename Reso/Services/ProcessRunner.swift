@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - ProcessOutput
 
-/// Résultat d'un processus terminé.
+/// Result of a finished process.
 struct ProcessOutput: Sendable {
     let status: Int32
     let stdout: String
@@ -10,8 +10,8 @@ struct ProcessOutput: Sendable {
 
     var succeeded: Bool { status == 0 }
 
-    /// Message exploitable en cas d'échec : stderr s'il est renseigné, sinon stdout
-    /// (`networksetup` écrit ses erreurs sur stdout).
+    /// Useful message on failure: stderr if present, otherwise stdout
+    /// (`networksetup` writes its errors to stdout).
     var message: String {
         let error = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
         return error.isEmpty ? stdout.trimmingCharacters(in: .whitespacesAndNewlines) : error
@@ -26,28 +26,28 @@ enum ProcessRunnerError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .launchFailed(let reason): return "Lancement impossible : \(reason)"
-        case .timedOut(let seconds):    return "La commande n’a pas répondu en \(Int(seconds)) secondes"
+        case .launchFailed(let reason): return String(localized: "Could not launch: \(reason)")
+        case .timedOut(let seconds):    return String(localized: "The command did not respond within \(Int(seconds)) seconds")
         }
     }
 }
 
 // MARK: - ProcessEvent
 
-/// Événement d'un processus suivi en temps réel.
+/// Event of a process followed live.
 enum ProcessEvent: Sendable, Equatable {
     case line(String)
     case exit(Int32)
 }
 
 // MARK: - ProcessRunner
-// Point d'entrée unique pour lancer un processus : lecture continue de la sortie
-// (pas de blocage au-delà des 64 Ko du pipe), délai maximal réel, annulation.
+// Single entry point to launch a process: continuous reading of the output
+// (no blocking beyond the 64 KB of the pipe), real timeout, cancellation.
 
 enum ProcessRunner {
 
-    /// Exécute un binaire et attend sa fin.
-    /// - Throws: `ProcessRunnerError`, ou `CancellationError` si la tâche est annulée.
+    /// Runs a binary and waits for it to finish.
+    /// - Throws: `ProcessRunnerError`, or `CancellationError` if the task is cancelled.
     static func run(
         _ executable: String,
         _ arguments: [String],
@@ -63,8 +63,8 @@ enum ProcessRunner {
         }
     }
 
-    /// Exécute un binaire et livre sa sortie ligne par ligne, dans l'ordre.
-    /// Abandonner l'itération (ou annuler la tâche) arrête le processus.
+    /// Runs a binary and delivers its output line by line, in order.
+    /// Abandoning the iteration (or cancelling the task) stops the process.
     static func stream(_ executable: String, _ arguments: [String]) -> AsyncStream<ProcessEvent> {
         AsyncStream { continuation in
             let process = Process()
@@ -75,8 +75,8 @@ enum ProcessRunner {
             process.standardOutput = pipe
             process.standardError = pipe
 
-            // Lecture et fin de processus passent par la même file : la sortie est
-            // toujours livrée avant l'événement `.exit`.
+            // Reading and process termination go through the same queue: the output is
+            // always delivered before the `.exit` event.
             let queue = DispatchQueue(label: "com.reso.process.stream")
             let exited = DispatchSemaphore(value: 0)
             process.terminationHandler = { _ in exited.signal() }
@@ -84,7 +84,7 @@ enum ProcessRunner {
             do {
                 try process.run()
             } catch {
-                continuation.yield(.line("Erreur : \(error.localizedDescription)"))
+                continuation.yield(.line(String(localized: "Error: \(error.localizedDescription)")))
                 continuation.yield(.exit(-1))
                 continuation.finish()
                 return
@@ -112,8 +112,8 @@ enum ProcessRunner {
 
 // MARK: - LineBuffer
 
-/// Reconstitue des lignes complètes à partir de fragments d'octets.
-/// Découpe sur l'octet `\n` : un caractère UTF-8 coupé entre deux fragments reste intact.
+/// Rebuilds complete lines from fragments of bytes.
+/// Splits on the `\n` byte: a UTF-8 character cut between two fragments stays intact.
 struct LineBuffer {
     private var pending = Data()
 
@@ -127,7 +127,7 @@ struct LineBuffer {
         return lines
     }
 
-    /// Dernière ligne non terminée par un retour, s'il y en a une.
+    /// Last line without a trailing newline, if any.
     mutating func flush() -> String? {
         defer { pending = Data() }
         return pending.isEmpty ? nil : Self.decode(pending)
@@ -140,7 +140,7 @@ struct LineBuffer {
 
 // MARK: - ProcessSession
 
-/// État d'une exécution. Tout l'état mutable est confiné à `queue` (série).
+/// State of a run. All mutable state is confined to `queue` (serial).
 private final class ProcessSession: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.reso.process.run")
     private let process = Process()
@@ -164,7 +164,7 @@ private final class ProcessSession: @unchecked Sendable {
 
     func start(timeout: TimeInterval, completion: @escaping (Result<ProcessOutput, Error>) -> Void) {
         queue.async { [self] in
-            // Annulé avant même le lancement
+            // Cancelled before it was even launched
             if let abortError {
                 completion(.failure(abortError))
                 return
@@ -179,7 +179,7 @@ private final class ProcessSession: @unchecked Sendable {
                 self.queue.async {
                     self.exitStatus = status
                     self.finishIfComplete()
-                    // Un petit-fils peut garder le pipe ouvert : ne pas l'attendre indéfiniment.
+                    // A grandchild can keep the pipe open: do not wait for it forever.
                     self.queue.asyncAfter(deadline: .now() + 1) { self.finish(status: status) }
                 }
             }
@@ -204,7 +204,7 @@ private final class ProcessSession: @unchecked Sendable {
         }
     }
 
-    // MARK: - Privé (toujours sur `queue`)
+    // MARK: - Private (always on `queue`)
 
     private func read(_ pipe: Pipe, append: @escaping (Data) -> Void) {
         pipe.fileHandleForReading.readabilityHandler = { handle in
@@ -221,8 +221,8 @@ private final class ProcessSession: @unchecked Sendable {
         }
     }
 
-    /// Rend la main tout de suite : `sudo` s'exécute en root et peut refuser le signal,
-    /// l'appelant ne doit pas rester bloqué pour autant.
+    /// Returns immediately: `sudo` runs as root and may refuse the signal,
+    /// the caller must not stay blocked because of that.
     private func stop(with error: Error) {
         guard completion != nil else { return }
         if process.isRunning {
@@ -251,7 +251,7 @@ private final class ProcessSession: @unchecked Sendable {
     private func complete(_ result: Result<ProcessOutput, Error>) {
         guard let completion else { return }
         self.completion = nil
-        process.terminationHandler = nil   // rompt le cycle session ↔ processus
+        process.terminationHandler = nil   // breaks the session ↔ process cycle
         outPipe.fileHandleForReading.readabilityHandler = nil
         errPipe.fileHandleForReading.readabilityHandler = nil
         completion(result)

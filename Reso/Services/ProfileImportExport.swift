@@ -3,10 +3,10 @@ import AppKit
 import UniformTypeIdentifiers
 
 // MARK: - ProfileImportExport
-// Gère l'import/export de profils via NSSavePanel/NSOpenPanel.
-// Les fichiers exportés sont en JSON non chiffré pour la portabilité entre machines.
+// Imports and exports profiles with NSSavePanel/NSOpenPanel.
+// Exported files are unencrypted JSON, to be portable between Macs.
 
-/// Wrapper pour les fichiers d'export — inclut des métadonnées.
+/// Wrapper for export files, with metadata.
 struct ProfileExportWrapper: Codable {
     let version: String
     let exportDate: Date
@@ -23,7 +23,7 @@ struct ProfileExportWrapper: Codable {
 
 // MARK: - ProfileImport
 
-/// Lecture d'un fichier reçu : il peut venir de n'importe qui.
+/// Reading of a received file: it can come from anyone.
 enum ProfileImport {
 
     struct Rejected: Equatable {
@@ -36,9 +36,9 @@ enum ProfileImport {
         let rejected: [Rejected]
     }
 
-    /// Profils prêts à être ajoutés, et profils refusés avec la raison.
-    /// - Parameter localNames: nom affiché de chaque interface de ce Mac, par nom BSD. Celui du
-    ///   fichier n'est jamais repris : il peut désigner une autre interface que celle modifiée.
+    /// Profiles ready to be added, and refused profiles with the reason.
+    /// - Parameter localNames: displayed name of each interface of this Mac, by BSD name. The one
+    ///   from the file is never used: it may name another interface than the one changed.
     static func read(_ data: Data, localNames: [String: String] = [:]) throws -> Preview {
         var profiles: [NetworkProfile] = []
         var rejected: [Rejected] = []
@@ -53,16 +53,16 @@ enum ProfileImport {
         return Preview(profiles: profiles, rejected: rejected)
     }
 
-    /// « http://site-connu@autre.test/ » contacte autre.test : trompeur à la relecture.
-    /// Cherché dans le texte brut : `URLComponents.user` est nil si l'identifiant est mal encodé (`%FF@`).
+    /// "http://known-site@other.test/" contacts other.test: misleading when reviewed.
+    /// Searched in the raw text: `URLComponents.user` is nil if the user name is badly encoded (`%FF@`).
     private static func misleadingPAC(_ proxy: ProxyConfig) -> String? {
         guard proxy.isEnabled, proxy.hasPAC, let scheme = proxy.pacURL.range(of: "://") else { return nil }
         let server = proxy.pacURL[scheme.upperBound...].prefix { !"/?#".contains($0) }
         guard server.contains("@") else { return nil }
-        return "URL PAC avec identifiant : le serveur réel peut être masqué. Retirer l’identifiant de l’adresse."
+        return String(localized: "PAC URL with credentials: the real server may be hidden. Remove the credentials from the address.")
     }
 
-    /// Accepte le format d'export (avec métadonnées) ou un simple tableau de profils.
+    /// Accepts the export format (with metadata) or a plain array of profiles.
     static func decode(_ data: Data) throws -> [NetworkProfile] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -70,31 +70,31 @@ enum ProfileImport {
         return try decoder.decode([NetworkProfile].self, from: data)
     }
 
-    /// Tout ce qui décide du chemin du trafic, à montrer avant l'import.
+    /// Everything that determines the path of the traffic, to show before the import.
     static func details(of profile: NetworkProfile) -> [String] {
         let isKnown = profile.interfaceDisplayName != profile.interfaceName
         let interface = isKnown
-            ? "\(profile.interfaceDisplayName) (\(profile.interfaceName))" : "\(profile.interfaceName), absente de ce Mac"
+            ? "\(profile.interfaceDisplayName) (\(profile.interfaceName))" : String(localized: "\(profile.interfaceName), not on this Mac")
         var lines = ["\(interface) · \(profile.summary)"]
-        if profile.ipMode == .staticIP { lines.append("Masque : \(profile.subnetMask)") }
-        if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append("Passerelle : \(profile.gateway)") }
-        if profile.ipv6Mode == .disabled { lines.append("IPv6 : désactivé") }
-        if profile.ipv6Mode == .manual { lines.append("IPv6 : \(profile.ipv6Address)/\(profile.ipv6PrefixLength)") }
+        if profile.ipMode == .staticIP { lines.append(String(localized: "Subnet mask: \(profile.subnetMask)")) }
+        if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append(String(localized: "Gateway: \(profile.gateway)")) }
+        if profile.ipv6Mode == .disabled { lines.append(String(localized: "IPv6: off")) }
+        if profile.ipv6Mode == .manual { lines.append(String(localized: "IPv6: \(profile.ipv6Address)/\(profile.ipv6PrefixLength)")) }
         lines.append("DNS : \(profile.dnsServers.isEmpty ? "automatique" : profile.dnsDisplay)")
         if !profile.searchDomains.isEmpty {
-            lines.append("Domaines de recherche : \(profile.searchDomains.joined(separator: ", "))")
+            lines.append(String(localized: "Search domains: \(profile.searchDomains.joined(separator: ", "))"))
         }
         let proxy = profile.proxy
         guard proxy.isEnabled else { return lines }
-        if proxy.hasHTTP { lines.append("Proxy HTTP : \(proxy.httpHost):\(proxy.httpPort)") }
-        if proxy.hasHTTPS { lines.append("Proxy HTTPS : \(proxy.effectiveHTTPSHost):\(proxy.effectiveHTTPSPort)") }
-        if proxy.hasSOCKS { lines.append("Proxy SOCKS : \(proxy.socksHost):\(proxy.socksPort)") }
-        if proxy.hasPAC { lines.append("Proxy automatique (URL PAC) : \(proxy.pacURL)") }
-        if proxy.hasBypass { lines.append("Contournement du proxy : \(proxy.bypassList.joined(separator: ", "))") }
+        if proxy.hasHTTP { lines.append(String(localized: "HTTP proxy: \(proxy.httpHost):\(proxy.httpPort)")) }
+        if proxy.hasHTTPS { lines.append(String(localized: "HTTPS proxy: \(proxy.effectiveHTTPSHost):\(proxy.effectiveHTTPSPort)")) }
+        if proxy.hasSOCKS { lines.append(String(localized: "SOCKS proxy: \(proxy.socksHost):\(proxy.socksPort)")) }
+        if proxy.hasPAC { lines.append(String(localized: "Automatic proxy (PAC URL): \(proxy.pacURL)")) }
+        if proxy.hasBypass { lines.append(String(localized: "Proxy bypass: \(proxy.bypassList.joined(separator: ", "))")) }
         return lines
     }
 
-    /// Un nom ne doit pas pouvoir imiter une autre ligne ni inverser le sens du texte affiché.
+    /// A name must not be able to imitate another line or reverse the direction of the text.
     private static func cleaned(_ profile: NetworkProfile) -> NetworkProfile {
         var copy = profile
         copy.name = withoutControls(profile.name)
@@ -108,7 +108,7 @@ enum ProfileImport {
         return String(String.UnicodeScalarView(text.unicodeScalars.filter { !forbidden.contains($0) }))
     }
 
-    /// Nouvel identifiant, et rien qui puisse s'appliquer sans action de l'utilisateur.
+    /// New identifier, and nothing that could apply without an action of the user.
     static func neutralized(_ profile: NetworkProfile) -> NetworkProfile {
         var copy = profile
         copy.id = UUID()
@@ -128,22 +128,22 @@ enum ProfileImportExport {
 
     // MARK: - Export
 
-    /// Nom proposé : minuscules sans accent, mots séparés par un tiret.
-    /// `2026-12-29-reso-profils.resoprofile`, ou `reso-bureau-client.resoprofile` pour un seul profil.
+    /// Suggested name: lowercase without accents, words separated by a hyphen.
+    /// `2026-12-29-reso-profiles.resoprofile`, or `reso-office.resoprofile` for a single profile.
     static func fileName(for profiles: [NetworkProfile], date: Date = Date()) -> String {
         let single = profiles.count == 1 ? profiles.first?.name.fileNameComponent : nil
-        let name = single.flatMap { $0.isEmpty ? nil : "reso-\($0)" } ?? "\(Measure.fileDate(date))-reso-profils"
+        let name = single.flatMap { $0.isEmpty ? nil : "reso-\($0)" } ?? "\(Measure.fileDate(date))-reso-profiles"
         return "\(name).\(fileExtension)"
     }
 
-    /// Exporte un ou plusieurs profils vers un fichier .resoprofile.
-    /// - Parameter profiles: Les profils à exporter.
-    /// - Returns: `false` si l'utilisateur a annulé.
+    /// Exports one or more profiles to a .resoprofile file.
+    /// - Parameter profiles: The profiles to export.
+    /// - Returns: `false` if the user cancelled.
     static func exportProfiles(_ profiles: [NetworkProfile]) throws -> Bool {
         let panel = NSSavePanel()
-        panel.title = "Exporter les profils"
-        panel.nameFieldLabel = "Nom du fichier"
-        panel.message = "Le fichier n’est pas chiffré. Les adresses, les proxys et les noms de réseau Wi-Fi y sont lisibles."
+        panel.title = String(localized: "Export Profiles")
+        panel.nameFieldLabel = String(localized: "File name")
+        panel.message = String(localized: "The file is not encrypted. Addresses, proxies and Wi-Fi network names are readable.")
         panel.canCreateDirectories = true
 
         panel.nameFieldStringValue = fileName(for: profiles)
@@ -162,17 +162,17 @@ enum ProfileImportExport {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
         try encoder.encode(ProfileExportWrapper(profiles: profiles)).write(to: url, options: .atomic)
-        ResoLogger.profiles.info("Export : \(profiles.count) profil(s) → \(url.lastPathComponent)")
+        ResoLogger.profiles.info("Export: \(profiles.count) profile(s) → \(url.lastPathComponent)")
         return true
     }
 
     // MARK: - Import
 
-    /// Contenu du fichier choisi, ou nil si l'utilisateur a annulé.
+    /// Content of the selected file, or nil if the user cancelled.
     static func chooseFile() throws -> Data? {
         let panel = NSOpenPanel()
-        panel.title = "Importer des profils"
-        panel.message = "Formats acceptés : .resoprofile et .json"
+        panel.title = String(localized: "Import Profiles")
+        panel.message = String(localized: "Supported formats: .resoprofile and .json")
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.canChooseFiles = true

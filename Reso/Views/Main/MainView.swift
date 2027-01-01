@@ -16,13 +16,13 @@ struct MainView: View {
             Sidebar()
             Rule(axis: .vertical).ignoresSafeArea()
             VStack(spacing: 0) {
-                // Dans la mise en page, pas en surimpression : ces bandeaux restent affichés
-                // jusqu'à une action et masqueraient les boutons d'en-tête.
-                // Triés par gravité : défaut d'enregistrement, puis ancienne autorisation.
-                StorageIssueBanner(store: vm.services.profileStore, title: "Profils")
-                StorageIssueBanner(store: vm.services.profileStore.groupStore, title: "Groupes")
-                StorageIssueBanner(store: vm.services.historyStore, title: "Historique")
-                StorageIssueBanner(store: vm.services.wolStore, title: "Équipements enregistrés")
+                // In the layout, not overlaid: these notices stay until
+                // an action and would hide the header buttons.
+                // Sorted by severity: storage problem, then old authorization.
+                StorageIssueBanner(store: vm.services.profileStore, title: String(localized: "Profiles"))
+                StorageIssueBanner(store: vm.services.profileStore.groupStore, title: String(localized: "Groups"))
+                StorageIssueBanner(store: vm.services.historyStore, title: String(localized: "History"))
+                StorageIssueBanner(store: vm.services.wolStore, title: String(localized: "Saved devices"))
                 if legacyRuleVM.isInstalled { LegacyRuleBanner() }
                 if passwordVM.status == .outdated { RenewalBanner() }
                 DetailContainer()
@@ -56,7 +56,7 @@ struct MainView: View {
     }
 }
 
-// MARK: - Barre latérale
+// MARK: - Sidebar
 
 struct Sidebar: View {
     @EnvironmentObject var vm: MainViewModel
@@ -70,7 +70,7 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Reso").font(DashboardTheme.titleFont)
-                Text("Gestion des profils réseau sur Mac")
+                Text("Network profiles for Mac")
                     .font(DashboardTheme.captionFont)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -95,11 +95,11 @@ struct Sidebar: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 connectionStatus
-                ActionButton("Actualiser les interfaces", isBusy: networkService.isRefreshing) {
+                ActionButton(String(localized: "Refresh Interfaces"), isBusy: networkService.isRefreshing) {
                     networkService.refresh()
                 }
                 .buttonStyle(.compact)
-                .help("Actualiser la liste des interfaces (⌘R)")
+                .help("Refresh the list of interfaces (⌘R)")
                 Text("Version \(version)").caption()
             }
             .font(DashboardTheme.captionFont)
@@ -112,9 +112,9 @@ struct Sidebar: View {
     private var connectionStatus: some View {
         let active = networkService.interfaces.filter(\.isActive).count
         let total = networkService.interfaces.count
-        return StatusLabel(active > 0 ? .normal : .alert, "Interfaces : \(active) sur \(total)")
-            .accessibilityLabel("Interfaces actives : \(active) sur \(total)")
-            .help("Interfaces actives : \(active) sur \(total)")
+        return StatusLabel(active > 0 ? .normal : .alert, String(localized: "Interfaces: \(active) of \(total)"))
+            .accessibilityLabel("Active interfaces: \(active) of \(total)")
+            .help("Active interfaces: \(active) of \(total)")
     }
 }
 
@@ -127,7 +127,7 @@ private struct SidebarRow: View {
     var body: some View {
         Button(action: action) {
             Text(item.title)
-                // Le gras est plus haut d’un point : sans hauteur fixe, la sélection décale la liste.
+                // Bold is one point taller: without a fixed height, the selection shifts the list.
                 .frame(height: 16)
                 .modifier(RowStyle(isSelected: isSelected, isHovered: isHovered, hasRule: false))
         }
@@ -138,7 +138,7 @@ private struct SidebarRow: View {
     }
 }
 
-// MARK: - Contenu
+// MARK: - Content
 
 private struct DetailContainer: View {
     @EnvironmentObject var vm: MainViewModel
@@ -157,7 +157,7 @@ private struct DetailContainer: View {
     }
 }
 
-// MARK: - Résultat d'une action
+// MARK: - Result of an action
 
 struct FeedbackBanner: View {
     @EnvironmentObject var profileVM: ProfileViewModel
@@ -169,7 +169,7 @@ struct FeedbackBanner: View {
                     .padding(.bottom, DashboardTheme.rowInset)
             } else if let message = profileVM.applyError {
                 NoticeBar(level: .critical, title: message) {
-                    Button("Fermer le message") { profileVM.dismissFeedback() }
+                    Button("Dismiss") { profileVM.dismissFeedback() }
                         .buttonStyle(.framed)
                         .keyboardShortcut(.cancelAction)
                 }
@@ -183,7 +183,7 @@ struct FeedbackBanner: View {
 
 // MARK: - Import
 
-/// Rien n'est ajouté avant que l'utilisateur ait vu le contenu du fichier.
+/// Nothing is added before the user has seen the content of the file.
 private struct ImportConfirmation: ViewModifier {
     @EnvironmentObject var profileVM: ProfileViewModel
 
@@ -210,15 +210,15 @@ struct ImportReview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DashboardTheme.paragraphSpacing) {
-            Text("Import de profils").font(DashboardTheme.titleFont)
-            Text("Un profil détermine le chemin du trafic réseau. N’importer que des adresses connues.")
+            Text("Import profiles").font(DashboardTheme.titleFont)
+            Text("A profile determines the path of network traffic. Only import addresses you know.")
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 0) {
                 Rule()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        // Une entrée refusée passe en premier : elle demande une vérification.
+                        // A refused entry comes first: it needs checking.
                         ForEach(Array(preview.rejected.enumerated()), id: \.offset) { _, rejected in
                             entry(rejected.name, [rejected.reason], isRejected: true)
                         }
@@ -230,14 +230,14 @@ struct ImportReview: View {
                 Rule()
             }
 
-            Text("Le changement de profil par Wi-Fi est désactivé sur les profils importés.").caption()
+            Text("Wi-Fi switching is turned off on imported profiles.").caption()
             HStack(spacing: 10) {
                 Spacer()
-                Button("Annuler l’import", action: onCancel)
+                Button("Cancel Import", action: onCancel)
                     .buttonStyle(.framed)
                     .keyboardShortcut(.cancelAction)
                 if !preview.profiles.isEmpty {
-                    Button("Importer les profils", action: onImport)
+                    Button("Import Profiles", action: onImport)
                         .buttonStyle(.prominent)
                 }
             }
@@ -250,7 +250,7 @@ struct ImportReview: View {
     private func entry(_ title: String, _ details: [String], isRejected: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             if isRejected {
-                StatusLabel(.alert, "\(title) : non importé").padding(.leading, 3)
+                StatusLabel(.alert, String(localized: "\(title): not imported")).padding(.leading, 3)
             } else {
                 Text(title).bold()
             }
@@ -270,7 +270,7 @@ struct ImportReview: View {
 
 // MARK: - Export
 
-/// Même avertissement pour tous les exports : barre d'outils, menu et profil seul.
+/// Same warning for all exports: toolbar, menu and single profile.
 private struct ExportConfirmation: ViewModifier {
     @EnvironmentObject var profileVM: ProfileViewModel
 
@@ -279,29 +279,29 @@ private struct ExportConfirmation: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.alert("Export sans chiffrement", isPresented: isPresented) {
-            Button("Exporter sans chiffrement") { profileVM.confirmExport() }
-            Button("Annuler l’export", role: .cancel) {}
+        content.alert("Export without encryption", isPresented: isPresented) {
+            Button("Export Without Encryption") { profileVM.confirmExport() }
+            Button("Cancel Export", role: .cancel) {}
         } message: {
-            Text("Les adresses, les serveurs DNS, les proxys et les noms de réseau Wi-Fi seront lisibles dans le fichier.")
+            Text("Addresses, DNS servers, proxies and Wi-Fi network names will be readable in the file.")
         }
     }
 }
 
-// MARK: - Ancienne autorisation
+// MARK: - Old authorization
 
-/// La règle sudoers des versions précédentes reste active tant qu'elle n'est pas supprimée.
+/// The sudoers rule of earlier versions stays active until it is removed.
 struct LegacyRuleBanner: View {
     @EnvironmentObject var legacyRuleVM: LegacyRuleViewModel
 
     var body: some View {
         NoticeBar(
             level: legacyRuleVM.errorMessage == nil ? .alert : .critical,
-            title: "Ancienne autorisation à supprimer",
+            title: String(localized: "Old authorization to remove"),
             message: legacyRuleVM.errorMessage
-                ?? "Elle contourne la protection des réglages réseau de macOS. Reso ne l’utilise plus."
+                ?? String(localized: "It bypasses the protection of macOS network settings. Reso no longer uses it.")
         ) {
-            ActionButton("Supprimer l’autorisation", isBusy: legacyRuleVM.isWorking) {
+            ActionButton(String(localized: "Remove Authorization"), isBusy: legacyRuleVM.isWorking) {
                 Task { await legacyRuleVM.remove() }
             }
             .buttonStyle(.framed)
@@ -309,20 +309,20 @@ struct LegacyRuleBanner: View {
     }
 }
 
-// MARK: - Autorisation à renouveler
+// MARK: - Authorization to renew
 
-/// Après une mise à jour, le service n'obéit plus : il ne reconnaît que l'ancienne version.
+/// After an update, the service no longer obeys: it only recognizes the previous version.
 struct RenewalBanner: View {
     @EnvironmentObject var passwordVM: PasswordViewModel
 
     var body: some View {
         NoticeBar(
             level: passwordVM.errorMessage == nil ? .alert : .critical,
-            title: "Autorisation à renouveler",
+            title: String(localized: "Authorization to renew"),
             message: passwordVM.errorMessage
-                ?? "Elle vaut pour une autre version de Reso, ou un autre compte. Renouveler pour ne plus saisir le mot de passe administrateur."
+                ?? String(localized: "It applies to another version of Reso, or to another account. Renew it to stop entering the administrator password.")
         ) {
-            ActionButton("Renouveler l’autorisation", isBusy: passwordVM.isWorking) {
+            ActionButton(String(localized: "Renew Authorization"), isBusy: passwordVM.isWorking) {
                 Task { await passwordVM.install() }
             }
             .buttonStyle(.framed)

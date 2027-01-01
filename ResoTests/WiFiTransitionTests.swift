@@ -1,7 +1,7 @@
 import XCTest
 @testable import Reso
 
-// MARK: - État Wi-Fi
+// MARK: - Wi-Fi state
 
 final class WiFiStateTests: XCTestCase {
 
@@ -19,15 +19,15 @@ final class WiFiStateTests: XCTestCase {
     }
 
     func testConnected() {
-        XCTAssertEqual(WiFiState(interfaces: [wifi(ssid: "Bureau", link: true)]), .connected("Bureau"))
+        XCTAssertEqual(WiFiState(interfaces: [wifi(ssid: "Office", link: true)]), .connected("Office"))
     }
 
-    /// Perdre son IP n'est pas se déconnecter : cela arrive pendant l'application d'un profil.
+    /// Losing the IP address is not disconnecting: it happens while a profile is applied.
     func testLosingTheAddressIsNotADisconnection() {
-        XCTAssertEqual(WiFiState(interfaces: [wifi(ssid: "Bureau", link: true, active: false)]), .connected("Bureau"))
+        XCTAssertEqual(WiFiState(interfaces: [wifi(ssid: "Office", link: true, active: false)]), .connected("Office"))
     }
 
-    /// Sans autorisation de localisation, macOS masque le nom du réseau.
+    /// Without location access, macOS hides the network name.
     func testHiddenNameIsNotADisconnection() {
         XCTAssertEqual(WiFiState(interfaces: [wifi(ssid: nil, link: true)]), .hidden)
         XCTAssertEqual(WiFiState(interfaces: [wifi(ssid: nil, link: false)]), .disconnected)
@@ -37,30 +37,30 @@ final class WiFiStateTests: XCTestCase {
 
     func testFirstStateNeverTriggers() {
         var detector = WiFiTransitionDetector()
-        XCTAssertNil(detector.transition(to: .connected("Bureau")))
-        XCTAssertNil(detector.transition(to: .connected("Bureau")))
+        XCTAssertNil(detector.transition(to: .connected("Office")))
+        XCTAssertNil(detector.transition(to: .connected("Office")))
     }
 
     func testRealChangesTrigger() {
         var detector = WiFiTransitionDetector()
-        _ = detector.transition(to: .connected("Bureau"))
+        _ = detector.transition(to: .connected("Office"))
         XCTAssertEqual(detector.transition(to: .disconnected), .disconnected)
         XCTAssertNil(detector.transition(to: .disconnected))
-        XCTAssertEqual(detector.transition(to: .connected("Maison")), .connected("Maison"))
+        XCTAssertEqual(detector.transition(to: .connected("Home")), .connected("Home"))
     }
 
     func testMissingInformationIsIgnored() {
         var detector = WiFiTransitionDetector()
         XCTAssertNil(detector.transition(to: nil))
-        _ = detector.transition(to: .connected("Bureau"))
+        _ = detector.transition(to: .connected("Office"))
         XCTAssertNil(detector.transition(to: .hidden))
         XCTAssertNil(detector.transition(to: nil))
-        XCTAssertNil(detector.transition(to: .connected("Bureau")))
-        XCTAssertEqual(detector.transition(to: .connected("Maison")), .connected("Maison"))
+        XCTAssertNil(detector.transition(to: .connected("Office")))
+        XCTAssertEqual(detector.transition(to: .connected("Home")), .connected("Home"))
     }
 }
 
-// MARK: - AutoSwitch de bout en bout (exécuteur simulé)
+// MARK: - AutoSwitch from end to end (simulated executor)
 
 final class AutoSwitchBehaviorTests: XCTestCase {
 
@@ -119,38 +119,38 @@ final class AutoSwitchBehaviorTests: XCTestCase {
 
     @MainActor
     func testStartupDoesNotApplyAnything() async {
-        let bench = Bench(ssid: "Bureau", cooldown: 60, profiles: ["P-Bureau": "Bureau"])
+        let bench = Bench(ssid: "Office", cooldown: 60, profiles: ["P-Office": "Office"])
         defer { bench.cleanUp() }
-        await bench.join("Bureau")
+        await bench.join("Office")
         XCTAssertEqual(bench.applied, [])
     }
 
     @MainActor
     func testJoiningANetworkAppliesItsProfile() async {
-        let bench = Bench(ssid: "Bureau", cooldown: 60, profiles: ["P-Maison": "Maison"])
+        let bench = Bench(ssid: "Office", cooldown: 60, profiles: ["P-Home": "Home"])
         defer { bench.cleanUp() }
-        await bench.join("Bureau")
-        await bench.join("Maison")
-        XCTAssertEqual(bench.applied, ["P-Maison"])
+        await bench.join("Office")
+        await bench.join("Home")
+        XCTAssertEqual(bench.applied, ["P-Home"])
         XCTAssertEqual(bench.history.snapshots.map(\.success), [true])
     }
 
     @MainActor
     func testDisconnectionProfileIsAppliedOnce() async {
-        let bench = Bench(ssid: "Bureau", cooldown: 60, profiles: ["P-Hors ligne": "(disconnected)"])
+        let bench = Bench(ssid: "Office", cooldown: 60, profiles: ["P-Offline": "(disconnected)"])
         defer { bench.cleanUp() }
-        await bench.join("Bureau")
+        await bench.join("Office")
         await bench.join(nil)
         await bench.join(nil)
-        XCTAssertEqual(bench.applied, ["P-Hors ligne"])
+        XCTAssertEqual(bench.applied, ["P-Offline"])
     }
 
-    /// Retour rapide sur un réseau : le profil est appliqué à la fin du délai, pas oublié.
+    /// Quick return to a network: the profile is applied at the end of the delay, not forgotten.
     @MainActor
     func testCooldownPostponesInsteadOfForgetting() async {
-        let bench = Bench(ssid: "Autre", cooldown: 1, profiles: ["P-A": "A", "P-B": "B"])
+        let bench = Bench(ssid: "Other", cooldown: 1, profiles: ["P-A": "A", "P-B": "B"])
         defer { bench.cleanUp() }
-        await bench.join("Autre")
+        await bench.join("Other")
         await bench.join("A")
         await bench.join("B")
         await bench.join("A")
@@ -161,23 +161,23 @@ final class AutoSwitchBehaviorTests: XCTestCase {
 
     @MainActor
     func testDisabledServiceDoesNotReplayOldChanges() async {
-        let bench = Bench(ssid: "Bureau", cooldown: 60, profiles: ["P-Maison": "Maison"])
+        let bench = Bench(ssid: "Office", cooldown: 60, profiles: ["P-Home": "Home"])
         defer { bench.cleanUp() }
-        await bench.join("Bureau")
+        await bench.join("Office")
         bench.service.isEnabled = false
-        await bench.join("Maison")
+        await bench.join("Home")
         bench.service.isEnabled = true
-        await bench.join("Maison")
+        await bench.join("Home")
         XCTAssertEqual(bench.applied, [])
     }
 
-    /// Un changement en attente, remplacé par un plus récent, n'est ni appliqué ni compté comme un échec.
+    /// A pending change replaced by a more recent one is neither applied nor counted as a failure.
     @MainActor
     func testReplacedSwitchIsNotRecordedAsFailure() async {
-        let bench = Bench(ssid: "Autre", cooldown: 60, profiles: ["P-A": "A", "P-B": "B", "P-C": "C"])
+        let bench = Bench(ssid: "Other", cooldown: 60, profiles: ["P-A": "A", "P-B": "B", "P-C": "C"])
         defer { bench.cleanUp() }
         bench.executor.delay = .milliseconds(300)
-        await bench.join("Autre")
+        await bench.join("Other")
         await bench.join("A")
         await bench.join("B")
         await bench.join("C")

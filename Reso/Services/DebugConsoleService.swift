@@ -1,12 +1,12 @@
 import SwiftUI
 
 // MARK: - DebugConsoleService
-// Service de capture des logs en temps réel pour la console debug intégrée.
+// Captures logs live for the built-in debug console.
 
 @MainActor
 final class DebugConsoleService: ObservableObject {
 
-    /// Instance unique : les messages émis avant l'ouverture de la fenêtre sont conservés.
+    /// Single instance: messages emitted before the window opens are kept.
     static let shared = DebugConsoleService()
 
     // MARK: - LogEntry
@@ -31,10 +31,10 @@ final class DebugConsoleService: ObservableObject {
 
         var title: String {
             switch self {
-            case .debug:   return "Débogage"
-            case .info:    return "Information"
-            case .warning: return "Alerte"
-            case .error:   return "Erreur"
+            case .debug:   return String(localized: "Debug")
+            case .info:    return String(localized: "Info")
+            case .warning: return String(localized: "Warning")
+            case .error:   return String(localized: "Error")
             }
         }
 
@@ -75,7 +75,7 @@ final class DebugConsoleService: ObservableObject {
         )
         entries.append(entry)
 
-        // Limiter le nombre d'entrées
+        // Limit the number of entries
         if entries.count > maxEntries {
             entries.removeFirst(entries.count - maxEntries)
         }

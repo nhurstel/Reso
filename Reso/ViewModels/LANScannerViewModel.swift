@@ -2,22 +2,22 @@ import Foundation
 import Combine
 
 // MARK: - LANScannerViewModel
-// Gère le scan du réseau local : ping sweep, ARP, hostname, Bonjour.
+// Scans the local network: ping sweep, ARP, host name, Bonjour.
 
 @MainActor
 final class LANScannerViewModel: ObservableObject {
 
     // MARK: - State
 
-    /// Nom BSD choisi ; nil tant que l'utilisateur n'a rien choisi.
+    /// Selected BSD name; nil until the user chooses.
     @Published var selectedInterfaceName: String?
-    /// Relue à chaque accès : une copie garderait l'ancienne adresse après un changement de réseau.
+    /// Read at each access: a copy would keep the old address after a network change.
     var selectedInterface: NetworkInterface? {
         selectedInterfaceName.flatMap { networkService.interface(named: $0) } ?? networkService.suggestedInterface
     }
     @Published var hosts: [LANHost] = []
     @Published var isScanning: Bool = false
-    @Published var scanProgress: Double = 0         // 0.0 à 1.0
+    @Published var scanProgress: Double = 0         // 0.0 to 1.0
     @Published var scannedCount: Int = 0
     @Published var totalCount: Int = 0
     @Published var scanDuration: TimeInterval = 0
@@ -26,18 +26,14 @@ final class LANScannerViewModel: ObservableObject {
 
     // MARK: - Sort
 
-    enum SortOrder: String, CaseIterable, Identifiable {
-        case byIP = "Adresse IP"
-        case byHostname = "Nom d’hôte"
-        case byResponseTime = "Latence"
-
-        var id: String { rawValue }
+    enum SortOrder {
+        case byIP, byHostname, byResponseTime
     }
 
     // MARK: - WoL
 
     @Published var wolMessage: String?
-    /// Reste affiché jusqu'à sa fermeture.
+    /// Stays visible until it is dismissed.
     @Published var wolError: String?
 
     // MARK: - Dependencies
@@ -62,12 +58,12 @@ final class LANScannerViewModel: ObservableObject {
 
     // MARK: - Computed
 
-    /// Interfaces actives (excluant loopback).
+    /// Active interfaces (loopback excluded).
     var activeInterfaces: [NetworkInterface] {
         networkService.interfaces.filter { $0.isActive && $0.type != .loopback }
     }
 
-    /// Hôtes triés selon l'ordre choisi (uniquement les joignables).
+    /// Hosts in the chosen order (reachable ones only).
     var sortedHosts: [LANHost] {
         let reachable = hosts.filter { $0.isReachable }
         switch sortOrder {
@@ -80,7 +76,7 @@ final class LANScannerViewModel: ObservableObject {
         }
     }
 
-    /// Affichage de la plage de sous-réseau (ex: "192.168.1.42/24").
+    /// Display of the subnet range (e.g. "192.168.1.42/24").
     var subnetRangeDisplay: String {
         guard let iface = selectedInterface,
               let ip = iface.ipv4Address,
@@ -89,19 +85,19 @@ final class LANScannerViewModel: ObservableObject {
         return "\(ip)/\(prefix)"
     }
 
-    /// Vrai si le préfixe est < /22 (trop grand pour être scanné — dépasse 1 024 hôtes).
+    /// True if the prefix is < /22 (too large to scan, more than 1,024 hosts).
     var isSubnetTooLarge: Bool {
         guard let iface = selectedInterface,
               let mask = iface.subnetMask else { return false }
         return IPValidator.prefixLength(from: mask) < 22
     }
 
-    /// Nombre d'hôtes joignables.
+    /// Number of reachable hosts.
     var reachableCount: Int {
         hosts.filter { $0.isReachable }.count
     }
 
-    /// Durée du scan formatée.
+    /// Formatted scan duration.
     var durationDisplay: String {
         guard scanDuration > 0 else { return Measure.absent }
         return Measure.text(scanDuration, digits: 1, unit: "s")
@@ -109,19 +105,19 @@ final class LANScannerViewModel: ObservableObject {
 
     // MARK: - Actions
 
-    /// Lance le scan complet du sous-réseau (5 phases).
+    /// Starts the full scan of the subnet (5 phases).
     func startScan() {
         guard !isScanning else { return }
         guard let iface = selectedInterface,
               let ip = iface.ipv4Address,
               let mask = iface.subnetMask else {
-            errorMessage = "Analyse impossible : aucune interface active. Connecter une interface, puis recommencer."
+            errorMessage = String(localized: "Scan not possible: no active interface. Connect an interface, then try again.")
             return
         }
 
         let ips = LANScannerService.calculateIPRange(ip: ip, mask: mask)
         guard !ips.isEmpty else {
-            errorMessage = "Analyse impossible : sous-réseau invalide ou trop étendu. Limite : /22, soit 1 022 adresses."
+            errorMessage = String(localized: "Scan not possible: invalid or oversized subnet. Limit: /22, or 1,022 addresses.")
             return
         }
 
@@ -137,9 +133,9 @@ final class LANScannerViewModel: ObservableObject {
         let startTime = CFAbsoluteTimeGetCurrent()
         let interfaceName = iface.bsdName
 
-        ResoLogger.scanner.info("Scan démarré : \(ips.count) hôtes sur \(interfaceName)")
+        ResoLogger.scanner.info("Scan started: \(ips.count) hosts on \(interfaceName)")
 
-        // Timer de durée (mise à jour toutes les 200ms)
+        // Duration timer (updated every 200 ms)
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(200))
@@ -151,16 +147,16 @@ final class LANScannerViewModel: ObservableObject {
         scanTask = Task { [weak self] in
             guard let self else { return }
 
-            // Phase 1 : Lecture ARP préexistante
+            // Phase 1: read the existing ARP table
             let arpEntries = await LANScannerService.readARPTable(interface: interfaceName)
             let macs = Dictionary(arpEntries.map { ($0.ip, $0.mac) }, uniquingKeysWith: { first, _ in first })
 
-            // Phase 2 : Ping sweep concurrent — accumulation thread-safe (NSLock + dict O(1)),
-            // flush unique en fin de phase. Évite N re-renders SwiftUI et les O(n) firstIndex
-            // pendant le sweep chaud.
-            // onHostFound est appelé de manière synchrone depuis chaque child task du
-            // withTaskGroup de pingSweep — toutes les insertions sont terminées quand
-            // pingSweep retourne.
+            // Phase 2: concurrent ping sweep, thread-safe accumulation (NSLock + O(1) dict),
+            // single flush at the end of the phase. Avoids N SwiftUI re-renders and O(n) firstIndex
+            // calls during the hot sweep.
+            // onHostFound is called synchronously from each child task of the
+            // withTaskGroup of pingSweep: all insertions are done when
+            // pingSweep returns.
             let accumulator = HostAccumulator()
             self.accumulator = accumulator
 
@@ -188,13 +184,13 @@ final class LANScannerViewModel: ObservableObject {
                 }
             )
 
-            // Scan arrêté : stopScan() a déjà publié les résultats partiels.
+            // Scan stopped: stopScan() has already published the partial results.
             guard !Task.isCancelled else { return }
 
-            // Flush unique vers @Published hosts (un seul re-render SwiftUI)
+            // Single flush to @Published hosts (one SwiftUI re-render)
             self.hosts = accumulator.sortedHosts()
 
-            // Phase 3 : Relire la table ARP (enrichie par les pings)
+            // Phase 3: read the ARP table again (enriched by the pings)
             let updatedARP = await LANScannerService.readARPTable(interface: interfaceName)
             guard !Task.isCancelled else { return }
             for entry in updatedARP {
@@ -203,7 +199,7 @@ final class LANScannerViewModel: ObservableObject {
                 }
             }
 
-            // Noms publiés par le DNS local (souvent la box), par lots pour ménager le résolveur
+            // Names published by the local DNS (often the router), in batches to spare the resolver
             let addresses = self.hosts.map(\.ipAddress)
             async let bonjour = LANScannerService.discoverBonjourServiceNames(timeout: 5.0)
             for start in stride(from: 0, to: addresses.count, by: 16) {
@@ -220,9 +216,9 @@ final class LANScannerViewModel: ObservableObject {
                 }
             }
 
-            // Phase 4 : Bonjour — découverte + résolution forward (nom de service → IP via mDNS)
-            // Stratégie : "Freebox Server" → "Freebox-Server.local" → getaddrinfo → 192.168.1.254
-            // Plus fiable que la résolution inverse PTR (non configurée sur la plupart des réseaux).
+            // Phase 4: Bonjour discovery + forward resolution (service name → IP through mDNS)
+            // Strategy: "Freebox Server" → "Freebox-Server.local" → getaddrinfo → 192.168.1.254
+            // More reliable than reverse PTR resolution (not configured on most networks).
             let services = await bonjour
             guard !Task.isCancelled else { return }
             await withTaskGroup(of: (ip: String, name: String, type: String)?.self) { group in
@@ -245,16 +241,16 @@ final class LANScannerViewModel: ObservableObject {
                 }
             }
 
-            // Fin du scan
+            // End of the scan
             guard !Task.isCancelled else { return }
             self.scanDuration = CFAbsoluteTimeGetCurrent() - startTime
             self.isScanning = false
             self.timerTask?.cancel()
-            ResoLogger.scanner.info("Scan terminé : \(self.reachableCount) hôtes trouvés en \(self.durationDisplay)")
+            ResoLogger.scanner.info("Scan finished: \(self.reachableCount) hosts found in \(self.durationDisplay)")
         }
     }
 
-    /// Arrête le scan en cours.
+    /// Stops the current scan.
     func stopScan() {
         guard isScanning else { return }
         scanTask?.cancel()
@@ -263,7 +259,7 @@ final class LANScannerViewModel: ObservableObject {
         scanTask = nil
         timerTask = nil
         isScanning = false
-        ResoLogger.scanner.info("Scan annulé par l'utilisateur")
+        ResoLogger.scanner.info("Scan cancelled by the user")
     }
 
     // MARK: - Wake-on-LAN
@@ -273,9 +269,9 @@ final class LANScannerViewModel: ObservableObject {
         let broadcast = computeBroadcastAddress()
         do {
             try WoLService.wake(macAddress: mac, broadcastAddress: broadcast)
-            showWoLSuccess("Paquet de réveil de « \(host.displayName) » envoyé")
+            showWoLSuccess(String(localized: "Wake packet sent to “\(host.displayName)”"))
         } catch {
-            wolError = "Réveil impossible : \(error.localizedDescription)"
+            wolError = String(localized: "Wake failed: \(error.localizedDescription)")
         }
     }
 
@@ -283,16 +279,16 @@ final class LANScannerViewModel: ObservableObject {
         do {
             try WoLService.wake(macAddress: device.macAddress, broadcastAddress: device.broadcastAddress)
             wolStore.recordWake(device)
-            showWoLSuccess("Paquet de réveil de « \(device.name) » envoyé")
+            showWoLSuccess(String(localized: "Wake packet sent to “\(device.name)”"))
         } catch {
-            wolError = "Réveil impossible : \(error.localizedDescription)"
+            wolError = String(localized: "Wake failed: \(error.localizedDescription)")
         }
     }
 
-    /// Ce qui est fait, et l'heure. Le message s'efface seul.
+    /// What was done, and the time. The message disappears by itself.
     private func showWoLSuccess(_ message: String) {
         wolError = nil
-        wolMessage = "\(message) à \(Measure.time(Date()))"
+        wolMessage = String(localized: "\(message) at \(Measure.time(Date()))")
         wolMessageTask?.cancel()
         wolMessageTask = Task {
             try? await Task.sleep(for: .seconds(5))
@@ -309,7 +305,7 @@ final class LANScannerViewModel: ObservableObject {
             broadcastAddress: computeBroadcastAddress()
         )
         wolStore.add(device)
-        showWoLSuccess("Équipement « \(host.displayName) » enregistré")
+        showWoLSuccess(String(localized: "Device “\(host.displayName)” saved"))
     }
 
     private func computeBroadcastAddress() -> String {
@@ -328,7 +324,7 @@ final class LANScannerViewModel: ObservableObject {
 
     // MARK: - Helpers
 
-    /// Compare deux adresses IP numériquement pour le tri.
+    /// Compares two IP addresses numerically, for sorting.
     private static func compareIPs(_ a: String, _ b: String) -> Bool {
         let aParts = a.split(separator: ".").compactMap { Int($0) }
         let bParts = b.split(separator: ".").compactMap { Int($0) }
@@ -340,11 +336,11 @@ final class LANScannerViewModel: ObservableObject {
 }
 
 // MARK: - HostAccumulator
-// Accumulateur thread-safe (NSLock) pour le ping sweep concurrent.
-// Remplace le pattern firstIndex(where:) O(n) + N re-renders par un dictionnaire O(1)
-// et un flush unique vers @Published hosts après la fin du sweep.
-// onHostFound est appelé de façon synchrone depuis les child tasks du TaskGroup de
-// pingSweep — NSLock suffit, pas besoin d'actor.
+// Thread-safe accumulator (NSLock) for the concurrent ping sweep.
+// Replaces the firstIndex(where:) O(n) + N re-renders pattern with an O(1) dictionary
+// and a single flush to @Published hosts after the sweep.
+// onHostFound is called synchronously from the child tasks of the pingSweep
+// TaskGroup: NSLock is enough, no actor needed.
 
 private final class HostAccumulator: @unchecked Sendable {
     private var store: [String: LANHost] = [:]

@@ -24,7 +24,7 @@ final class ThroughputMeterTests: XCTestCase {
         XCTAssertEqual(rate.bytesOut, 200, accuracy: 0.01)
     }
 
-    /// Le noyau expose des compteurs 32 bits : ils repassent par zéro tous les 4 Gio.
+    /// The kernel exposes 32-bit counters: they wrap around every 4 GiB.
     func testCounterWrapAroundKeepsCounting() {
         var meter = ThroughputMeter()
         meter.record(InterfaceCounters(bytesIn: .max - 499, bytesOut: 0), at: start)
@@ -45,7 +45,7 @@ final class ThroughputMeterTests: XCTestCase {
         XCTAssertEqual(meter.totalIn, 10_000_000_000)
     }
 
-    /// Clé USB débranchée puis rebranchée : pas de pic fantôme au retour.
+    /// USB adapter unplugged then plugged back in: no phantom peak on return.
     func testMissingInterfaceStartsANewReference() {
         var meter = ThroughputMeter()
         meter.record(InterfaceCounters(bytesIn: 9_000, bytesOut: 9_000), at: start)
@@ -56,7 +56,7 @@ final class ThroughputMeterTests: XCTestCase {
         XCTAssertEqual(meter.totalIn, 100)
     }
 
-    /// Interface recréée entre deux lectures : les compteurs repartent de zéro, ce n'est pas un tour complet.
+    /// Interface recreated between two readings: the counters restart from zero, it is not a full wrap.
     func testCounterResetIsNotAWrapAround() {
         var meter = ThroughputMeter()
         meter.record(InterfaceCounters(bytesIn: 900_000, bytesOut: 0), at: start)
@@ -70,11 +70,11 @@ final class ThroughputMeterTests: XCTestCase {
     }
 }
 
-// MARK: - Statistiques
+// MARK: - Statistics
 
 extension MonitoringStatsTests {
 
-    /// Régression : la soustraction de deux UInt64 faisait planter l'app.
+    /// Regression: subtracting two UInt64 values crashed the app.
     func testComputeSurvivesDecreasingCounters() {
         func sample(_ bytes: UInt64) -> MonitoringSample {
             MonitoringSample(
@@ -87,11 +87,11 @@ extension MonitoringStatsTests {
     }
 }
 
-// MARK: - MonitoringService avec une sonde simulée
+// MARK: - MonitoringService with a simulated probe
 
 final class MonitoringCollectionTests: XCTestCase {
 
-    /// Compteurs scriptés, un par lecture ; le dernier se répète.
+    /// Scripted counters, one per reading; the last one repeats.
     private final class Script: @unchecked Sendable {
         private let lock = NSLock()
         private var values: [InterfaceCounters?]
@@ -108,7 +108,7 @@ final class MonitoringCollectionTests: XCTestCase {
         for _ in 0..<400 where !condition() {
             try? await Task.sleep(for: .milliseconds(10))
         }
-        XCTAssertTrue(condition(), "condition jamais atteinte")
+        XCTAssertTrue(condition(), "condition never met")
     }
 
     @MainActor
@@ -129,7 +129,7 @@ final class MonitoringCollectionTests: XCTestCase {
         XCTAssertEqual(service.currentLatency, 3)
     }
 
-    /// Une mesure lancée avant un redémarrage ne doit pas polluer la nouvelle session.
+    /// A measurement started before a restart must not pollute the new session.
     @MainActor
     func testRestartIgnoresTheMeasureInProgress() async {
         let service = MonitoringService(

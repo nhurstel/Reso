@@ -1,9 +1,9 @@
 import XCTest
 @testable import Reso
 
-// MARK: - Exécution réelle, avec un faux outil
-// Les commandes passent vraiment par /bin/sh ou par un processus, mais le binaire
-// appelé est un script qui note ses arguments : la configuration réseau n'est pas touchée.
+// MARK: - Real execution, with a fake tool
+// The commands really go through /bin/sh or a process, but the binary
+// called is a script that records its arguments: the network configuration is not touched.
 
 final class NetworkSetupExecutorTests: XCTestCase {
 
@@ -11,7 +11,7 @@ final class NetworkSetupExecutorTests: XCTestCase {
         let path: String
         let log: URL
 
-        /// - Parameter failingOn: sous-commande qui doit échouer.
+        /// - Parameter failingOn: subcommand that must fail.
         init(failingOn: String? = nil, status: Int = 4) throws {
             let directory = StorageLocation.ephemeral().directory
             log = directory.appendingPathComponent("log")
@@ -20,8 +20,8 @@ final class NetworkSetupExecutorTests: XCTestCase {
             try """
             #!/bin/sh
             { printf '%s' "$1"; shift; for a in "$@"; do printf '|%s' "$a"; done; echo; } >> '\(log.path)'
-            tail -1 '\(log.path)' | grep -q '^\(failingOn ?? "jamais")' || exit 0
-            echo '** Error: refusé par le faux outil'; exit \(status)
+            tail -1 '\(log.path)' | grep -q '^\(failingOn ?? "never")' || exit 0
+            echo '** Error: refused by the fake tool'; exit \(status)
             """.write(to: url, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
         }
@@ -35,7 +35,7 @@ final class NetworkSetupExecutorTests: XCTestCase {
         }
     }
 
-    // MARK: - Script unique (invite administrateur)
+    // MARK: - Single script (administrator prompt)
 
     func testScriptPassesArgumentsLiterally() async throws {
         let tool = try FakeTool()
@@ -47,19 +47,19 @@ final class NetworkSetupExecutorTests: XCTestCase {
     }
 
     func testScriptStopsAtFirstFailureAndRollsBack() async throws {
-        let tool = try FakeTool(failingOn: "-deux")
+        let tool = try FakeTool(failingOn: "-two")
         let script = RealNetworkSetupExecutor.script(
-            [tool.command("-un"), tool.command("-deux"), tool.command("-trois")],
-            rollback: [tool.command("-retour1"), tool.command("-retour2")])
+            [tool.command("-one"), tool.command("-two"), tool.command("-three")],
+            rollback: [tool.command("-undo1"), tool.command("-undo2")])
         let output = try await ProcessRunner.run("/bin/sh", ["-c", script])
-        XCTAssertEqual(tool.calls, ["-un", "-deux", "-retour1", "-retour2"])
+        XCTAssertEqual(tool.calls, ["-one", "-two", "-undo1", "-undo2"])
         XCTAssertEqual(output.status, 1)
-        XCTAssertEqual(output.stderr.trimmingCharacters(in: .newlines), "** Error: refusé par le faux outil")
+        XCTAssertEqual(output.stderr.trimmingCharacters(in: .newlines), "** Error: refused by the fake tool")
     }
 
-    // MARK: - Exécution directe, puis invite administrateur
+    // MARK: - Direct execution, then administrator prompt
 
-    /// Remplace l'invite : exécute le script sans privilège et garde une trace des demandes.
+    /// Replaces the prompt: runs the script without privileges and records the requests.
     private final class FakePrompt: @unchecked Sendable {
         private(set) var scripts: [String] = []
 
@@ -78,67 +78,67 @@ final class NetworkSetupExecutorTests: XCTestCase {
 
     func testAllowedCommandsRunInOrderWithoutPrompt() async throws {
         let tool = try FakeTool()
-        try await executor.execute([tool.command("-un", "Wi-Fi"), tool.command("-deux")], rollback: [])
-        XCTAssertEqual(tool.calls, ["-un|Wi-Fi", "-deux"])
+        try await executor.execute([tool.command("-one", "Wi-Fi"), tool.command("-two")], rollback: [])
+        XCTAssertEqual(tool.calls, ["-one|Wi-Fi", "-two"])
         XCTAssertEqual(prompt.scripts, [])
     }
 
     func testFailureRollsBackAndReportsTheOriginalErrorWithoutPrompt() async throws {
-        let tool = try FakeTool(failingOn: "-deux")
+        let tool = try FakeTool(failingOn: "-two")
         await XCTAssertThrowsErrorAsync(try await executor.execute(
-            [tool.command("-un"), tool.command("-deux"), tool.command("-trois")],
-            rollback: [tool.command("-retour")])) { error in
-            XCTAssertTrue(error.localizedDescription.contains("refusé par le faux outil"), error.localizedDescription)
+            [tool.command("-one"), tool.command("-two"), tool.command("-three")],
+            rollback: [tool.command("-undo")])) { error in
+            XCTAssertTrue(error.localizedDescription.contains("refused by the fake tool"), error.localizedDescription)
         }
-        XCTAssertEqual(tool.calls, ["-un", "-deux", "-retour"])
+        XCTAssertEqual(tool.calls, ["-one", "-two", "-undo"])
         XCTAssertEqual(prompt.scripts, [])
     }
 
-    /// Compte standard, ou option « Exiger un mot de passe d’administrateur » activée.
-    /// Le faux outil refuse aussi avec l'invite : l'essai direct et le lot sont tous deux visibles.
+    /// Standard account, or "Require an administrator password" option turned on.
+    /// The fake tool also refuses with the prompt: the direct attempt and the batch are both visible.
     func testRefusalRunsTheWholeBatchWithASinglePrompt() async throws {
-        let tool = try FakeTool(failingOn: "-un", status: 14)
-        let commands = [tool.command("-un"), tool.command("-deux")]
-        let rollback = [tool.command("-retour")]
+        let tool = try FakeTool(failingOn: "-one", status: 14)
+        let commands = [tool.command("-one"), tool.command("-two")]
+        let rollback = [tool.command("-undo")]
         await XCTAssertThrowsErrorAsync(try await executor.execute(commands, rollback: rollback))
         XCTAssertEqual(prompt.scripts, [RealNetworkSetupExecutor.script(commands, rollback: rollback)])
-        XCTAssertEqual(tool.calls, ["-un", "-un", "-retour"])
+        XCTAssertEqual(tool.calls, ["-one", "-one", "-undo"])
     }
 
-    /// Après une première modification, un refus est un échec : le lot n'est pas rejoué.
+    /// After a first change, a refusal is a failure: the batch is not run again.
     func testLateRefusalRollsBackInsteadOfPrompting() async throws {
-        let tool = try FakeTool(failingOn: "-deux", status: 14)
+        let tool = try FakeTool(failingOn: "-two", status: 14)
         await XCTAssertThrowsErrorAsync(try await executor.execute(
-            [tool.command("-un"), tool.command("-deux")], rollback: [tool.command("-retour")]))
-        XCTAssertEqual(tool.calls, ["-un", "-deux", "-retour"])
+            [tool.command("-one"), tool.command("-two")], rollback: [tool.command("-undo")]))
+        XCTAssertEqual(tool.calls, ["-one", "-two", "-undo"])
         XCTAssertEqual(prompt.scripts, [])
     }
 
-    /// Relancer mDNSResponder exige root dans tous les cas : inutile d'essayer sans.
+    /// Restarting mDNSResponder always requires root: no point in trying without it.
     func testCommandsThatNeedRootGoStraightToThePrompt() async throws {
         let tool = try FakeTool()
-        let command = PrivilegedCommand(executable: tool.path, arguments: ["-un"], needsRoot: true)
+        let command = PrivilegedCommand(executable: tool.path, arguments: ["-one"], needsRoot: true)
         try await executor.execute([command], rollback: [])
         XCTAssertEqual(prompt.scripts.count, 1)
-        XCTAssertEqual(tool.calls, ["-un"])
+        XCTAssertEqual(tool.calls, ["-one"])
         XCTAssertTrue(PrivilegedCommand.flushDNS.contains { $0.needsRoot })
     }
 
-    /// Service installé : il prend le relais de l'invite, pour le lot entier.
+    /// Service installed: it replaces the prompt, for the whole batch.
     func testServiceReplacesThePromptWhenActive() async throws {
-        let refused = try FakeTool(failingOn: "-un", status: 14), accepted = try FakeTool()
+        let refused = try FakeTool(failingOn: "-one", status: 14), accepted = try FakeTool()
         var executor = executor
         executor.service = .fixed(.active)
         executor.service.run = { try await ProcessRunner.run(accepted.path, $0.arguments) }
-        try await executor.execute([refused.command("-un"), refused.command("-deux")], rollback: [])
-        XCTAssertEqual(refused.calls, ["-un"])
-        XCTAssertEqual(accepted.calls, ["-un", "-deux"])
+        try await executor.execute([refused.command("-one"), refused.command("-two")], rollback: [])
+        XCTAssertEqual(refused.calls, ["-one"])
+        XCTAssertEqual(accepted.calls, ["-one", "-two"])
         XCTAssertEqual(prompt.scripts, [])
     }
 
     func testPromptRemainsWhenTheServiceCannotBeUsed() async throws {
         let tool = try FakeTool()
-        let command = PrivilegedCommand(executable: tool.path, arguments: ["-un"], needsRoot: true)
+        let command = PrivilegedCommand(executable: tool.path, arguments: ["-one"], needsRoot: true)
         for (index, status) in [PrivilegedServiceStatus.unsupported, .notInstalled, .outdated, .blocked].enumerated() {
             var executor = executor
             executor.service = .fixed(status)
@@ -149,16 +149,16 @@ final class NetworkSetupExecutorTests: XCTestCase {
 
     func testControlCharactersAreRefusedBeforeRunning() async throws {
         let tool = try FakeTool()
-        await XCTAssertThrowsErrorAsync(try await executor.execute([tool.command("-un", "a\nb")], rollback: []))
+        await XCTAssertThrowsErrorAsync(try await executor.execute([tool.command("-one", "a\nb")], rollback: []))
         XCTAssertEqual(tool.calls, [])
         XCTAssertEqual(prompt.scripts, [])
     }
 
-    /// Vrai outil, service inexistant : aucun réglage ne peut changer.
-    /// Selon le compte, macOS refuse l'accès (code attendu) ou le nom du service.
+    /// Real tool, nonexistent service: no setting can change.
+    /// Depending on the account, macOS refuses access (expected code) or the service name.
     func testRealToolReportsARefusalWithTheExpectedStatus() async throws {
         let output = try await ProcessRunner.run(
-            "/usr/sbin/networksetup", ["-setdnsservers", "Reso-Service-Inexistant", "192.0.2.1"])
+            "/usr/sbin/networksetup", ["-setdnsservers", "Reso-Nonexistent-Service", "192.0.2.1"])
         XCTAssertFalse(output.succeeded)
         XCTAssertEqual(
             output.status == RealNetworkSetupExecutor.refusedStatus,
@@ -171,13 +171,13 @@ final class NetworkSetupExecutorTests: XCTestCase {
 final class ProcessRunnerTests: XCTestCase {
 
     func testSeparatesOutputAndStatus() async throws {
-        let output = try await ProcessRunner.run("/bin/sh", ["-c", "echo sortie; echo erreur >&2; exit 3"])
-        XCTAssertEqual(output.stdout, "sortie\n")
-        XCTAssertEqual(output.message, "erreur")
+        let output = try await ProcessRunner.run("/bin/sh", ["-c", "echo output; echo error >&2; exit 3"])
+        XCTAssertEqual(output.stdout, "output\n")
+        XCTAssertEqual(output.message, "error")
         XCTAssertEqual(output.status, 3)
     }
 
-    /// Au-delà de 64 Ko, un pipe non lu bloque le processus pour toujours.
+    /// Beyond 64 KB, an unread pipe blocks the process forever.
     func testLargeOutputDoesNotBlock() async throws {
         let output = try await ProcessRunner.run("/bin/sh", ["-c", "head -c 500000 /dev/zero | tr '\\0' x"], timeout: 10)
         XCTAssertEqual(output.stdout.count, 500_000)
@@ -191,7 +191,7 @@ final class ProcessRunnerTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(start), 3)
     }
 
-    /// Un processus root lancé par sudo ignore nos signaux : on rend quand même la main.
+    /// A root process launched by sudo ignores our signals: the call returns anyway.
     func testTimeoutReturnsEvenIfTheProcessIgnoresSignals() async {
         let start = Date()
         await XCTAssertThrowsErrorAsync(try await ProcessRunner.run(
@@ -214,10 +214,10 @@ final class ProcessRunnerTests: XCTestCase {
 
     func testStreamDeliversLinesThenExit() async {
         var events: [ProcessEvent] = []
-        for await event in ProcessRunner.stream("/bin/sh", ["-c", "echo un; echo deux >&2; printf trois; exit 2"]) {
+        for await event in ProcessRunner.stream("/bin/sh", ["-c", "echo one; echo two >&2; printf three; exit 2"]) {
             events.append(event)
         }
-        XCTAssertEqual(events, [.line("un"), .line("deux"), .line("trois"), .exit(2)])
+        XCTAssertEqual(events, [.line("one"), .line("two"), .line("three"), .exit(2)])
     }
 
     func testLineBufferKeepsSplitCharactersIntact() {

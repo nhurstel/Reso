@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - DiagnosticView
-// Ping, traceroute, résolution DNS, adresse IP publique et débit.
+// Ping, traceroute, DNS lookup, public IP address and speed.
 
 struct DiagnosticView: View {
     @StateObject private var vm: DiagnosticViewModel
@@ -12,10 +12,10 @@ struct DiagnosticView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader("Diagnostic")
+            PageHeader(String(localized: "Diagnostics"))
             TabLinks(
-                label: "Outils de diagnostic", options: DiagnosticViewModel.DiagnosticTab.allCases,
-                selection: $vm.selectedTab, title: \.rawValue)
+                label: String(localized: "Diagnostic tools"), options: DiagnosticViewModel.DiagnosticTab.allCases,
+                selection: $vm.selectedTab, title: \.label)
             .padding(.horizontal, DashboardTheme.margin)
             .padding(.bottom, 12)
             Rule()
@@ -31,9 +31,9 @@ struct DiagnosticView: View {
     }
 }
 
-// MARK: - Mise en page commune
+// MARK: - Shared layout
 
-/// Une phrase, les paramètres et l'action, puis le résultat sur toute la hauteur restante.
+/// One sentence, the parameters and the action, then the result over the remaining height.
 struct DiagnosticPage<Controls: View, Result: View>: View {
     let summary: String
     @ViewBuilder let controls: Controls
@@ -54,7 +54,7 @@ struct DiagnosticPage<Controls: View, Result: View>: View {
     }
 }
 
-/// Action longue : le bouton affiche les graduations, un second bouton permet de l'arrêter.
+/// Long action: the button shows the tick marks, a second button stops it.
 struct RunButton: View {
     let title: String
     let stopTitle: String
@@ -77,7 +77,7 @@ struct RunButton: View {
     }
 }
 
-/// Sortie brute d'une commande. Suit la dernière ligne.
+/// Raw output of a command. Follows the last line.
 struct CommandOutput: View {
     let lines: [String]
 
@@ -120,21 +120,21 @@ private struct PingView: View {
     @ObservedObject var vm: DiagnosticViewModel
 
     var body: some View {
-        DiagnosticPage(summary: "Envoie des paquets ICMP à un hôte, puis mesure la latence et les pertes.") {
+        DiagnosticPage(summary: String(localized: "Sends ICMP packets to a host, then measures latency and packet loss.")) {
             TextInput(
-                label: "Nom d’hôte ou adresse IP", text: $vm.pingHost, example: "example.com",
+                label: String(localized: "Host name or IP address"), text: $vm.pingHost, example: "example.com",
                 error: vm.pingError, isData: true, onSubmit: vm.startPing)
-            Stepper("Paquets : \(vm.pingCount)", value: $vm.pingCount, in: 1...100)
+            Stepper("Packets: \(vm.pingCount)", value: $vm.pingCount, in: 1...100)
                 .fixedSize()
-                .help("De 1 à 100 paquets")
+                .help("From 1 to 100 packets")
             RunButton(
-                title: "Ping", stopTitle: "Arrêter", isRunning: vm.isPinging,
+                title: String(localized: "Ping"), stopTitle: String(localized: "Stop"), isRunning: vm.isPinging,
                 isDisabled: vm.pingHost.isBlank, start: vm.startPing, stop: vm.stopPing)
         } result: {
             if vm.pingOutput.isEmpty {
                 EmptyState(
-                    message: vm.isPinging ? "Ping en cours" : "Aucune mesure",
-                    detail: vm.isPinging ? nil : "Saisir un hôte, puis lancer le ping.")
+                    message: vm.isPinging ? String(localized: "Ping in progress") : String(localized: "No measurement"),
+                    detail: vm.isPinging ? nil : String(localized: "Enter a host, then start the ping."))
             } else {
                 CommandOutput(lines: vm.pingOutput)
             }
@@ -142,31 +142,31 @@ private struct PingView: View {
     }
 }
 
-// MARK: - Résolution DNS
+// MARK: - DNS lookup
 
 private struct DNSLookupView: View {
     @ObservedObject var vm: DiagnosticViewModel
 
     private static let recordTypes: [(type: String, meaning: String)] = [
-        ("A", "Adresse IPv4 du domaine"),
-        ("AAAA", "Adresse IPv6 du domaine"),
-        ("MX", "Serveurs de messagerie"),
-        ("NS", "Serveurs DNS faisant autorité"),
-        ("TXT", "Texte libre (SPF, DKIM…)"),
-        ("CNAME", "Alias vers un autre domaine"),
-        ("SOA", "Autorité de la zone DNS"),
-        ("PTR", "Nom associé à une adresse IP")
+        ("A", String(localized: "IPv4 address of the domain")),
+        ("AAAA", String(localized: "IPv6 address of the domain")),
+        ("MX", String(localized: "Mail servers")),
+        ("NS", String(localized: "Authoritative DNS servers")),
+        ("TXT", String(localized: "Free text (SPF, DKIM…)")),
+        ("CNAME", String(localized: "Alias to another domain")),
+        ("SOA", String(localized: "DNS zone authority")),
+        ("PTR", String(localized: "Name associated with an IP address"))
     ]
 
     var body: some View {
-        DiagnosticPage(summary: "Demande aux serveurs DNS les informations d’un nom de domaine.") {
+        DiagnosticPage(summary: String(localized: "Asks the DNS servers for information about a domain name.")) {
             TextInput(
-                label: "Nom de domaine", text: $vm.dnsHost, example: "example.com",
+                label: String(localized: "Domain name"), text: $vm.dnsHost, example: "example.com",
                 error: vm.dnsHostError, isData: true, onSubmit: vm.performDNSLookup)
             SelectMenu(
-                label: "Type d’enregistrement", options: DiagnosticViewModel.recordTypes,
+                label: String(localized: "Record type"), options: DiagnosticViewModel.recordTypes,
                 selection: $vm.dnsRecordType, title: { $0 })
-            ActionButton("Lancer la résolution", isBusy: vm.isLookingUp, action: vm.performDNSLookup)
+            ActionButton(String(localized: "Look Up"), isBusy: vm.isLookingUp, action: vm.performDNSLookup)
                 .buttonStyle(.prominent)
                 .disabled(vm.dnsHost.isBlank)
         } result: {
@@ -175,10 +175,10 @@ private struct DNSLookupView: View {
                     if let failure = vm.dnsFailure {
                         ErrorText(failure)
                     } else if let result = vm.dnsResult {
-                        DataSection("Résultat, type \(vm.dnsRecordType)") {
+                        DataSection(String(localized: "Result, type \(vm.dnsRecordType)")) {
                             Group {
                                 if result.isEmpty {
-                                    StatusLabel(.empty, "Aucun enregistrement de ce type")
+                                    StatusLabel(.empty, String(localized: "No record of this type"))
                                 } else {
                                     MonoText(result)
                                 }
@@ -187,7 +187,7 @@ private struct DNSLookupView: View {
                             .padding(.vertical, 6)
                         }
                     }
-                    DataSection("Types d’enregistrement") {
+                    DataSection(String(localized: "Record types")) {
                         ForEach(Self.recordTypes, id: \.type) { record in
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 Text(record.type).font(DashboardTheme.dataFont).frame(width: 60, alignment: .leading)
@@ -204,29 +204,29 @@ private struct DNSLookupView: View {
     }
 }
 
-// MARK: - Adresse IP publique
+// MARK: - Public IP address
 
 private struct ExternalIPView: View {
     @ObservedObject var vm: DiagnosticViewModel
 
     var body: some View {
-        DiagnosticPage(summary: "Adresse IP visible depuis Internet, fournie par le service api.ipify.org.") {
-            ActionButton("Afficher l’adresse publique", isBusy: vm.isFetchingIP, action: vm.fetchExternalIP)
+        DiagnosticPage(summary: String(localized: "IP address visible from the Internet, provided by api.ipify.org.")) {
+            ActionButton(String(localized: "Show Public Address"), isBusy: vm.isFetchingIP, action: vm.fetchExternalIP)
                 .buttonStyle(.prominent)
         } result: {
             if let error = vm.externalIPError {
                 ErrorText(error).padding(DashboardTheme.margin)
             } else if vm.externalIP.isEmpty {
                 EmptyState(
-                    message: "Aucune adresse reçue",
-                    detail: "La demande transmet l’adresse publique du Mac à api.ipify.org.")
+                    message: String(localized: "No address received"),
+                    detail: String(localized: "The request sends this Mac’s public address to api.ipify.org."))
             } else {
                 VStack(alignment: .leading, spacing: DashboardTheme.titleSpacing) {
                     Text(vm.externalIP)
                         .font(.custom("Menlo", fixedSize: 18).bold())
                         .textSelection(.enabled)
-                    if let date = vm.externalIPDate { Text("Reçue à \(Measure.time(date))").caption() }
-                    Button("Copier l’adresse") { vm.externalIP.copyToPasteboard() }
+                    if let date = vm.externalIPDate { Text("Received at \(Measure.time(date))").caption() }
+                    Button("Copy Address") { vm.externalIP.copyToPasteboard() }
                         .buttonStyle(.framed)
                 }
                 .padding(DashboardTheme.margin)

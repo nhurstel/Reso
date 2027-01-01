@@ -1,8 +1,8 @@
 import Foundation
 
 // MARK: - WidgetData
-// Données partagées entre l'app principale et le widget.
-// Stockées via UserDefaults(suiteName:) pour fonctionner sans App Group en dev.
+// Data shared between the app and the widget.
+// Stored through UserDefaults(suiteName:) to work without an App Group.
 
 struct WidgetData: Codable, Equatable {
     let activeInterfaceName: String?
@@ -11,10 +11,10 @@ struct WidgetData: Codable, Equatable {
     let isConnected: Bool
     var lastUpdated: Date
 
-    // Throughput (pour widget medium)
+    // Throughput (medium widget)
     let throughputSamples: [ThroughputSample]?
 
-    // Profils favoris (pour widget large)
+    // Favorite profiles (large widget)
     let favoriteProfiles: [FavoriteProfileInfo]?
 
     struct ThroughputSample: Codable, Equatable {
@@ -30,12 +30,12 @@ struct WidgetData: Codable, Equatable {
         let summary: String
     }
 
-    /// L'app confirme les données à cet intervalle, même sans changement.
+    /// The app confirms the data at this interval, even without a change.
     static let refreshInterval: TimeInterval = 15 * 60
-    /// Périmées après trois confirmations manquées : l'app est fermée ou le Mac en veille.
+    /// Outdated after three missed confirmations: the app is closed or the Mac is asleep.
     var staleDate: Date { lastUpdated.addingTimeInterval(3 * Self.refreshInterval) }
 
-    /// Compare ce que le widget affiche, sans tenir compte de l'heure de mise à jour.
+    /// Compares what the widget shows, ignoring the update time.
     func hasSameContent(as other: WidgetData) -> Bool {
         var copy = other
         copy.lastUpdated = lastUpdated
@@ -56,7 +56,7 @@ enum WidgetDataProvider {
         }
     }
 
-    /// Nil si l'app n'a encore rien publié.
+    /// Nil if the app has not published anything yet.
     static func load() -> WidgetData? {
         UserDefaults(suiteName: suiteName)?.data(forKey: key)
             .flatMap { try? JSONDecoder().decode(WidgetData.self, from: $0) }

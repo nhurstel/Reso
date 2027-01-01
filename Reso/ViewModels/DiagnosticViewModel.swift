@@ -8,14 +8,20 @@ final class DiagnosticViewModel: ObservableObject {
 
     // MARK: - Tab selection
 
-    enum DiagnosticTab: String, CaseIterable, Identifiable {
-        case ping = "Ping"
-        case traceroute = "Traceroute"
-        case dns = "Résolution DNS"
-        case externalIP = "Adresse publique"
-        case speedTest  = "Débit"
+    enum DiagnosticTab: CaseIterable, Identifiable {
+        case ping, traceroute, dns, externalIP, speedTest
 
-        var id: String { rawValue }
+        var id: Self { self }
+
+        var label: String {
+            switch self {
+            case .ping:       return "Ping"
+            case .traceroute: return "Traceroute"
+            case .dns:        return String(localized: "DNS Lookup")
+            case .externalIP: return String(localized: "Public Address")
+            case .speedTest:  return String(localized: "Speed")
+            }
+        }
     }
 
     @Published var selectedTab: DiagnosticTab = .ping
@@ -33,7 +39,7 @@ final class DiagnosticViewModel: ObservableObject {
 
     @Published var dnsHost: String = "" { didSet { dnsHostError = nil } }
     @Published var dnsRecordType: String = "A"
-    /// Réponse reçue, vide si aucun enregistrement n'existe. Nil avant la première requête.
+    /// Answer received, empty if no record exists. Nil before the first query.
     @Published var dnsResult: String?
     @Published private(set) var dnsHostError: String?
     @Published private(set) var dnsFailure: String?
@@ -60,7 +66,7 @@ final class DiagnosticViewModel: ObservableObject {
 
     // MARK: - Ping actions
 
-    private static let invalidHost = "Hôte invalide. Saisir un nom de domaine ou une adresse IP."
+    private static let invalidHost = String(localized: "Invalid host. Enter a domain name or an IP address.")
 
     func startPing() {
         guard !isPinging else { return }
@@ -89,11 +95,11 @@ final class DiagnosticViewModel: ObservableObject {
     }
 
     private static func ending(_ tool: String, _ status: Int32) -> String {
-        "\(tool) terminé à \(Measure.time(Date()))" + (status == 0 ? "" : ", code \(status)")
+        String(localized: "\(tool) finished at \(Measure.time(Date()))") + (status == 0 ? "" : ", code \(status)")
     }
 
     private static func stopped(_ tool: String) -> String {
-        "\(tool) arrêté à \(Measure.time(Date()))"
+        String(localized: "\(tool) stopped at \(Measure.time(Date()))")
     }
 
     // MARK: - Traceroute actions
@@ -135,7 +141,7 @@ final class DiagnosticViewModel: ObservableObject {
 
     func performDNSLookup() {
         guard !isLookingUp else { return }
-        // Les enregistrements de service (_dmarc, _sip._tcp) contiennent des soulignés.
+        // Service records (_dmarc, _sip._tcp) contain underscores.
         let host = dnsHost.trimmed
         guard DiagnosticService.isValidHost(host.replacingOccurrences(of: "_", with: "")) else {
             dnsHostError = Self.invalidHost
@@ -150,7 +156,7 @@ final class DiagnosticViewModel: ObservableObject {
             do {
                 dnsResult = try await DiagnosticService.dnsLookup(host: host, recordType: dnsRecordType)
             } catch {
-                dnsFailure = "Requête DNS impossible : \(error.localizedDescription)"
+                dnsFailure = String(localized: "DNS query failed: \(error.localizedDescription)")
             }
             isLookingUp = false
         }
@@ -169,7 +175,7 @@ final class DiagnosticViewModel: ObservableObject {
                 externalIPDate = Date()
             } catch {
                 externalIP = ""
-                externalIPError = "Adresse non reçue : \(error.localizedDescription) Vérifier la connexion, puis recommencer."
+                externalIPError = String(localized: "Address not received: \(error.localizedDescription) Check the connection, then try again.")
             }
             isFetchingIP = false
         }

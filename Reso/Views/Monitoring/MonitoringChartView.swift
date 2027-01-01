@@ -1,26 +1,26 @@
 import Charts
 import SwiftUI
 
-// MARK: - Seuils
+// MARK: - Thresholds
 
-/// État d'une mesure. Les seuils sont communs au tableau et aux graphiques.
+/// State of a measurement. The table and the charts share the thresholds.
 enum MeasureLevel {
     static let latencyAlert = 20.0
     static let latencyCritical = 100.0
 
     static func latency(_ ms: Double?) -> StatusLevel { level(ms, alert: latencyAlert, critical: latencyCritical) }
     static func jitter(_ ms: Double?) -> StatusLevel { level(ms, alert: 5, critical: 20) }
-    /// Part de paquets perdus, de 0 à 1.
+    /// Share of lost packets, from 0 to 1.
     static func packetLoss(_ loss: Double) -> StatusLevel { level(loss, alert: 0.01, critical: 0.05) }
 
     static func name(_ level: StatusLevel) -> String {
         switch level {
-        case .critical: return "Critique"
-        case .lost:     return "Connexion perdue"
-        case .alert:    return "Alerte"
-        case .stale:    return "Périmé"
-        case .unknown:  return "Inconnu"
-        case .empty:    return "Aucune donnée"
+        case .critical: return String(localized: "Critical")
+        case .lost:     return String(localized: "Connection lost")
+        case .alert:    return String(localized: "Warning")
+        case .stale:    return String(localized: "Outdated")
+        case .unknown:  return String(localized: "Unknown")
+        case .empty:    return String(localized: "No data")
         case .normal:   return "OK"
         }
     }
@@ -32,17 +32,17 @@ enum MeasureLevel {
     }
 }
 
-// MARK: - Échelle
+// MARK: - Scale
 
 enum ChartScale {
-    /// Plus petite valeur ronde (1, 2 ou 5 fois une puissance de 10) au moins égale à `value`.
+    /// Smallest round value (1, 2 or 5 times a power of 10) at least equal to `value`.
     static func ceiling(_ value: Double) -> Double {
         guard value > 1 else { return 1 }
         let unit = pow(10, floor(log10(value)))
         return ([1, 2, 5].first { $0 * unit >= value } ?? 10) * unit
     }
 
-    /// Écarte des positions croissantes d'au moins `gap`, sans dépasser `limit`.
+    /// Spreads increasing positions by at least `gap`, without going past `limit`.
     static func spread(_ positions: [CGFloat], gap: CGFloat, limit: CGFloat) -> [CGFloat] {
         var result = positions
         for index in result.indices.dropFirst() {
@@ -59,8 +59,8 @@ enum ChartScale {
 
 // MARK: - TimeChart
 
-/// Courbes sur une période : série principale en 3 px, secondaire en 1 px, seuils en pointillés.
-/// Une mesure manquante interrompt la courbe.
+/// Curves over a period: main series in 3 px, secondary in 1 px, dotted thresholds.
+/// A missing measurement interrupts the curve.
 struct TimeChart: View {
     struct Series: Identifiable {
         let name: String
@@ -90,7 +90,7 @@ struct TimeChart: View {
         let segment: String
     }
 
-    /// Place réservée à droite du tracé pour nommer chaque courbe à son extrémité.
+    /// Space reserved on the right of the plot to name each curve at its end.
     private static let labelWidth: CGFloat = 150
     private static let labelHeight: CGFloat = 16
     private static let tickLength: CGFloat = 4
@@ -100,7 +100,7 @@ struct TimeChart: View {
 
     private var top: Double {
         let values = series.flatMap { series in samples.compactMap(series.value) }
-        // Le premier seuil reste visible : la marge avant l'alerte se lit directement.
+        // The first threshold stays visible: the margin before the warning can be read directly.
         return ChartScale.ceiling(max(values.max() ?? 0, (thresholds.first?.value ?? 0) * 1.1))
     }
 
@@ -126,7 +126,7 @@ struct TimeChart: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(
-            series.map { "\($0.name) : \(lastValue($0).map(format) ?? "aucune donnée")" }.joined(separator: ", "))
+            series.map { String(localized: "\($0.name): \(lastValue($0).map(format) ?? String(localized: "no data"))") }.joined(separator: ", "))
     }
 
     private var chart: some View {
@@ -139,9 +139,9 @@ struct TimeChart: View {
             ForEach(series) { series in
                 ForEach(points(series)) { point in
                     LineMark(
-                        x: .value("Temps", point.date),
+                        x: .value("Time", point.date),
                         y: .value(series.name, point.value),
-                        series: .value("Série", point.segment))
+                        series: .value("Series", point.segment))
                     .lineStyle(StrokeStyle(
                         lineWidth: series.isMain ? DashboardTheme.Stroke.strong : DashboardTheme.Stroke.normal))
                 }
@@ -154,7 +154,7 @@ struct TimeChart: View {
             AxisMarks(values: ages.map { end.addingTimeInterval(-$0) }) { mark in
                 AxisTick(length: Self.tickLength, stroke: StrokeStyle(lineWidth: DashboardTheme.Stroke.normal))
                     .foregroundStyle(DashboardTheme.ink)
-                // Charts n'ajoute la longueur du trait que pour un libellé centré.
+                // Charts only adds the tick length for a centered label.
                 let anchor = anchor(mark.index)
                 AxisValueLabel(
                     anchor: anchor, horizontalSpacing: 0, verticalSpacing: anchor == .top ? 3 : Self.tickLength + 3
@@ -199,21 +199,21 @@ struct TimeChart: View {
         .frame(height: height)
     }
 
-    /// Graduation sans décimale inutile : « 20 ms » et non « 20,0 ms ».
+    /// Tick label without a useless decimal: "20 ms", not "20.0 ms".
     private func tickTitle(_ value: Double) -> String {
         value == 0 ? "0" : format(value).replacingOccurrences(of: #",0+(?=\D)"#, with: "", options: .regularExpression)
     }
 
-    // MARK: - Axe du temps
+    // MARK: - Time axis
 
     private var step: TimeInterval { window > 60 ? 60 : 15 }
 
-    /// Âges des graduations, du plus ancien au plus récent : 60, 45, 30, 15, 0.
+    /// Ages of the tick marks, oldest first: 60, 45, 30, 15, 0.
     private var ages: [TimeInterval] { Array(stride(from: window, through: 0, by: -step)) }
 
     private func ageTitle(_ index: Int) -> String {
-        guard ages.indices.contains(index), ages[index] > 0 else { return "Maintenant" }
-        return step < 60 ? "−\(Int(ages[index])) s" : "−\(Int(ages[index] / 60)) min"
+        guard ages.indices.contains(index), ages[index] > 0 else { return String(localized: "Now") }
+        return step < 60 ? String(localized: "−\(Int(ages[index])) s") : String(localized: "−\(Int(ages[index] / 60)) min")
     }
 
     private func anchor(_ index: Int) -> UnitPoint {
@@ -221,7 +221,7 @@ struct TimeChart: View {
         return index == ages.count - 1 ? .topTrailing : .top
     }
 
-    // MARK: - Libellés à l'extrémité des courbes
+    // MARK: - Labels at the end of the curves
 
     private struct EndLabel {
         let text: String
@@ -233,7 +233,7 @@ struct TimeChart: View {
         samples.last { series.value($0) != nil }.flatMap(series.value)
     }
 
-    /// Nom des courbes, à hauteur de leur dernière valeur, et des seuils visibles.
+    /// Name of the curves, at the height of their last value, and of the visible thresholds.
     private func labels(_ proxy: ChartProxy, top: Double) -> [EndLabel] {
         let curves = series.compactMap { series -> EndLabel? in
             guard let value = lastValue(series), let y = proxy.position(forY: value) else { return nil }

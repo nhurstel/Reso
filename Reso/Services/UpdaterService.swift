@@ -2,12 +2,12 @@ import Combine
 import Sparkle
 
 // MARK: - UpdaterService
-// Démarre Sparkle : vérification automatique, et à la demande depuis le menu Reso.
+// Starts Sparkle: automatic checks, and on demand from the Reso menu.
 
 @MainActor
 final class UpdaterService: ObservableObject {
 
-    /// Faux pendant une vérification en cours.
+    /// False while a check is in progress.
     @Published private(set) var canCheckForUpdates = false
 
     private let controller: SPUStandardUpdaterController

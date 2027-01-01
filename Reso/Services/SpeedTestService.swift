@@ -1,16 +1,16 @@
 import Foundation
 
 // MARK: - SpeedTestService
-// Mesure latence, débit descendant (25 Mo) et montant (10 Mo) via les endpoints
-// publics Cloudflare Speed Test — aucune authentification requise.
+// Measures latency, download (25 MB) and upload (10 MB) through the public
+// endpoints of Cloudflare Speed Test; no authentication required.
 
 enum SpeedTestService {
 
     private static let base = "https://speed.cloudflare.com"
 
-    // MARK: - Latence (RTT vers 1.1.1.1)
+    // MARK: - Latency (RTT to 1.1.1.1)
 
-    /// Retourne le RTT en millisecondes vers le serveur de test.
+    /// Returns the RTT to the test server in milliseconds.
     static func measureLatency() async -> Double? {
         guard let url = URL(string: "\(base)/__down?bytes=100") else { return nil }
         var req = URLRequest(url: url)
@@ -20,9 +20,9 @@ enum SpeedTestService {
         return (CFAbsoluteTimeGetCurrent() - start) * 1000
     }
 
-    // MARK: - Débit descendant (25 Mo, progression en temps réel via délégation URLSession)
+    // MARK: - Download (25 MB, live progress through the URLSession delegate)
 
-    /// Retourne le débit en Mbps, ou nil en cas d'erreur ou d'annulation.
+    /// Returns the speed in Mbps, or nil on error or cancellation.
     static func measureDownload(
         from url: URL? = URL(string: "\(base)/__down?bytes=25000000"),
         configuration: URLSessionConfiguration = .ephemeral,
@@ -31,7 +31,7 @@ enum SpeedTestService {
         guard let url else { return nil }
         let meter = DownloadMeter(onProgress)
         let session = URLSession(configuration: configuration, delegate: meter, delegateQueue: nil)
-        // La session retient son délégué jusqu'à son invalidation.
+        // The session retains its delegate until it is invalidated.
         defer { session.invalidateAndCancel() }
         let task = session.dataTask(with: URLRequest(url: url, timeoutInterval: 60))
         return await withTaskCancellationHandler {
@@ -45,7 +45,7 @@ enum SpeedTestService {
         (response as? HTTPURLResponse).map { (200...299).contains($0.statusCode) } ?? false
     }
 
-    /// Compte les octets reçus. Les appels du délégué sont sérialisés par la session.
+    /// Counts the received bytes. Delegate calls are serialized by the session.
     private final class DownloadMeter: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         private var totalBytes = 0
         private var startTime: CFAbsoluteTime = 0
@@ -75,9 +75,9 @@ enum SpeedTestService {
         }
     }
 
-    // MARK: - Débit montant (10 Mo POST)
+    // MARK: - Upload (10 MB POST)
 
-    /// Retourne le débit d'envoi en Mbps.
+    /// Returns the upload speed in Mbps.
     static func measureUpload() async -> Double? {
         guard let url = URL(string: "\(base)/__up") else { return nil }
         let data = Data(count: 10_000_000)

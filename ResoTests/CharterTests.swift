@@ -1,11 +1,11 @@
 import XCTest
 @testable import Reso
 
-// MARK: - Formats de la charte
+// MARK: - Formats
 
 final class MeasureTests: XCTestCase {
 
-    /// 14 h 02 min 07 s à l'heure du Mac qui lance le test.
+    /// 14:02:07 in the time zone of the Mac that runs the test.
     private func localDate() throws -> Date {
         try XCTUnwrap(Calendar.current.date(from: DateComponents(
             year: 2026, month: 12, day: 29, hour: 14, minute: 2, second: 7)))
@@ -13,18 +13,37 @@ final class MeasureTests: XCTestCase {
 
     func testDatesInText() throws {
         let date = try localDate()
-        XCTAssertEqual(Measure.time(date), "14\u{A0}h\u{A0}02")
-        XCTAssertEqual(Measure.day(date), "29\u{A0}décembre\u{A0}2026")
-        XCTAssertEqual(Measure.dayAndTime(date), "29\u{A0}décembre\u{A0}2026, 14\u{A0}h\u{A0}02")
+        XCTAssertEqual(Measure.time(date), "2:02\u{202F}PM")
+        XCTAssertEqual(Measure.day(date), "December 29, 2026")
+        XCTAssertEqual(Measure.dayAndTime(date), "December 29, 2026 at 2:02\u{202F}PM")
     }
 
     func testDatesInTables() throws {
         let date = try localDate()
-        XCTAssertEqual(Measure.tableTime(date), "14:02:07")
-        XCTAssertEqual(Measure.tableDate(date), "29/12/2026\u{A0}14:02")
+        XCTAssertEqual(Measure.tableTime(date), "2:02:07\u{202F}PM")
+        XCTAssertEqual(Measure.tableDate(date), "12/29/2026, 2:02\u{202F}PM")
     }
 
-    /// Un journal lu sur un autre poste doit garder l'instant exact.
+    func testFrenchDates() throws {
+        let (date, french) = (try localDate(), Locale(identifier: "fr_FR"))
+        XCTAssertEqual(Measure.time(date, locale: french), "14\u{A0}h\u{A0}02")
+        XCTAssertEqual(Measure.day(date, locale: french), "29\u{A0}décembre\u{A0}2026")
+        XCTAssertEqual(Measure.dayAndTime(date, locale: french), "29\u{A0}décembre\u{A0}2026, 14\u{A0}h\u{A0}02")
+        XCTAssertEqual(Measure.tableTime(date, locale: french), "14:02:07")
+        XCTAssertEqual(Measure.tableDate(date, locale: french), "29/12/2026 14:02")
+        let firstOfMonth = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        XCTAssertEqual(Measure.day(firstOfMonth, locale: french), "1er\u{A0}janvier\u{A0}2027")
+    }
+
+    /// On a German Mac, Reso is in English: German number formats, but English month names.
+    func testLanguageOfTheAppWithTheRegionOfTheMac() throws {
+        let german = Measure.locale(language: "en", system: Locale(identifier: "de_DE"))
+        XCTAssertEqual(german.identifier, "en_DE")
+        XCTAssertTrue(Measure.day(try localDate(), locale: german).contains("December"))
+        XCTAssertEqual(Measure.locale(language: "fr", system: Locale(identifier: "fr_CA")).identifier, "fr_CA")
+    }
+
+    /// A log read on another computer must keep the exact time.
     func testFileTimestampKeepsTheInstant() throws {
         let date = try localDate()
         XCTAssertTrue(Measure.fileTimestamp(date).hasPrefix("2026-12-29T14:02:07"))
@@ -42,19 +61,19 @@ final class MeasureTests: XCTestCase {
     func testFileNames() throws {
         let date = try localDate()
         var profile = NetworkProfile(
-            name: "Éclairage — Régie 2", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+            name: "Lighting — Stage 2", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         XCTAssertEqual(
-            ProfileImportExport.fileName(for: [profile, profile], date: date), "2026-12-29-reso-profils.resoprofile")
+            ProfileImportExport.fileName(for: [profile, profile], date: date), "2026-12-29-reso-profiles.resoprofile")
         XCTAssertEqual(
-            ProfileImportExport.fileName(for: [profile], date: date), "reso-eclairage-regie-2.resoprofile")
+            ProfileImportExport.fileName(for: [profile], date: date), "reso-lighting-stage-2.resoprofile")
         profile.name = "/"
         XCTAssertEqual(
-            ProfileImportExport.fileName(for: [profile], date: date), "2026-12-29-reso-profils.resoprofile")
+            ProfileImportExport.fileName(for: [profile], date: date), "2026-12-29-reso-profiles.resoprofile")
         XCTAssertEqual(BugReporter.fileName(date: date), "2026-12-29-reso-rapport.log")
     }
 }
 
-// MARK: - Action en cours
+// MARK: - Action in progress
 
 @MainActor
 final class BusyActionTests: XCTestCase {
@@ -65,17 +84,17 @@ final class BusyActionTests: XCTestCase {
             applier: .test(MockNetworkSetupExecutor()), networkService: .simulated { [] })
     }
 
-    private let profile = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+    private let profile = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
 
     func testButtonIgnoresPressesWhileBusy() {
         var count = 0
-        ActionButton("Appliquer le profil", isBusy: true) { count += 1 }.press()
+        ActionButton("Apply Profile", isBusy: true) { count += 1 }.press()
         XCTAssertEqual(count, 0)
-        ActionButton("Appliquer le profil", isBusy: false) { count += 1 }.press()
+        ActionButton("Apply Profile", isBusy: false) { count += 1 }.press()
         XCTAssertEqual(count, 1)
     }
 
-    /// Un second appui pendant l'application ne lance pas une seconde application.
+    /// A second press while applying does not apply a second time.
     func testOperationNamesTheBusyButtonAndEnds() async {
         let history = HistoryStore(storage: .ephemeral())
         let vm = makeViewModel(history: history)
@@ -93,15 +112,15 @@ final class BusyActionTests: XCTestCase {
     func testSuccessMessageGivesTheTime() {
         let vm = makeViewModel(history: HistoryStore(storage: .ephemeral()))
         vm.saveProfile(profile)
-        let message = vm.applySuccess ?? "aucun message"
+        let message = vm.applySuccess ?? "no message"
         XCTAssertNotNil(
-            message.range(of: "à \\d{1,2}\u{A0}h\u{A0}\\d{2}$", options: .regularExpression), message)
+            message.range(of: "at \\d{1,2}:\\d{2}\u{202F}[AP]M$", options: .regularExpression), message)
     }
 }
 
-// MARK: - Connexion perdue
+// MARK: - Connection lost
 
-/// Drapeau lu par la sonde hors du fil principal.
+/// Flag read by the probe off the main thread.
 private final class LockedFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var stored: Bool
@@ -115,7 +134,7 @@ private final class LockedFlag: @unchecked Sendable {
 @MainActor
 final class ConnectionLossTests: XCTestCase {
 
-    /// Trois relevés manqués signalent la perte. Un relevé reçu l'annule.
+    /// Three missed readings signal the loss. A received reading cancels it.
     func testLossIsReportedAfterThreeMissesThenCleared() async {
         let isLinkUp = LockedFlag(true)
         let probe = MonitoringProbe(
@@ -140,6 +159,6 @@ final class ConnectionLossTests: XCTestCase {
 
     private func waitUntil(_ condition: () -> Bool) async {
         for _ in 0..<500 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition(), "condition jamais atteinte")
+        XCTAssertTrue(condition(), "condition never met")
     }
 }

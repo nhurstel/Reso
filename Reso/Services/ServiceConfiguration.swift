@@ -2,8 +2,8 @@ import Foundation
 import SystemConfiguration
 
 // MARK: - ServiceConfiguration
-// Réglages enregistrés d'un service réseau : ce qui est configuré, pas le bail obtenu.
-// Lecture sans privilège ; sert au retour arrière et à distinguer DHCP d'une IP fixe.
+// Saved settings of a network service: what is configured, not the lease obtained.
+// Read without privileges; used to roll back and to tell DHCP from a fixed IP address.
 
 struct ServiceConfiguration: Equatable, Sendable {
 
@@ -36,11 +36,11 @@ struct ServiceConfiguration: Equatable, Sendable {
     var bypassDomains: [String] = []
 }
 
-// MARK: - Lecture des dictionnaires SystemConfiguration
+// MARK: - Reading the SystemConfiguration dictionaries
 
 extension ServiceConfiguration {
 
-    /// - Parameter ipv6: nil si le protocole est absent ou désactivé.
+    /// - Parameter ipv6: nil if the protocol is missing or disabled.
     init(ipv4: [String: Any]?, ipv6: [String: Any]?, dns: [String: Any]?, proxies: [String: Any]?) {
         let method = ipv4?["ConfigMethod"] as? String ?? "Off"
         if method == "DHCP" {
@@ -97,8 +97,8 @@ enum ServiceConfigurationReader {
 
     typealias Result = (service: String, configuration: ServiceConfiguration)
 
-    /// Nom du service (« Wi-Fi ») et réglages de l'interface BSD donnée.
-    /// `networksetup` attend ce nom, pas « en0 ».
+    /// Service name ("Wi-Fi") and settings of the given BSD interface.
+    /// `networksetup` expects this name, not "en0".
     static func read(bsdName: String) -> Result? {
         guard let service = service(for: bsdName),
               let name = SCNetworkServiceGetName(service) as String? else { return nil }
@@ -117,8 +117,8 @@ enum ServiceConfigurationReader {
     }
 
     private static func service(for bsdName: String) -> SCNetworkService? {
-        // Seulement la configuration réseau active : la même interface peut avoir
-        // un service différent dans chaque « Position » de macOS.
+        // Only the active network configuration: the same interface can have
+        // a different service in each macOS network location.
         guard let prefs = SCPreferencesCreate(nil, "Reso" as CFString, nil),
               let set = SCNetworkSetCopyCurrent(prefs),
               let services = SCNetworkSetCopyServices(set) as? [SCNetworkService] else { return nil }

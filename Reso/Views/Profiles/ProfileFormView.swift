@@ -1,11 +1,11 @@
 import SwiftUI
 
 // MARK: - ProfileFormView
-// Création et modification d'un profil.
+// Creating and editing a profile.
 
 struct ProfileFormView: View {
-    /// @StateObject : la feuille est reconstruite à chaque rafraîchissement réseau,
-    /// un objet recréé à ce moment effacerait la saisie.
+    /// @StateObject: the sheet is rebuilt at each network refresh,
+    /// an object recreated at that time would erase the entry.
     @StateObject private var viewModel: ProfileFormViewModel
     private let onSave: (NetworkProfile) -> Void
     private let onCancel: () -> Void
@@ -26,7 +26,7 @@ struct ProfileFormView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(viewModel.existingId == nil ? "Nouveau profil" : "Modifier le profil")
+            PageHeader(viewModel.existingId == nil ? String(localized: "New profile") : String(localized: "Edit profile"))
             Rule()
             ScrollView {
                 VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) {
@@ -47,42 +47,42 @@ struct ProfileFormView: View {
         .appSurface()
     }
 
-    // MARK: - Pied
+    // MARK: - Footer
 
     private var footer: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            // Un champ vide n'est pas une erreur : la liste indique ce qui reste à saisir.
+            // An empty field is not an error: the list shows what remains to be entered.
             if !viewModel.problems.isEmpty {
-                Text("À compléter : \(viewModel.problems.joined(separator: ", "))")
+                Text("To complete: \(viewModel.problems.joined(separator: ", "))")
                     .caption()
                     .lineLimit(2)
                     .help(viewModel.problems.joined(separator: "\n"))
             }
             Spacer(minLength: 12)
-            Button("Annuler", action: onCancel)
+            Button("Cancel", action: onCancel)
                 .buttonStyle(.framed)
                 .keyboardShortcut(.cancelAction)
-            Button("Enregistrer le profil") { onSave(viewModel.buildProfile()) }
+            Button("Save Profile") { onSave(viewModel.buildProfile()) }
                 .buttonStyle(.prominent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!viewModel.isValid)
-                .help("Enregistrer le profil (⌘↩)")
+                .help("Save the profile (⌘↩)")
         }
         .padding(.horizontal, DashboardTheme.margin)
         .padding(.vertical, 12)
     }
 
-    // MARK: - Profil
+    // MARK: - Profile
 
     private var identity: some View {
-        FormSection("Profil") {
+        FormSection(String(localized: "Profile")) {
             pair {
-                TextInput(label: "Nom", text: $viewModel.name, example: "Studio A", autofocus: true)
+                TextInput(label: String(localized: "Name"), text: $viewModel.name, example: String(localized: "Main network"), autofocus: true)
             } _: {
                 VStack(alignment: .leading, spacing: 5) {
-                    TextInput(label: "Groupe, facultatif", text: $viewModel.groupName, example: "Tournée")
+                    TextInput(label: String(localized: "Group, optional"), text: $viewModel.groupName, example: String(localized: "Workshop"))
                     if !profileStore.groupNames.isEmpty {
-                        ActionMenu("Groupes existants") {
+                        ActionMenu(String(localized: "Existing groups")) {
                             ForEach(profileStore.groupNames, id: \.self) { name in
                                 Button(name) { viewModel.groupName = name }
                             }
@@ -94,15 +94,15 @@ struct ProfileFormView: View {
                 interfaceMenu
             } _: {
                 if let interface = selectedInterface, interface.isActive {
-                    Field(label: "Réglages actuels de l’interface") {
-                        Button("Copier dans le profil") { viewModel.populate(from: interface) }
+                    Field(label: String(localized: "Current settings of the interface")) {
+                        Button("Copy to Profile") { viewModel.populate(from: interface) }
                             .buttonStyle(.framed)
-                            .help("Remplir le formulaire avec les réglages de \(interface.displayName)")
+                            .help("Fill in the form with the settings of \(interface.displayName)")
                     }
                 }
             }
-            Field(label: "Icône") { IconPicker(selected: $viewModel.icon, color: profileColor) }
-            Field(label: "Couleur : \(profileColor.label)") { ColorSwatchPicker(selected: $viewModel.color) }
+            Field(label: String(localized: "Icon")) { IconPicker(selected: $viewModel.icon, color: profileColor) }
+            Field(label: String(localized: "Color: \(profileColor.label)")) { ColorSwatchPicker(selected: $viewModel.color) }
         }
     }
 
@@ -114,7 +114,7 @@ struct ProfileFormView: View {
 
     private var interfaceMenu: some View {
         SelectMenu(
-            label: "Interface réseau",
+            label: String(localized: "Network interface"),
             options: interfaceNames,
             selection: $viewModel.selectedInterfaceName,
             title: interfaceTitle)
@@ -125,7 +125,7 @@ struct ProfileFormView: View {
         }
     }
 
-    /// L'interface enregistrée reste proposée même si elle est débranchée.
+    /// The saved interface is still offered even if it is unplugged.
     private var interfaceNames: [String] {
         let available = networkService.interfaces.map(\.bsdName)
         let current = viewModel.selectedInterfaceName
@@ -133,7 +133,7 @@ struct ProfileFormView: View {
     }
 
     private func interfaceTitle(_ name: String) -> String {
-        if name.isEmpty { return "Sélectionner une interface" }
+        if name.isEmpty { return String(localized: "Select an interface") }
         let interface = networkService.interfaces.first { $0.bsdName == name }
         return "\(interface?.displayName ?? viewModel.selectedInterfaceDisplayName) (\(name))"
     }
@@ -141,27 +141,27 @@ struct ProfileFormView: View {
     // MARK: - IPv4
 
     private var ipv4: some View {
-        FormSection("Adresse IPv4") {
+        FormSection(String(localized: "IPv4 address")) {
             RadioGroup(
-                label: "Mode IPv4", options: NetworkProfile.IPMode.allCases,
-                selection: $viewModel.ipMode, title: \.rawValue)
+                label: String(localized: "IPv4 mode"), options: NetworkProfile.IPMode.allCases,
+                selection: $viewModel.ipMode, title: \.label)
             if viewModel.ipMode == .staticIP {
                 pair {
                     TextInput(
-                        label: "Adresse IP", text: $viewModel.ipAddress, example: "192.168.1.100",
+                        label: String(localized: "IP address"), text: $viewModel.ipAddress, example: "192.168.1.100",
                         error: viewModel.ipError, isData: true)
                 } _: {
                     TextInput(
-                        label: "Passerelle, facultative", text: $viewModel.gateway, example: "192.168.1.1",
+                        label: String(localized: "Gateway, optional"), text: $viewModel.gateway, example: "192.168.1.1",
                         error: viewModel.gatewayError, isData: true)
                 }
                 pair {
                     TextInput(
-                        label: "Masque de sous-réseau", text: $viewModel.subnetMask, example: "255.255.255.0",
+                        label: String(localized: "Subnet mask"), text: $viewModel.subnetMask, example: "255.255.255.0",
                         error: viewModel.maskError, isData: true)
                 } _: {
-                    Field(label: "Masque courant") {
-                        ActionMenu("Sélectionner un masque") {
+                    Field(label: String(localized: "Common subnet mask")) {
+                        ActionMenu(String(localized: "Select a subnet mask")) {
                             ForEach([8, 16, 24, 25, 26, 28, 30], id: \.self) { prefix in
                                 Button("/\(prefix)  \(ProfileFormViewModel.cidrToMask(prefix))") {
                                     viewModel.applyMaskFromCIDR(prefix)
@@ -186,17 +186,17 @@ struct ProfileFormView: View {
                             example: index == 0 ? "1.1.1.1" : "8.8.8.8",
                             error: viewModel.dnsError(at: index), isData: true)
                         if index >= 2 {
-                            Button("Retirer le serveur") { viewModel.removeDNSServer(at: index) }
+                            Button("Remove Server") { viewModel.removeDNSServer(at: index) }
                                 .buttonStyle(.compact)
-                                .accessibilityLabel("Retirer le serveur \(dnsLabel(index))")
+                                .accessibilityLabel("Remove the server \(dnsLabel(index))")
                         }
                     }
                 }
             }
             HStack(spacing: 10) {
-                Button("Ajouter un serveur") { viewModel.addDNSServer() }
+                Button("Add Server") { viewModel.addDNSServer() }
                     .buttonStyle(.framed)
-                ActionMenu("Serveurs DNS publics") {
+                ActionMenu(String(localized: "Public DNS servers")) {
                     ForEach(DNSPreset.all) { preset in
                         Button("\(preset.name)  \(preset.servers.joined(separator: ", "))") {
                             viewModel.applyDNSPreset(preset)
@@ -205,20 +205,20 @@ struct ProfileFormView: View {
                 }
             }
             TextInput(
-                label: "Domaines de recherche, facultatifs", text: $viewModel.searchDomains,
-                example: "example.com, example.org", hint: "Séparés par des virgules", isData: true)
+                label: String(localized: "Search domains, optional"), text: $viewModel.searchDomains,
+                example: "example.com, example.org", hint: String(localized: "Separated by commas"), isData: true)
         }
     }
 
     private func dnsLabel(_ index: Int) -> String {
         switch index {
-        case 0:  return "DNS primaire"
-        case 1:  return "DNS secondaire"
+        case 0:  return String(localized: "Primary DNS")
+        case 1:  return String(localized: "Secondary DNS")
         default: return "DNS \(index + 1)"
         }
     }
 
-    /// Tolère un index retiré entre deux rendus.
+    /// Tolerates an index removed between two renders.
     private func dnsBinding(_ index: Int) -> Binding<String> {
         Binding(
             get: { viewModel.dnsServers.indices.contains(index) ? viewModel.dnsServers[index] : "" },
@@ -228,18 +228,18 @@ struct ProfileFormView: View {
     // MARK: - IPv6
 
     private var ipv6: some View {
-        FormSection("Adresse IPv6") {
+        FormSection(String(localized: "IPv6 address")) {
             RadioGroup(
-                label: "Mode IPv6", options: NetworkProfile.IPv6Mode.allCases,
-                selection: $viewModel.ipv6Mode, title: \.rawValue)
+                label: String(localized: "IPv6 mode"), options: NetworkProfile.IPv6Mode.allCases,
+                selection: $viewModel.ipv6Mode, title: \.label)
             if viewModel.ipv6Mode == .manual {
                 pair {
                     TextInput(
-                        label: "Adresse IPv6", text: $viewModel.ipv6Address, example: "2001:db8::1",
+                        label: String(localized: "IPv6 address"), text: $viewModel.ipv6Address, example: "2001:db8::1",
                         error: viewModel.ipv6Error, isData: true)
                 } _: {
                     TextInput(
-                        label: "Longueur du préfixe", text: $viewModel.ipv6PrefixLength, example: "64",
+                        label: String(localized: "Prefix length"), text: $viewModel.ipv6PrefixLength, example: "64",
                         error: viewModel.ipv6PrefixError, isData: true)
                 }
             }
@@ -249,22 +249,22 @@ struct ProfileFormView: View {
     // MARK: - Proxy
 
     private var proxy: some View {
-        FormSection("Proxy") {
-            Toggle("Utiliser un proxy", isOn: $viewModel.proxyEnabled).toggleStyle(.square)
+        FormSection(String(localized: "Proxy")) {
+            Toggle("Use a proxy", isOn: $viewModel.proxyEnabled).toggleStyle(.square)
             if viewModel.proxyEnabled {
                 proxyServer("HTTP", $viewModel.proxyHTTPHost, $viewModel.proxyHTTPPort, viewModel.proxyHTTPPortError, example: "8080")
-                Toggle("Utiliser le même serveur pour HTTPS", isOn: $viewModel.proxyHTTPSReusesHTTP)
+                Toggle("Use the same server for HTTPS", isOn: $viewModel.proxyHTTPSReusesHTTP)
                     .toggleStyle(.square)
                 if !viewModel.proxyHTTPSReusesHTTP {
                     proxyServer("HTTPS", $viewModel.proxyHTTPSHost, $viewModel.proxyHTTPSPort, viewModel.proxyHTTPSPortError, example: "8443")
                 }
                 proxyServer("SOCKS", $viewModel.proxySOCKSHost, $viewModel.proxySOCKSPort, viewModel.proxySOCKSPortError, example: "1080")
                 TextInput(
-                    label: "URL de configuration automatique (PAC)", text: $viewModel.proxyPACURL,
+                    label: String(localized: "Automatic configuration URL (PAC)"), text: $viewModel.proxyPACURL,
                     example: "http://proxy.example.com/proxy.pac", isData: true)
                 TextInput(
-                    label: "Domaines de contournement", text: $viewModel.proxyBypassDomains,
-                    example: "*.local, 169.254/16", hint: "Séparés par des virgules", isData: true)
+                    label: String(localized: "Bypass domains"), text: $viewModel.proxyBypassDomains,
+                    example: "*.local, 169.254/16", hint: String(localized: "Separated by commas"), isData: true)
             }
         }
     }
@@ -273,30 +273,30 @@ struct ProfileFormView: View {
         _ name: String, _ host: Binding<String>, _ port: Binding<String>, _ error: String?, example: String
     ) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            TextInput(label: "Hôte \(name)", text: host, example: "proxy.example.com", isData: true)
-            TextInput(label: "Port \(name)", text: port, example: example, error: error, isData: true)
+            TextInput(label: String(localized: "\(name) host"), text: host, example: "proxy.example.com", isData: true)
+            TextInput(label: String(localized: "\(name) port"), text: port, example: example, error: error, isData: true)
                 .frame(width: 130)
         }
     }
 
-    // MARK: - Profil par Wi-Fi
+    // MARK: - Wi-Fi switching
 
     private var autoSwitch: some View {
-        FormSection("Profil par Wi-Fi") {
-            Toggle("Appliquer ce profil quand le Mac rejoint un Wi-Fi", isOn: $viewModel.isAutoSwitchEnabled)
+        FormSection(String(localized: "Wi-Fi switching")) {
+            Toggle("Apply this profile when the Mac joins a Wi-Fi network", isOn: $viewModel.isAutoSwitchEnabled)
                 .toggleStyle(.square)
             if viewModel.isAutoSwitchEnabled {
                 TextInput(
-                    label: "Noms des Wi-Fi", text: $viewModel.autoSwitchSSIDsText,
-                    example: "Studio, Bureau", hint: "Séparés par des virgules")
+                    label: String(localized: "Wi-Fi network names"), text: $viewModel.autoSwitchSSIDsText,
+                    example: String(localized: "Home, Office"), hint: String(localized: "Separated by commas"))
                 if let ssid = networkService.interfaces.first(where: { $0.type == .wifi })?.ssid, !ssid.isEmpty {
-                    Button("Ajouter « \(ssid) »") { addSSID(ssid) }
+                    Button("Add “\(ssid)”") { addSSID(ssid) }
                         .buttonStyle(.framed)
                 }
                 Stepper(
-                    "Priorité : \(viewModel.autoSwitchPriority)",
+                    "Priority: \(viewModel.autoSwitchPriority)",
                     value: $viewModel.autoSwitchPriority, in: 0...100, step: 5)
-                Text("Si plusieurs profils visent le même Wi-Fi, le nombre le plus petit l’emporte.")
+                Text("If several profiles use the same Wi-Fi network, the lowest number wins.")
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
                 LocationPermissionNotice()
@@ -317,12 +317,12 @@ struct ProfileFormView: View {
     // MARK: - Notes
 
     private var notes: some View {
-        FormSection("Notes") {
+        FormSection(String(localized: "Notes")) {
             TextEditor(text: $viewModel.notes)
                 .font(DashboardTheme.bodyFont)
                 .scrollContentBackground(.hidden)
                 .focused($isNotesFocused)
-                // Aligne le texte sur les autres champs.
+                // Aligns the text with the other fields.
                 .padding(.leading, -5)
                 .frame(minHeight: 64)
                 .modifier(FieldLine(isFocused: isNotesFocused))
@@ -330,14 +330,14 @@ struct ProfileFormView: View {
         }
     }
 
-    // MARK: - Colonnes
+    // MARK: - Columns
 
     private static let pairColumns = [
         GridItem(.flexible(), spacing: 14, alignment: .topLeading),
         GridItem(.flexible(), spacing: 14, alignment: .topLeading)
     ]
 
-    /// Deux champs de même largeur.
+    /// Two fields of the same width.
     private func pair<First: View, Second: View>(
         @ViewBuilder _ first: () -> First, @ViewBuilder _ second: () -> Second
     ) -> some View {
@@ -351,7 +351,7 @@ struct ProfileFormView: View {
 
 // MARK: - ActionMenu
 
-/// Menu de valeurs prêtes à l'emploi.
+/// Menu of ready-made values.
 private struct ActionMenu<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
@@ -371,18 +371,18 @@ private struct ActionMenu<Content: View>: View {
     }
 }
 
-// MARK: - Icône
+// MARK: - Icon
 
 private struct IconPicker: View {
     @Binding var selected: String
     let color: ProfileColor
 
     private static let icons: [(symbol: String, name: String)] = [
-        ("network", "Réseau"), ("wifi", "Wi-Fi"), ("cable.connector", "Ethernet"),
-        ("bolt.horizontal", "Thunderbolt"), ("building.2", "Bureau"), ("house", "Domicile"),
-        ("airplane", "Déplacement"), ("briefcase", "Mission"), ("lock.shield", "Sécurité"),
-        ("globe", "Internet"), ("server.rack", "Serveur"),
-        ("point.3.connected.trianglepath.dotted", "Maillage")
+        ("network", String(localized: "Network")), ("wifi", "Wi-Fi"), ("cable.connector", "Ethernet"),
+        ("bolt.horizontal", "Thunderbolt"), ("building.2", String(localized: "Office")), ("house", String(localized: "Home")),
+        ("airplane", String(localized: "Travel")), ("briefcase", String(localized: "Business")), ("lock.shield", String(localized: "Security")),
+        ("globe", "Internet"), ("server.rack", String(localized: "Server")),
+        ("point.3.connected.trianglepath.dotted", String(localized: "Mesh"))
     ]
 
     var body: some View {
@@ -398,14 +398,14 @@ private struct IconPicker: View {
     }
 }
 
-// MARK: - Couleur
+// MARK: - Color
 
 private struct ColorSwatchPicker: View {
     @Binding var selected: String
 
     var body: some View {
         HStack(spacing: 6) {
-            // Le rouge, l'orange, le jaune et le vert sont réservés aux états.
+            // Red, orange, yellow and green are reserved for states.
             ForEach(ProfileColor.available) { color in
                 PickerCell(name: color.label, isSelected: selected == color.rawValue) {
                     selected = color.rawValue
@@ -420,7 +420,7 @@ private struct ColorSwatchPicker: View {
     }
 }
 
-/// Présentation des onglets : 3 px sous le choix retenu, filet adouci au survol.
+/// Same look as the tabs: 3 px under the selected choice, softened rule on hover.
 private struct PickerCell<Content: View>: View {
     let name: String
     let isSelected: Bool

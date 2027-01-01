@@ -25,7 +25,7 @@ final class WoLServiceTests: XCTestCase {
     func test_parseMACAddress_invalid_5octets() {
         XCTAssertThrowsError(try WoLService.parseMACAddress("aa:bb:cc:dd:ee")) { error in
             guard case AppError.scannerError = error else {
-                return XCTFail("Erreur attendue : AppError.scannerError, reçu : \(error)")
+                return XCTFail("Expected error: AppError.scannerError, got: \(error)")
             }
         }
     }
@@ -33,16 +33,16 @@ final class WoLServiceTests: XCTestCase {
     func test_parseMACAddress_invalid_empty() {
         XCTAssertThrowsError(try WoLService.parseMACAddress("")) { error in
             guard case AppError.scannerError = error else {
-                return XCTFail("Erreur attendue : AppError.scannerError, reçu : \(error)")
+                return XCTFail("Expected error: AppError.scannerError, got: \(error)")
             }
         }
     }
 
     func test_parseMACAddress_invalid_chars() {
-        // "GG" n'est pas un octet hexadécimal valide
+        // "GG" is not a valid hexadecimal byte
         XCTAssertThrowsError(try WoLService.parseMACAddress("GG:HH:II:JJ:KK:LL")) { error in
             guard case AppError.scannerError = error else {
-                return XCTFail("Erreur attendue : AppError.scannerError, reçu : \(error)")
+                return XCTFail("Expected error: AppError.scannerError, got: \(error)")
             }
         }
     }
@@ -52,7 +52,7 @@ final class WoLServiceTests: XCTestCase {
     func test_buildMagicPacket_length() {
         let mac: [UInt8] = [0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF]
         let packet = WoLService.buildMagicPacket(macBytes: mac)
-        // 6 octets d'en-tête + 16 répétitions × 6 octets = 102
+        // 6 header bytes + 16 repetitions × 6 bytes = 102
         XCTAssertEqual(packet.count, 102)
     }
 
@@ -66,13 +66,13 @@ final class WoLServiceTests: XCTestCase {
     func test_buildMagicPacket_mac_repeated() {
         let mac: [UInt8] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66]
         let packet = WoLService.buildMagicPacket(macBytes: mac)
-        // Les 6 octets d'en-tête sont ignorés, on vérifie les 16 répétitions suivantes
+        // The 6 header bytes are skipped, the next 16 repetitions are checked
         for repetition in 0..<16 {
             let start = 6 + repetition * 6
             let slice = Array(packet[start..<(start + 6)])
             XCTAssertEqual(
                 slice, mac,
-                "Répétition \(repetition) incorrecte : attendu \(mac), reçu \(slice)"
+                "Wrong repetition \(repetition): expected \(mac), got \(slice)"
             )
         }
     }
