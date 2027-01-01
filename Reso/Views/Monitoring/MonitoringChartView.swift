@@ -201,7 +201,7 @@ struct TimeChart: View {
 
     /// Tick label without a useless decimal: "20 ms", not "20.0 ms".
     private func tickTitle(_ value: Double) -> String {
-        value == 0 ? "0" : format(value).replacingOccurrences(of: #",0+(?=\D)"#, with: "", options: .regularExpression)
+        value == 0 ? "0" : format(value).replacingOccurrences(of: #"[.,]0+(?=\D)"#, with: "", options: .regularExpression)
     }
 
     // MARK: - Time axis
@@ -237,11 +237,11 @@ struct TimeChart: View {
     private func labels(_ proxy: ChartProxy, top: Double) -> [EndLabel] {
         let curves = series.compactMap { series -> EndLabel? in
             guard let value = lastValue(series), let y = proxy.position(forY: value) else { return nil }
-            return EndLabel(text: "\(series.name)\u{A0}: \(format(value))", isMain: series.isMain, y: y)
+            return EndLabel(text: String(localized: "\(series.name): \(format(value))"), isMain: series.isMain, y: y)
         }
         let limits = thresholds.filter { $0.value <= top }.compactMap { threshold in
             proxy.position(forY: threshold.value).map {
-                EndLabel(text: "\(threshold.name)\u{A0}: \(tickTitle(threshold.value))", isMain: false, y: $0)
+                EndLabel(text: String(localized: "\(threshold.name): \(tickTitle(threshold.value))"), isMain: false, y: $0)
             }
         }
         var labels = (curves + limits).sorted { $0.y < $1.y }

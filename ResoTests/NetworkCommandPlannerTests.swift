@@ -79,7 +79,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
         assertRejected("zero subnet mask") { $0.subnetMask = "0.0.0.0" }
         assertRejected("gateway") { $0.gateway = "192.168.1.999" }
         assertRejected("DNS") { $0.dnsServers = ["1.1.1.1", "not-an-ip"] }
-        assertRejected("domaine") { $0.searchDomains = ["../etc"] }
+        assertRejected("domain") { $0.searchDomains = ["../etc"] }
         assertRejected("IPv6") { $0.ipv6Mode = .manual; $0.ipv6Address = "zz::1" }
         assertRejected("proxy port") { $0.proxy = ProxyConfig(isEnabled: true, httpHost: "a.b", httpPort: "99999") }
         assertRejected("proxy host") { $0.proxy = ProxyConfig(isEnabled: true, httpHost: "a b", httpPort: "80") }
@@ -123,7 +123,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
 
     func testRollbackRestoresAReplacedProxyHost() throws {
         var profile = NetworkProfile.testDHCP()
-        profile.proxy = ProxyConfig(isEnabled: true, httpHost: "autre.local", httpPort: "8080")
+        profile.proxy = ProxyConfig(isEnabled: true, httpHost: "other.local", httpPort: "8080")
         let applied = try NetworkCommandPlanner.commands(for: profile, service: "Wi-Fi")
         let commands = NetworkCommandPlanner
             .commands(restoring: office, service: "Wi-Fi", undoing: applied).map(\.arguments)

@@ -209,7 +209,7 @@ final class ProcessRunnerTests: XCTestCase {
     }
 
     func testMissingExecutable() async {
-        await XCTAssertThrowsErrorAsync(try await ProcessRunner.run("/nexiste/pas", []))
+        await XCTAssertThrowsErrorAsync(try await ProcessRunner.run("/does/not/exist", []))
     }
 
     func testStreamDeliversLinesThenExit() async {

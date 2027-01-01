@@ -129,7 +129,7 @@ final class EncryptedStoreTests: XCTestCase {
         }
         // The damaged file is set aside, not deleted
         let kept = try FileManager.default.contentsOfDirectory(at: storage.directory, includingPropertiesForKeys: nil)
-            .filter { $0.lastPathComponent.contains("illisible") }
+            .filter { $0.lastPathComponent.contains("unreadable") }
         XCTAssertEqual(kept.count, 1)
         XCTAssertEqual(try kept.first.map { try Data(contentsOf: $0) }, damaged)
     }
@@ -147,7 +147,7 @@ final class EncryptedStoreTests: XCTestCase {
 
         XCTAssertEqual(ProfileStore(storage: storage).profiles.map(\.name), ["Fresh"])
         let names = try FileManager.default.contentsOfDirectory(atPath: storage.directory.path)
-        XCTAssertTrue(names.contains { $0.contains("illisible") }, "\(names)")
+        XCTAssertTrue(names.contains { $0.contains("unreadable") }, "\(names)")
     }
 
     // MARK: - Migration from profiles.json

@@ -38,6 +38,11 @@ final class AppEnvironmentTests: XCTestCase {
         XCTAssertEqual(french["Save Profile"] as? String, "Enregistrer le profil")
     }
 
+    func testPlural() {
+        XCTAssertEqual(String(localized: "\(1) profiles deleted"), "1 profile deleted")
+        XCTAssertEqual(String(localized: "\(3) profiles deleted"), "3 profiles deleted")
+    }
+
     func testLanguageSettingOnlyReadsThePreferencesOfTheApp() throws {
         let name = "ResoTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

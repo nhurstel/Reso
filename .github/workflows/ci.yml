@@ -14,17 +14,17 @@ concurrency:
 
 jobs:
   test:
-    # GitHub Actions est gratuit pour un dépôt public. Dépôt privé : tâche ignorée, à lancer sur le Mac.
+    # GitHub Actions is free for public repositories. Private repository: skipped, to run on the Mac.
     if: ${{ !github.event.repository.private }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
-      - name: Installer XcodeGen
+      - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Générer le projet
+      - name: Generate the project
         run: xcodegen generate
 
       - name: Tests
@@ -45,9 +45,19 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
             | tee -a xcodebuild.log | grep -E "error:|\*\* "
 
-      - name: Conserver le journal en cas d'échec
+      - name: Keep the log on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: xcodebuild-log
           path: xcodebuild.log
+
+  translations:
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Every text has a French translation
+        run: ./scripts/check-translations.sh

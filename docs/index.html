@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="fr" class="auto">
+<html lang="en" class="auto">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Reso, gestion des profils réseau sur Mac</title>
-    <meta name="description" content="Reso est une application macOS qui enregistre et applique des profils réseau : adresses IP, DNS et proxy." />
+    <title>Reso, network profiles for Mac</title>
+    <meta name="description" content="Reso is a macOS app that saves and applies network profiles: IP addresses, DNS and proxy." />
     <meta property="og:title" content="Reso" />
-    <meta property="og:description" content="Gestion des profils réseau sur Mac" />
+    <meta property="og:description" content="Network profiles for Mac" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://nhurstel.github.io/Reso/" />
-    <meta property="og:image" content="https://nhurstel.github.io/Reso/images/apercu-social.png" />
+    <meta property="og:image" content="https://nhurstel.github.io/Reso/images/social-preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="charte.css" />
     <style>
-      /* Mise en page de cette page. Le reste vient de charte.css. */
+      /* Layout of this page. Everything else comes from charte.css, the style guide. */
       body { max-width: 62em; margin: 0 auto; padding: 6vh var(--bord) 3em; }
       h1 { margin: 0; }
       p, ol, ul { max-width: var(--lecture); }
@@ -35,71 +35,71 @@
   <body>
     <header>
       <h1>Reso</h1>
-      <p>Gestion des profils réseau sur Mac</p>
-      <p class="introduction">Reso est une application macOS qui enregistre et applique des profils réseau. Un profil contient les adresses IP, les serveurs DNS et les réglages de proxy d’une interface.</p>
+      <p>Network profiles for Mac</p>
+      <p class="introduction">Reso is a macOS app that saves and applies network profiles. A profile contains the IP addresses, DNS servers and proxy settings of an interface.</p>
       <p class="actions">
-        <a class="bouton principal" href="https://github.com/nhurstel/Reso/releases">Télécharger Reso</a>
+        <a class="bouton principal" href="https://github.com/nhurstel/Reso/releases">Download Reso</a>
         <a href="https://github.com/nhurstel/Reso/blob/main/docs/guide.md">Guide</a>
-        <a href="https://github.com/nhurstel/Reso">Code source</a>
+        <a href="https://github.com/nhurstel/Reso">Source code</a>
       </p>
-      <p class="petit secondaire">macOS 13 ou version ultérieure, Intel ou Apple Silicon. Version bêta, gratuite et libre.</p>
+      <p class="petit secondaire">macOS 13 or later, Intel or Apple silicon. Beta version, free and open source, in English and French.</p>
     </header>
     <main>
       <figure>
         <picture>
-          <source media="screen and (prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="images/reso-sombre.png" />
-          <source media="print, (prefers-reduced-motion: reduce)" srcset="images/reso-clair.png" />
-          <source media="(prefers-color-scheme: dark)" srcset="images/demo-sombre.gif" />
-          <img src="images/demo-clair.gif" width="2080" height="1240" alt="Démonstration : un profil est sélectionné, puis appliqué. Il devient actif." />
+          <source media="screen and (prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="images/reso-dark.png" />
+          <source media="print, (prefers-reduced-motion: reduce)" srcset="images/reso-light.png" />
+          <source media="(prefers-color-scheme: dark)" srcset="images/demo-dark.gif" />
+          <img src="images/demo-light.gif" width="2080" height="1240" alt="Demo: a profile is selected, then applied. It becomes active." />
         </picture>
-        <figcaption class="petit secondaire">Application de deux profils, avec des données d’exemple</figcaption>
+        <figcaption class="petit secondaire">Applying two profiles, with sample data</figcaption>
       </figure>
 
       <figure>
-        <h2>Supervision en direct</h2>
-        <p>Débit, latence, gigue (variation de la latence) et perte de paquets, une mesure par seconde. Un seuil signale une latence trop élevée.</p>
+        <h2>Live monitoring</h2>
+        <p>Throughput, latency, jitter (variation in latency) and packet loss, one measurement per second. A threshold reports high latency.</p>
         <picture>
-          <source media="screen and (prefers-color-scheme: dark)" srcset="images/supervision-sombre.png" />
-          <img src="images/supervision-clair.png" width="1720" height="1088" loading="lazy" alt="Écran Supervision : tableau des mesures avec leur état, puis courbe du débit sur une minute." />
+          <source media="screen and (prefers-color-scheme: dark)" srcset="images/monitoring-dark.png" />
+          <img src="images/monitoring-light.png" width="1720" height="1088" loading="lazy" alt="Monitoring screen: table of measurements with their state, then throughput chart over one minute." />
         </picture>
       </figure>
 
       <figure>
-        <h2>Diagnostic d’une connexion</h2>
-        <p>Ping, traceroute, résolution DNS, adresse IP publique et mesure du débit, sans Terminal.</p>
+        <h2>Connection diagnostics</h2>
+        <p>Ping, traceroute, DNS lookup, public IP address and speed test, without Terminal.</p>
         <picture>
-          <source media="screen and (prefers-color-scheme: dark)" srcset="images/diagnostic-sombre.png" />
-          <img src="images/diagnostic-clair.png" width="1720" height="1088" loading="lazy" alt="Écran Diagnostic, traceroute : sept sauts vers example.com, avec la latence de chacun." />
+          <source media="screen and (prefers-color-scheme: dark)" srcset="images/diagnostics-dark.png" />
+          <img src="images/diagnostics-light.png" width="1720" height="1088" loading="lazy" alt="Diagnostics screen, traceroute: seven hops to example.com, with the latency of each." />
         </picture>
       </figure>
 
       <section class="texte">
-        <h2>Autres fonctions</h2>
+        <h2>Other features</h2>
         <ul>
-          <li>Réseau local : équipements présents, ports ouverts et Wake-on-LAN</li>
-          <li>Profil appliqué selon le Wi-Fi</li>
-          <li>Barre des menus et widget : adresses, profils et débit</li>
+          <li>Local network: devices, open ports and Wake-on-LAN</li>
+          <li>Profile applied based on Wi-Fi</li>
+          <li>Menu bar and widget: addresses, profiles and throughput</li>
         </ul>
       </section>
 
       <section class="texte">
         <h2>Installation</h2>
         <ol>
-          <li><a href="https://github.com/nhurstel/Reso/releases">Télécharger le fichier <code>.dmg</code></a>, puis glisser <code>Reso.app</code> dans Applications.</li>
-          <li>Ouvrir Reso. macOS bloque la première ouverture, car l’application n’a pas de certificat Apple.</li>
-          <li>Dans Réglages Système, Confidentialité et sécurité, sélectionner « Ouvrir quand même ».</li>
+          <li><a href="https://github.com/nhurstel/Reso/releases">Download the <code>.dmg</code> file</a>, then drag <code>Reso.app</code> to Applications.</li>
+          <li>Open Reso. macOS blocks the first launch, because the app has no Apple certificate.</li>
+          <li>In System Settings, Privacy &amp; Security, select “Open Anyway”.</li>
         </ol>
-        <p>Sous macOS 13 et 14, l’étape 3 devient : clic droit sur <code>Reso.app</code>, puis « Ouvrir ».</p>
-        <p><a href="https://github.com/nhurstel/Reso/blob/main/docs/guide.md#données-et-services-externes">Données et services externes</a></p>
+        <p>On macOS 13 and 14, step 3 becomes: right-click <code>Reso.app</code>, then “Open”.</p>
+        <p><a href="https://github.com/nhurstel/Reso/blob/main/docs/guide.md#data-and-external-services">Data and external services</a></p>
       </section>
     </main>
     <footer>
       <picture>
-        <source media="screen and (prefers-color-scheme: dark)" srcset="images/signature-petite-sur-noir.svg" />
-        <img src="images/signature-petite.svg" alt="Nathan HURSTEL" />
+        <source media="screen and (prefers-color-scheme: dark)" srcset="images/signature-small-on-black.svg" />
+        <img src="images/signature-small.svg" alt="Nathan HURSTEL" />
       </picture>
-      <span class="petit secondaire">© Nathan HURSTEL. Logiciel libre, <a href="https://github.com/nhurstel/Reso/blob/main/LICENSE">licence MIT</a>.</span>
-      <a class="petit" href="https://github.com/nhurstel/Reso/issues/new/choose">Signaler un bug</a>
+      <span class="petit secondaire">© Nathan HURSTEL. Free software, <a href="https://github.com/nhurstel/Reso/blob/main/LICENSE">MIT License</a>.</span>
+      <a class="petit" href="https://github.com/nhurstel/Reso/issues/new/choose">Report a bug</a>
     </footer>
   </body>
 </html>

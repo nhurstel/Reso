@@ -447,7 +447,7 @@ private struct ProfileRow: View {
                     ProfileIcon(icon: profile.icon, color: profile.profileColor)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(profile.isFavorite ? "\(profile.name) ★" : profile.name)
-                            .accessibilityLabel(profile.isFavorite ? "\(profile.name), favori" : profile.name)
+                            .accessibilityLabel(profile.isFavorite ? String(localized: "\(profile.name), favorite") : profile.name)
                         Text("\(profile.summary), \(profile.interfaceDisplayName)")
                             .caption()
                             .monospacedDigit()

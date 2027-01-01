@@ -47,7 +47,7 @@ final class ScreenshotTests: XCTestCase {
         let preview = SocialPreview(screenshot: screenshot).environment(\.colorScheme, .light)
         try write(
             try await bitmap(preview, size: NSSize(width: 1280, height: 640), scale: 1, .light),
-            to: Self.docs.appendingPathComponent("apercu-social.png"))
+            to: Self.docs.appendingPathComponent("social-preview.png"))
     }
 
     /// One minute of simulated measurements, taken at the real pace: the time axis is that of the app.
@@ -57,7 +57,7 @@ final class ScreenshotTests: XCTestCase {
         try await Task.sleep(for: .seconds(62))
         // Full height, then cut under the first chart: no scroll bar in the image.
         let dashboard = MonitoringDashboardView().frame(height: 1100)
-        try await save(panel(dashboard, scene), size: NSSize(width: 860, height: 544), as: "supervision")
+        try await save(panel(dashboard, scene), size: NSSize(width: 860, height: 544), as: "monitoring")
         scene.model.monitoringService.stop()
     }
 
@@ -68,7 +68,7 @@ final class ScreenshotTests: XCTestCase {
         viewModel.tracerouteHost = "example.com"
         viewModel.tracerouteHops = Example.hops
         try await save(
-            panel(DiagnosticView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 544), as: "diagnostic")
+            panel(DiagnosticView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 544), as: "diagnostics")
     }
 
     // MARK: - Demo
@@ -83,7 +83,7 @@ final class ScreenshotTests: XCTestCase {
 
         profileVM.toggleProfileSelection(lab, extend: false)
         var states = [try await state(scene, pointer: [rest], hold: 1.2)]
-        for (profile, row) in [(main, CGPoint(x: 330, y: 288)), (lab, CGPoint(x: 330, y: 382))] {
+        for (profile, row) in [(main, CGPoint(x: 330, y: 421)), (lab, CGPoint(x: 330, y: 515))] {
             let start = states.last?.pointer.last ?? rest
             states[states.count - 1].pointer += path(from: start, to: row)
             profileVM.toggleProfileSelection(profile, extend: false)
@@ -99,7 +99,7 @@ final class ScreenshotTests: XCTestCase {
             states.append(try await state(scene, pointer: [apply, rest], hold: 1.8))
         }
 
-        for (theme, name) in [(Theme.light, "clair"), (.dark, "sombre")] {
+        for (theme, name) in [(Theme.light, "light"), (.dark, "dark")] {
             var list = "", index = 0, last = ""
             for state in states {
                 for (step, pointer) in state.pointer.enumerated() {
@@ -214,8 +214,8 @@ final class ScreenshotTests: XCTestCase {
     ) async throws -> (light: NSBitmapImageRep, dark: NSBitmapImageRep) {
         let light = try await bitmap(themed(view, .light), size: size, .light)
         let dark = try await bitmap(themed(view, .dark), size: size, .dark)
-        try write(light, to: Self.docs.appendingPathComponent("\(name)-clair.png"))
-        try write(dark, to: Self.docs.appendingPathComponent("\(name)-sombre.png"))
+        try write(light, to: Self.docs.appendingPathComponent("\(name)-light.png"))
+        try write(dark, to: Self.docs.appendingPathComponent("\(name)-dark.png"))
         return (light, dark)
     }
 
@@ -362,8 +362,8 @@ private enum Example {
 
     /// Addresses reserved for documentation (RFC 5737), except the first one, private.
     static let hops = [
-        TracerouteHop(number: 1, hostname: "box.local", ip: "192.168.1.1", latencies: [1.8]),
-        TracerouteHop(number: 2, hostname: "acces.example.net", ip: "198.51.100.1", latencies: [6.2]),
+        TracerouteHop(number: 1, hostname: "router.local", ip: "192.168.1.1", latencies: [1.8]),
+        TracerouteHop(number: 2, hostname: "access.example.net", ip: "198.51.100.1", latencies: [6.2]),
         TracerouteHop(number: 3),
         TracerouteHop(number: 4, hostname: "paris.example.net", ip: "198.51.100.17", latencies: [9.4]),
         TracerouteHop(number: 5, hostname: "amsterdam.example.net", ip: "203.0.113.9", latencies: [18.7]),

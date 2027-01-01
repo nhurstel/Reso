@@ -80,7 +80,7 @@ enum ProfileImport {
         if profile.ipMode == .staticIP, !profile.gateway.isEmpty { lines.append(String(localized: "Gateway: \(profile.gateway)")) }
         if profile.ipv6Mode == .disabled { lines.append(String(localized: "IPv6: off")) }
         if profile.ipv6Mode == .manual { lines.append(String(localized: "IPv6: \(profile.ipv6Address)/\(profile.ipv6PrefixLength)")) }
-        lines.append("DNS : \(profile.dnsServers.isEmpty ? "automatique" : profile.dnsDisplay)")
+        lines.append(String(localized: "DNS: \(profile.dnsServers.isEmpty ? String(localized: "automatic") : profile.dnsDisplay)"))
         if !profile.searchDomains.isEmpty {
             lines.append(String(localized: "Search domains: \(profile.searchDomains.joined(separator: ", "))"))
         }

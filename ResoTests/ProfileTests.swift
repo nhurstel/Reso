@@ -113,7 +113,7 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(store.profiles.count, 2)
         let copy = store.profiles.last!
         XCTAssertNotEqual(copy.id, p.id)
-        XCTAssertTrue(copy.name.contains("copie"))
+        XCTAssertTrue(copy.name.contains("copy"))
     }
 
     // MARK: - toggleFavorite

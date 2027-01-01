@@ -177,7 +177,7 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-        let name = "\(source.lastPathComponent).illisible-\(formatter.string(from: Date()))"
+        let name = "\(source.lastPathComponent).unreadable-\(formatter.string(from: Date()))"
         try FileManager.default.moveItem(at: source, to: storage.directory.appendingPathComponent(name))
     }
 }
@@ -208,7 +208,7 @@ class EncryptedStore<Element: Codable & Sendable>: ObservableObject {
         items = value ?? []
         storageIssue = issue
         if let issue {
-            ResoLogger.profiles.error("Stockage \(file.url.lastPathComponent) : \(String(describing: issue))")
+            ResoLogger.profiles.error("Storage \(file.url.lastPathComponent): \(String(describing: issue))")
         } else {
             ResoLogger.profiles.info("\(file.url.lastPathComponent): \(items.count) item(s)")
         }

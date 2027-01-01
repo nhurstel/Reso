@@ -35,6 +35,11 @@ final class MeasureTests: XCTestCase {
         XCTAssertEqual(Measure.day(firstOfMonth, locale: french), "1er\u{A0}janvier\u{A0}2027")
     }
 
+    func testPercent() {
+        XCTAssertEqual(Measure.percent(0.5, locale: Locale(identifier: "en_US")), "0.5%")
+        XCTAssertEqual(Measure.percent(0.5, locale: Locale(identifier: "fr_FR")), "0,5\u{A0}%")
+    }
+
     /// On a German Mac, Reso is in English: German number formats, but English month names.
     func testLanguageOfTheAppWithTheRegionOfTheMac() throws {
         let german = Measure.locale(language: "en", system: Locale(identifier: "de_DE"))

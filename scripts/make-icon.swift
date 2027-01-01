@@ -175,12 +175,12 @@ let appIcon = [
     Drawing(size: 1024, line: 10, count: 72, phase: 1, gap: 18)
 ]
 for drawing in appIcon {
-    try write(drawing.png(), to: catalog.appendingPathComponent("AppIcon.appiconset/icone-\(drawing.size).png"))
+    try write(drawing.png(), to: catalog.appendingPathComponent("AppIcon.appiconset/icon-\(drawing.size).png"))
 }
 
 let menuBar = catalog.appendingPathComponent("MenuBarIcon.imageset")
-try write(small(count: 16).png(isTemplate: true), to: menuBar.appendingPathComponent("barre-menus-16.png"))
-try write(medium(count: 32).png(isTemplate: true), to: menuBar.appendingPathComponent("barre-menus-32.png"))
+try write(small(count: 16).png(isTemplate: true), to: menuBar.appendingPathComponent("menu-bar-16.png"))
+try write(medium(count: 32).png(isTemplate: true), to: menuBar.appendingPathComponent("menu-bar-32.png"))
 
 try medium(count: 32).svg()
     .write(to: URL(fileURLWithPath: CommandLine.arguments[2]), atomically: true, encoding: .utf8)

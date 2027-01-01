@@ -49,7 +49,7 @@ final class ContrastTests: XCTestCase {
         for (name, support) in [("page", DashboardTheme.background), ("carte", DashboardTheme.surface)] {
             assertReadable("encre, \(name)", DashboardTheme.ink, on: support)
             assertReadable("secondary text, \(name)", DashboardTheme.secondary, on: support)
-            assertReadable("critique, \(name)", DashboardTheme.critical, on: support)
+            assertReadable("critical, \(name)", DashboardTheme.critical, on: support)
         }
     }
 
@@ -60,7 +60,7 @@ final class ContrastTests: XCTestCase {
     }
 
     func testFramesAndSymbolsAreVisible() {
-        for (name, support) in [("page", Support.page), ("carte", .card), ("critique", .critical), ("perdue", .lost)] {
+        for (name, support) in [("page", Support.page), ("card", .card), ("critical", .critical), ("lost", .lost)] {
             assertReadable("cadre, \(name)", support.frame, on: support.fill, atLeast: 3)
         }
         assertReadable("OK symbol, page", DashboardTheme.ok, on: DashboardTheme.background, atLeast: 3)

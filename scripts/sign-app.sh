@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Signe Reso.app en limitant les bibliothèques qu'elle peut charger à la copie exacte de Sparkle.
-# Usage : scripts/sign-app.sh chemin/vers/Reso.app
+# Signs Reso.app and limits the libraries it can load to the exact copy of Sparkle.
+# Usage: scripts/sign-app.sh path/to/Reso.app
 #
-# Le service sans mot de passe reconnaît l'app à l'empreinte de sa signature. Cette empreinte ne
-# couvre pas les bibliothèques : sans limite, il suffirait de remplacer Sparkle dans une copie
-# de l'app pour commander le service.
+# The service without a password recognizes the app by the hash of its signature. This hash does
+# not cover libraries: without a limit, replacing Sparkle in a copy of the app would be enough
+# to control the service.
 #
-# Limite réservée à Apple Silicon : elle empêche la version Intel de démarrer sous Rosetta.
-# Reso n'y propose donc pas le service (AppIdentity).
+# Apple silicon only: the limit prevents the Intel version from starting under Rosetta.
+# Reso therefore does not offer the service there (AppIdentity).
 set -euo pipefail
 
 APP="$1"
@@ -19,9 +19,9 @@ trap 'rm -rf "$WORK"' EXIT
 
 codesign -d --entitlements - --xml "$APP" > "$WORK/entitlements.plist" 2>/dev/null
 grep -q "cs.disable-library-validation" "$WORK/entitlements.plist" \
-    || { echo "Erreur : permission de charger Sparkle absente. L’app ne démarrerait pas avec SIP activé." >&2; exit 1; }
+    || { echo "Error: entitlement to load Sparkle missing. The app would not start with SIP enabled." >&2; exit 1; }
 HASH=$(codesign -dvvv -a arm64 "$SPARKLE" 2>&1 | sed -n 's/^CDHash=//p')
-[ ${#HASH} -eq 40 ] || { echo "Erreur : empreinte de Sparkle introuvable." >&2; exit 1; }
+[ ${#HASH} -eq 40 ] || { echo "Error: hash of Sparkle not found." >&2; exit 1; }
 cat > "$WORK/libraries.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -33,7 +33,7 @@ sign() {
         2> "$WORK/log" || { cat "$WORK/log" >&2; exit 1; }
 }
 
-# Une signature par architecture : Intel sans limite, Apple Silicon avec.
+# One signature per architecture: Intel without the limit, Apple silicon with it.
 sign
 lipo "$MAIN" -thin x86_64 -output "$WORK/x86_64"
 sign --library-constraint "$WORK/libraries.plist" --enforce-constraint-validity

@@ -1,0 +1,47 @@
+name: Bug
+description: Reso does not do what is expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug
+      description: What happens, and what was expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Profiles screen.
+        2. Select…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Reso version
+      description: Shown at the bottom of the sidebar.
+      placeholder: Beta 1.6.1
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "26.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: processor
+    attributes:
+      label: Processor
+      options: [Apple silicon, Intel]
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: “Bug Report” file
+      description: Help menu, “Bug Report”. The file may contain IP addresses and network names. Read it before attaching it, because this issue is public.

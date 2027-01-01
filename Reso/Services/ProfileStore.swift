@@ -69,7 +69,7 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
     func duplicate(_ profile: NetworkProfile) {
         var copy = profile
         copy.id = UUID()
-        copy.name = "\(profile.name) (copie)"
+        copy.name = String(localized: "\(profile.name) (copy)")
         copy.createdAt = Date()
         add(copy)
     }

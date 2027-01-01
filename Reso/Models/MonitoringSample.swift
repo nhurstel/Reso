@@ -19,6 +19,11 @@ enum Measure {
         String(format: "%.\(digits)f", locale: locale, value) + "\u{A0}" + unit
     }
 
+    /// "0.5%", and "0,5 %" in French.
+    static func percent(_ value: Double, locale: Locale = locale) -> String {
+        String(format: "%.1f", locale: locale, value) + (isFrench(locale) ? "\u{A0}%" : "%")
+    }
+
     /// "340 ms", "41 s", "5 min 07 s", "2 h 05 min".
     static func duration(_ seconds: TimeInterval) -> String {
         let total = max(Int(seconds), 0)

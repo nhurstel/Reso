@@ -1,25 +1,26 @@
 # Reso — macOS Network Configuration Manager
 
-## Projet
+## Project
 
-App macOS native (SwiftUI) pour gérer les configurations réseau : profils IP/DNS/Proxy, monitoring temps réel, diagnostic, Wake-on-LAN, scanner LAN, widgets.
+Native macOS app (SwiftUI) to manage network settings: IP/DNS/proxy profiles, real-time monitoring, diagnostics, Wake-on-LAN, LAN scanner, widgets.
 
-**Pas de Developer ID / App Store.** L'app est signée ad-hoc (`CODE_SIGN_IDENTITY: "-"`). Pas d'App Groups — le partage widget utilise `UserDefaults(suiteName: "com.reso.shared")`.
+**No Developer ID, no App Store.** The app is signed ad hoc (`CODE_SIGN_IDENTITY: "-"`). No App Groups: the widget shares data through `UserDefaults(suiteName: "com.reso.shared")`.
 
-## Stack technique
+## Stack
 
-- **Langage :** Swift 5.9, SwiftUI
-- **Target :** macOS 13.0+ (widget macOS 14.0+)
-- **Build :** XcodeGen (`project.yml` → `Reso.xcodeproj`)
-- **Architecture :** MVVM + ServiceContainer (injection de dépendances)
-- **UI :** Charte de Nathan HURSTEL v4.7 (`../charte/CHARTE.md`), traits et états (DashboardTheme, pas de librairie externe)
-- **Chiffrement :** AES-256-GCM via CryptoKit + Keychain pour les données persistées
-- **Dépendance externe :** Sparkle uniquement (mises à jour)
+- **Language:** Swift 5.9, SwiftUI
+- **Target:** macOS 13.0+ (widget macOS 14.0+)
+- **Build:** XcodeGen (`project.yml` → `Reso.xcodeproj`)
+- **Architecture:** MVVM + ServiceContainer (dependency injection)
+- **UI:** style guide of Nathan HURSTEL v4.7 (`../charte/CHARTE.md`, in French), strokes and states (DashboardTheme, no external library)
+- **Languages:** English (source) and French (`.xcstrings` catalogs)
+- **Encryption:** AES-256-GCM with CryptoKit + Keychain for stored data
+- **External dependency:** Sparkle only (updates)
 
-## Commandes
+## Commands
 
 ```bash
-# Régénérer le projet Xcode après ajout/suppression de fichiers
+# Regenerate the Xcode project after adding or removing files
 xcodegen generate
 
 # Build
@@ -27,134 +28,142 @@ xcodebuild build -project Reso.xcodeproj -scheme Reso -configuration Debug -dest
 
 # Tests
 xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS' CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
+
+# Texts without a French translation, or no longer used
+./scripts/check-translations.sh
 ```
 
 ## Architecture
 
 ```
 Reso/
-├── App/                    # Point d'entrée (ResoApp.swift), AppEnvironment (détection des tests)
-├── Models/                 # Modèles de données
-│   ├── NetworkProfile.swift      # Profil réseau (IPv4, IPv6, DNS, Proxy, AutoSwitch)
-│   ├── NetworkInterface.swift    # Interface réseau active
-│   ├── ActiveProfiles.swift      # Déduit le profil actif de chaque interface
-│   ├── AppSettings.swift         # Réglages enregistrés
-│   ├── AppError.swift            # Erreurs affichées : cause, puis action
-│   ├── AddressSettings.swift     # Adresse, masque et passerelle modifiés dans Interfaces
-│   ├── NetworkConfigSnapshot.swift # Entrée d'historique
-│   ├── MonitoringSample.swift    # Échantillon monitoring + MonitoringStats
-│   ├── TracerouteHop.swift       # Hop traceroute parsé
-│   ├── WoLDevice.swift           # Appareil Wake-on-LAN
-│   ├── LANHost.swift             # Hôte réseau scanné
-│   └── ProfileColor.swift        # Enum 11 couleurs
-├── Services/               # Logique métier
-│   ├── ServiceContainer.swift    # DI container (possède tous les services)
-│   ├── NetworkService.swift      # Détection interfaces (getifaddrs, SCDynamicStore)
-│   ├── NetworkState.swift        # Passerelle, DNS, lien et mode d'adressage par service (analyse pure)
-│   ├── NetworkApplier.swift      # Application profils, une opération à la fois
-│   ├── NetworkCommandPlanner.swift # Profil → commandes networksetup, et commandes de retour arrière
-│   ├── NetworkSetupExecutor.swift # Exécution d'un lot : essai direct ; si macOS refuse, service système ou une seule invite administrateur
-│   ├── ServiceConfiguration.swift # Réglages enregistrés d'un service, lus avant modification
-│   ├── Validation.swift          # IPValidator, ProfileValidator (formulaire, import, application)
-│   ├── ProcessRunner.swift       # Seul point de lancement de processus (délai, annulation)
-│   ├── PrivilegedShell.swift     # Script administrateur et échappement
-│   ├── PrivilegedCommand.swift   # Commande, et liste acceptée par le service (aussi compilé dans ResoService)
-│   ├── PrivilegedServiceHandler.swift # Contrat XPC et côté service (aussi compilé dans ResoService)
-│   ├── PrivilegedService.swift   # Côté app : identité, connexion, installation du service
-│   ├── EncryptedStore.swift      # Persistance chiffrée commune (sauvegarde, erreurs de lecture)
-│   ├── ProfileStore.swift        # Profils, et ordre des groupes (groups.resodb, vides compris)
-│   ├── HistoryStore.swift        # Historique des applications
-│   ├── MonitoringService.swift   # Monitoring temps réel (1Hz sampling)
-│   ├── ThroughputMeter.swift     # Compteurs 32 bits → débit et volume
-│   ├── WidgetPublisher.swift     # Seul à écrire les données du widget
-│   ├── DiagnosticService.swift   # Ping, DNS lookup, IP externe, traceroute
-│   ├── AutoSwitchService.swift   # Switch auto par SSID
-│   ├── WiFiState.swift           # État Wi-Fi et détection des changements
-│   ├── LocationPermissionService.swift # Autorisation requise pour lire le SSID (macOS 14+)
-│   ├── UpdaterService.swift      # Mises à jour (Sparkle)
-│   ├── WoLService.swift          # Envoi magic packets UDP
-│   ├── WoLStore.swift            # Persistance appareils WoL
-│   ├── LANScannerService.swift   # Scan ARP du réseau local
-│   ├── SpeedTestService.swift    # Mesure du débit (speed.cloudflare.com)
-│   ├── PortScannerService.swift  # Analyse des ports TCP courants
-│   ├── ProfileImportExport.swift # Fichiers .resoprofile : lecture contrôlée, export
-│   ├── BugReporter.swift         # Fichier « Bug report »
-│   ├── ResoLogger.swift          # Journal système
-│   ├── DebugConsoleService.swift # Messages de la console
+├── App/                    # Entry point (ResoApp.swift), AppEnvironment (test detection), AppRelauncher (language change)
+├── Models/                 # Data models
+│   ├── NetworkProfile.swift      # Network profile (IPv4, IPv6, DNS, proxy, auto switch)
+│   ├── NetworkInterface.swift    # Active network interface
+│   ├── ActiveProfiles.swift      # Deduces the active profile of each interface
+│   ├── AppSettings.swift         # Saved settings, AppLanguage
+│   ├── AppError.swift            # Errors shown: cause, then action
+│   ├── AddressSettings.swift     # Address, mask and gateway edited in Interfaces
+│   ├── NetworkConfigSnapshot.swift # History entry
+│   ├── MonitoringSample.swift    # Measure (formats), monitoring sample, MonitoringStats
+│   ├── TracerouteHop.swift       # Parsed traceroute hop
+│   ├── WoLDevice.swift           # Wake-on-LAN device
+│   ├── LANHost.swift             # Scanned network host
+│   └── ProfileColor.swift        # Enum of 11 colors
+├── Resources/              # Localizable.xcstrings (also in the widget), InfoPlist.xcstrings, license of Sparkle
+├── Services/               # Business logic
+│   ├── ServiceContainer.swift    # DI container (owns all the services)
+│   ├── NetworkService.swift      # Interface detection (getifaddrs, SCDynamicStore)
+│   ├── NetworkState.swift        # Gateway, DNS, link and addressing mode per service (pure parsing)
+│   ├── NetworkApplier.swift      # Applies profiles, one operation at a time
+│   ├── NetworkCommandPlanner.swift # Profile → networksetup commands, and rollback commands
+│   ├── NetworkSetupExecutor.swift # Runs a batch: direct attempt; if macOS refuses, system service or a single administrator prompt
+│   ├── ServiceConfiguration.swift # Saved settings of a service, read before a change
+│   ├── Validation.swift          # IPValidator, ProfileValidator (form, import, apply)
+│   ├── ProcessRunner.swift       # Only place that launches processes (timeout, cancellation)
+│   ├── PrivilegedShell.swift     # Administrator script and escaping
+│   ├── PrivilegedCommand.swift   # Command, and list accepted by the service (also compiled in ResoService)
+│   ├── PrivilegedServiceHandler.swift # XPC contract and service side (also compiled in ResoService)
+│   ├── PrivilegedService.swift   # App side: identity, connection, installation of the service
+│   ├── EncryptedStore.swift      # Common encrypted storage (backup, read errors)
+│   ├── ProfileStore.swift        # Profiles, and order of the groups (groups.resodb, including empty ones)
+│   ├── HistoryStore.swift        # History of applied profiles
+│   ├── MonitoringService.swift   # Real-time monitoring (1 Hz sampling)
+│   ├── ThroughputMeter.swift     # 32-bit counters → throughput and volume
+│   ├── WidgetPublisher.swift     # Only writer of the widget data
+│   ├── DiagnosticService.swift   # Ping, DNS lookup, public IP, traceroute
+│   ├── AutoSwitchService.swift   # Automatic switch by SSID
+│   ├── WiFiState.swift           # Wi-Fi state and change detection
+│   ├── LocationPermissionService.swift # Permission required to read the SSID (macOS 14+)
+│   ├── UpdaterService.swift      # Updates (Sparkle)
+│   ├── WoLService.swift          # Sends UDP magic packets
+│   ├── WoLStore.swift            # Stored WoL devices
+│   ├── LANScannerService.swift   # ARP scan of the local network
+│   ├── SpeedTestService.swift    # Speed measurement (speed.cloudflare.com)
+│   ├── PortScannerService.swift  # Scan of common TCP ports
+│   ├── ProfileImportExport.swift # .resoprofile files: checked reading, export
+│   ├── BugReporter.swift         # "Bug report" file
+│   ├── ResoLogger.swift          # System log
+│   ├── DebugConsoleService.swift # Console messages
 │   ├── EncryptionService.swift   # AES-256-GCM
-│   ├── KeychainService.swift     # Stockage clés
-│   └── LegacySudoersRule.swift   # Suppression de la règle sudoers des versions précédentes
-├── ViewModels/             # Coordinateurs UI
-│   ├── MainViewModel.swift       # Navigation sidebar + SidebarItem enum
-│   ├── ProfileViewModel.swift    # CRUD profils
-│   ├── ProfileFormViewModel.swift # Formulaire création/édition
-│   ├── DiagnosticViewModel.swift # État outils diagnostic
-│   ├── SpeedTestViewModel.swift  # Mesure du débit
-│   ├── LANScannerViewModel.swift # Scanner LAN
-│   ├── PasswordViewModel.swift   # Réglage « Mot de passe » : état et installation du service
-│   └── LegacyRuleViewModel.swift # Bandeau de l'ancienne règle sudoers
-├── Views/                  # Vues SwiftUI
-│   ├── Main/MainView.swift       # Layout principal (sidebar + detail)
-│   ├── Profiles/                 # Liste, détail, formulaire, comparaison, groupes
-│   ├── Interfaces/               # Liste interfaces réseau
-│   ├── History/                  # Historique (tableau par jour)
-│   ├── Diagnostics/              # Ping, traceroute, DNS, IP externe
-│   ├── Monitoring/               # Dashboard monitoring temps réel
-│   ├── Scanner/                  # Scanner LAN
-│   ├── MenuBar/                  # MenuBarExtra (menu bar)
-│   ├── Settings/                 # Préférences, fenêtre « À propos »
-│   └── Onboarding/               # Écran de bienvenue
+│   ├── KeychainService.swift     # Key storage
+│   └── LegacySudoersRule.swift   # Removal of the sudoers rule of earlier versions
+├── ViewModels/             # UI coordinators
+│   ├── MainViewModel.swift       # Sidebar navigation + SidebarItem enum
+│   ├── ProfileViewModel.swift    # Profile CRUD
+│   ├── ProfileFormViewModel.swift # Create/edit form
+│   ├── DiagnosticViewModel.swift # State of the diagnostic tools
+│   ├── SpeedTestViewModel.swift  # Speed measurement
+│   ├── LANScannerViewModel.swift # LAN scanner
+│   ├── PasswordViewModel.swift   # "Password" setting: state and installation of the service
+│   └── LegacyRuleViewModel.swift # Banner of the old sudoers rule
+├── Views/                  # SwiftUI views
+│   ├── Main/                     # Main layout (sidebar + detail), storage banner
+│   ├── Profiles/                 # List, detail, form, comparison, groups
+│   ├── Interfaces/               # Network interfaces
+│   ├── History/                  # History (table by day)
+│   ├── Diagnostics/              # Ping, traceroute, DNS, public IP, speed
+│   ├── Monitoring/               # Real-time monitoring
+│   ├── Scanner/                  # LAN scanner
+│   ├── Console/                  # Debug console
+│   ├── MenuBar/                  # MenuBarExtra
+│   ├── Settings/                 # Settings, About window
+│   └── Onboarding/               # Welcome screen
 └── Theme/                  # Design system
-    ├── DashboardTheme.swift      # Couleurs, traits, polices, espacements (aussi compilé dans le widget)
-    ├── StatusSymbol.swift        # États ■ ▲ ? ● ○ (aussi compilé dans le widget)
-    └── DashboardComponents.swift # Composants : boutons, champs, tableaux, bandeaux, onglets
+    ├── DashboardTheme.swift      # Colors, strokes, fonts, spacing (also compiled in the widget)
+    ├── StatusSymbol.swift        # States ■ ▲ ? ● ○ (also compiled in the widget)
+    └── DashboardComponents.swift # Components: buttons, fields, tables, banners, tabs
 
-ResoWidget/                 # Extension WidgetKit (macOS 14+)
-├── ResoWidget.swift              # Point d'entrée de l'extension
+ResoWidget/                 # WidgetKit extension (macOS 14+)
+├── ResoWidget.swift              # Entry point of the extension
 ├── NetworkStatusWidget.swift     # TimelineProvider + configuration
-├── WidgetComponents.swift        # En-tête, connexion, débit, courbe
-├── SmallWidgetView.swift         # Widget petit (IP + status)
-├── MediumWidgetView.swift        # Widget moyen (+ sparkline débit)
-└── LargeWidgetView.swift         # Widget grand (+ profils favoris)
+├── WidgetComponents.swift        # Header, connection, throughput, curve
+├── SmallWidgetView.swift         # Small widget (IP + status)
+├── MediumWidgetView.swift        # Medium widget (+ throughput sparkline)
+└── LargeWidgetView.swift         # Large widget (+ favorite profiles)
 
-ResoService/                # Service root facultatif (LaunchDaemon + XPC), embarqué dans Contents/MacOS
+ResoService/                # Optional root service (LaunchDaemon + XPC), embedded in Contents/MacOS
 └── main.swift
 
-Shared/                     # Code partagé app ↔ widget
-└── WidgetData.swift              # Modèle données widget
+Shared/                     # Code shared app ↔ widget
+└── WidgetData.swift              # Widget data model
 
-ResoTests/                  # Tests unitaires (aucun accès au trousseau, aux vrais profils ni à la configuration réseau)
+ResoTests/                  # Unit tests (no access to the Keychain, real profiles or network settings)
 ```
 
 ## Conventions
 
-- **Langue UI :** Français (labels, messages, commentaires)
-- **Langue code :** Anglais (noms de variables, fonctions, types)
-- **Style :** MARK sections, pas de `!` force unwrap, pas de `fatalError` en production
-- **Thème :** charte 4.7. Fond `#fafbfb`, encre `#111316`, sans dégradé, ombre, icône décorative ni emoji. Traits (`DashboardTheme.Stroke`) : 1 normal, 2 focus et action principale, 3 en-tête de tableau, onglet actif et erreur, 4 saisie, 5 sélection. Coins : 6 bouton, 12 carte
-- **Couleur :** rouge, ambre et vert réservés aux états, toujours avec un symbole et un texte (`StatusLabel`). Une adresse IP est à l’encre. La couleur d’un profil colore uniquement son icône. Ce qui est inactif par choix s’affiche en texte, sans symbole
-- **Textes :** impersonnels, 20 mots au maximum. Bouton : infinitif et complément. Titre : nom. Réglage et case à cocher : infinitif (« Afficher interfaces inactives »), jamais un participe (« … affichées »), puis conséquence si le nom ne suffit pas, sans « Par défaut : … ». Préférer le mot courant (« bug report », « Annuler ») à une tournure administrative. Compteur : « Interfaces : 3 sur 12 ». Erreur : cause, puis action. Succès : fait et heure. « Sélectionner », pas « cliquer ». Apostrophe courbe, espace insécable avant : et », espace fine insécable avant ; ? !
-- **Valeurs :** formater avec `Measure` (virgule décimale, puissances de 1 000, dates, `Measure.absent` pour une valeur absente, jamais zéro), pas `String(format:)`
-- **Composants :** Toujours utiliser `DashboardTheme.*` pour couleurs/métriques et les composants de `DashboardComponents.swift` (`PageHeader`, `TableHeader`, `RowStyle`, `StatusLabel`, `NoticeBar`, `EmptyState`, styles `.framed`, `.prominent`, `.textLink`). Un seul bouton `.prominent` par écran
-- **Action en cours :** `ActionButton(titre, isBusy:)`, qui affiche les graduations et ignore les appuis. Pas de `ProgressView`
-- **Contraste :** 7:1 pour un texte, vérifié par `ContrastTests` en clair, en sombre et en contraste élevé
-- **Accessibilité :** un élément cliquable est un `Button`, pas un `onTapGesture`. Aucune animation pour les valeurs et les états
-- **Sécurité :** Échapper les arguments shell avec POSIX single-quoting, jamais d'interpolation directe
+- **Language:** English everywhere: interface, code, comments, tests, scripts, documents, commits, pull requests, issues. French only in the `.xcstrings` catalogs
+- **Translation:** every text shown has a French translation. `Text`, `Button`, `.help` with a literal: automatic. Elsewhere: `String(localized: "…")`, never a bare interpolated string. Logs, console and bug report: English only
+- **Stored values:** never translate or rename the raw values of `IPMode` and `IPv6Mode` (`"Manuel"`, `"Automatique"`, `"Désactivé"`), `:favoris`, `:sans-groupe`: they are in existing files. The interface shows `.label`
+- **Style:** MARK sections, no `!` force unwrap, no `fatalError` in production
+- **Theme:** style guide 4.7. Background `#fafbfb`, ink `#111316`, no gradient, shadow, decorative icon or emoji. Strokes (`DashboardTheme.Stroke`): 1 normal, 2 focus and main action, 3 table header, active tab and error, 4 typing, 5 selection. Corners: 6 button, 12 card
+- **Color:** red, amber and green reserved for states, always with a symbol and a text (`StatusLabel`). An IP address is in ink. The color of a profile only colors its icon. What is inactive by choice is shown as text, without a symbol
+- **Texts:** impersonal, 20 words at most. Button: verb and object. Title: noun. Setting and checkbox: verb ("Show inactive interfaces"), then the consequence if the name is not enough, without "Default: …". Prefer the common word. Counter: "Interfaces: 3 of 12". Error: cause, then action. Success: fact and time. "Select", not "click". Curly apostrophes and quotes
+- **English:** American spelling. Title case for buttons and menus, sentence case elsewhere. No space before `:` `;` `?` `!` `%`
+- **French:** infinitive for buttons and settings (« Afficher interfaces inactives »), never a participle. No-break space before `:` and `%`, narrow no-break space before `;` `?` `!`
+- **Values:** format with `Measure` (language of the app + region of the Mac, powers of 1,000, dates, `Measure.absent` for a missing value, never zero), not `String(format:)`
+- **Components:** always `DashboardTheme.*` for colors and metrics, and the components of `DashboardComponents.swift` (`PageHeader`, `TableHeader`, `RowStyle`, `StatusLabel`, `NoticeBar`, `EmptyState`, styles `.framed`, `.prominent`, `.textLink`). A single `.prominent` button per screen
+- **Action in progress:** `ActionButton(title, isBusy:)`, which shows tick marks and ignores presses. No `ProgressView`
+- **Contrast:** 7:1 for a text, checked by `ContrastTests` in light, dark and increased contrast
+- **Accessibility:** a clickable element is a `Button`, not an `onTapGesture`. No animation for values and states
+- **Security:** escape shell arguments with POSIX single quotes, never direct interpolation
 
-## Points d'attention
+## Points to watch
 
-- Documents : `README.md` (présentation, installation), `docs/guide.md` (utilisation), `docs/developpement.md` (conception, publication). Une information à un seul endroit
-- Tout changement visible par l'utilisateur s'ajoute à la partie « À venir » de `CHANGELOG.md`
-- Icône : trois cercles en lignes, dessinés par `scripts/make-icon.swift` (application, barre des menus, site). Ne pas la remplacer par le logo de l’auteur. Fond `#fafbfb`. Avec `#ffffff`, `actool` passe en niveaux de gris et macOS 26 ajoute un cadre gris
-- Images du README et du site : `./scripts/make-images.sh`, avec les données d’exemple de `ScreenshotTests`. Jamais de capture d’écran manuelle, qui montrerait le vrai réseau
-- `docs/charte.css` est une copie de la charte : ne pas la modifier, la remplacer. Dérogations : tableau de `docs/developpement.md`
-- Après ajout/suppression de fichiers Swift, toujours lancer `xcodegen generate`
-- Le widget ne peut pas utiliser App Groups (pas de provisioning) → `UserDefaults(suiteName:)`, lu grâce à l'exception `shared-preference.read-only` de son sandbox
-- Version : `MARKETING_VERSION` et `CURRENT_PROJECT_VERSION` dans `project.yml` ; le second doit augmenter à chaque release (Sparkle)
-- Info.plist et `.entitlements` sont générés par XcodeGen : modifier `project.yml`, pas ces fichiers
-- Tests : `StorageLocation.ephemeral()`, `NetworkApplier.test()`, `NetworkService.simulated()` ; jamais `UserDefaults.standard`
-- Glisser-déposer : `onDrag` n’autorise que la copie, proposer `.copy` (voir `ProfileListDrop.swift`)
-- `networksetup` accepte un administrateur sans mot de passe, sauf option de macOS activée (code 14). Ne jamais réinstaller de règle sudoers : `RealNetworkSetupExecutor` essaie, puis passe par le service ou demande le mot de passe
-- Service : lié au `cdhash` exact de l’app, qui ne couvre pas les bibliothèques. `scripts/sign-app.sh` les limite ; ne jamais retirer ce contrôle d’`AppIdentity`. Toute nouvelle commande `networksetup` est à ajouter à `isAllowedInService`
-- L'app n'est pas sandboxée (nécessaire pour l'accès réseau bas niveau)
-- Le scheme par défaut dans `project.yml` est "Reso" (pas le widget)
+- Documents: `README.md` (presentation, installation), `docs/guide.md` (use), `docs/development.md` (design, translations, release). Each piece of information in a single place
+- Any change users can see is added to the "Unreleased" section of `CHANGELOG.md`
+- Icon: three circles in lines, drawn by `scripts/make-icon.swift` (app, menu bar, website). Do not replace it with the logo of the author. Background `#fafbfb`. With `#ffffff`, `actool` switches to grayscale and macOS 26 adds a gray frame
+- Images of the README and the website: `./scripts/make-images.sh`, with the sample data of `ScreenshotTests`. Never a manual screenshot, which would show the real network. If the sample profiles change, check the pointer positions in `testDemo`
+- `docs/charte.css` is a copy of the style guide: do not edit it, replace it. Exceptions: table in `docs/development.md`
+- After adding or removing Swift files, always run `xcodegen generate`
+- The widget cannot use App Groups (no provisioning) → `UserDefaults(suiteName:)`, read thanks to the `shared-preference.read-only` exception of its sandbox
+- Version: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`; the second must increase with each release (Sparkle)
+- Info.plist and `.entitlements` are generated by XcodeGen: edit `project.yml`, not these files
+- Tests: `StorageLocation.ephemeral()`, `NetworkApplier.test()`, `NetworkService.simulated()`; never `UserDefaults.standard`. They run in English (scheme)
+- Drag and drop: `onDrag` only allows a copy, propose `.copy` (see `ProfileListDrop.swift`)
+- `networksetup` accepts an administrator without a password, unless a macOS option is on (code 14). Never reinstall a sudoers rule: `RealNetworkSetupExecutor` tries, then uses the service or asks for the password
+- Service: bound to the exact `cdhash` of the app, which does not cover libraries. `scripts/sign-app.sh` restricts them; never remove this check from `AppIdentity`. Any new `networksetup` command must be added to `isAllowedInService`
+- The app is not sandboxed (required for low-level network access)
+- The default scheme in `project.yml` is "Reso" (not the widget)

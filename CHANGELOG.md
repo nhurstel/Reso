@@ -1,77 +1,82 @@
-# Versions
+# Changelog
 
-Changements visibles par l’utilisateur, de la version la plus récente à la plus ancienne. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+Changes visible to users, most recent version first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## À venir
+## Unreleased
 
-### Modifié
+### Added
 
-- Reso devient un logiciel libre, sous licence MIT.
-- L’application est en français quelle que soit la langue du Mac. La traduction anglaise, incomplète, est retirée.
+- Language setting: English or French. By default, Reso follows the language of macOS.
 
-## Beta 1.6.1, 30 décembre 2026
+### Changed
 
-### Corrigé
+- Reso is in English. French remains available, in full.
+- Dates, numbers and units follow the language and region of the Mac.
+- Reso becomes free software, under the MIT License.
 
-- L’application s’ouvre sur un Mac où la protection d’intégrité du système (SIP) est activée, soit le réglage normal de macOS. Les versions 1.5 et 1.6 s’arrêtaient au lancement.
+## Beta 1.6.1, December 30, 2026
 
-## Beta 1.6, 30 décembre 2026
+### Fixed
 
-### Ajouté
+- The app opens on a Mac where System Integrity Protection (SIP) is enabled, the normal setting of macOS. Versions 1.5 and 1.6 quit at launch.
 
-- « Ne plus demander le mot de passe » : service système facultatif, limité à cette version de Reso, à un seul compte et aux commandes réseau. Nécessite macOS 14 et une puce Apple.
+## Beta 1.6, December 30, 2026
 
-### Modifié
+### Added
 
-- Reso demande le mot de passe uniquement quand macOS l’exige.
+- “Stop Asking for the Password”: optional system service, limited to this version of Reso, to a single account and to network commands. Requires macOS 14 and an Apple chip.
 
-### Sécurité
+### Changed
 
-- La règle `sudo` des versions précédentes n’est plus utilisée. Elle donnait accès aux réglages réseau à toutes les apps du compte. Un bandeau propose de la supprimer.
+- Reso only asks for the password when macOS requires it.
 
-## Beta 1.5, 30 décembre 2026
+### Security
 
-### Ajouté
+- The `sudo` rule of earlier versions is no longer used. It gave every app of the account access to network settings. A notice offers to remove it.
 
-- Groupes de profils vides.
-- Glisser-déposer des profils et des groupes, avec sélection multiple.
-- Bouton « + » sur chaque groupe.
+## Beta 1.5, December 30, 2026
 
-## Beta 1.4, 29 décembre 2026
+### Added
 
-### Modifié
+- Empty profile groups.
+- Drag and drop of profiles and groups, with multiple selection.
+- “+” button on each group.
 
-- Profils : créer, importer et exporter par des icônes placées au-dessus de la recherche.
-- « A/B » remplace « Comparaison », « Profil par Wi-Fi » remplace « Application automatique ».
-- Réglages : textes réécrits, avec l’effet de chaque choix.
+## Beta 1.4, December 29, 2026
 
-## Beta 1.3, 29 décembre 2026
+### Changed
 
-### Ajouté
+- Profiles: create, import and export with icons placed above the search field.
+- “A/B” replaces “Comparison”, “Wi-Fi switching” replaces “Automatic application”.
+- Settings: texts rewritten, with the effect of each choice.
 
-- Groupes de profils.
-- Adresse IP, masque et passerelle modifiables dans l’écran Interfaces.
+## Beta 1.3, December 29, 2026
 
-### Modifié
+### Added
 
-- Interface redessinée, en clair, en sombre et en contraste élevé.
-- En cas d’échec, les réglages réseau précédents sont rétablis.
+- Profile groups.
+- IP address, subnet mask and gateway can be edited in the Interfaces screen.
 
-### Supprimé
+### Changed
 
-- Profil par défaut et interface principale.
+- Redesigned interface, in light, dark and increased contrast.
+- On failure, the previous network settings are restored.
 
-### Corrigé
+### Removed
 
-- Un fichier de profils illisible n’est plus écrasé. Une copie est conservée.
-- Le passage en DHCP efface les DNS et les proxys du profil précédent.
-- Le changement de profil par Wi-Fi, le widget et la recherche de mises à jour fonctionnent.
+- Default profile and primary interface.
 
-### Sécurité
+### Fixed
 
-- Un profil importé pouvait exécuter une commande en administrateur, par l’adresse de son fichier PAC. Cette faille concerne la Beta 1.2.
-- L’import affiche les adresses, les DNS et les proxys avant confirmation.
+- An unreadable profile file is no longer overwritten. A copy is kept.
+- Switching to DHCP clears the DNS servers and proxies of the previous profile.
+- Wi-Fi switching, the widget and the update check work.
 
-## Beta 1.2, 28 mars 2026
+### Security
 
-Première version.
+- An imported profile could run a command as administrator, through the address of its PAC file. This vulnerability affects Beta 1.2.
+- The import shows addresses, DNS servers and proxies before confirmation.
+
+## Beta 1.2, March 28, 2026
+
+First version.

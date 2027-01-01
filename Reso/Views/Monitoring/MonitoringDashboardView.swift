@@ -175,7 +175,7 @@ struct MonitoringDashboardView: View {
                 help: String(localized: "Variation in latency between two pings. Warning from 5 ms, critical from 20 ms."))
             measure(
                 String(localized: "Packet loss"), level: MeasureLevel.packetLoss(stats.packetLoss),
-                average: Measure.text(stats.packetLoss * 100, digits: 1, unit: "%"),
+                average: Measure.percent(stats.packetLoss * 100),
                 help: String(localized: "Share of pings without a response over the period. Warning from 1%, critical from 5%."))
             measure(
                 String(localized: "DNS resolution"), now: latency(samples.last?.dnsResolutionTime),
