@@ -150,8 +150,7 @@ private struct DetailContainer: View {
         case .profiles:    ProfileListView()
         case .comparison:  ProfileComparisonView()
         case .diagnostics: DiagnosticView(viewModel: DiagnosticViewModel())
-        case .scanner:
-            LANScannerView(viewModel: LANScannerViewModel(networkService: networkService, wolStore: vm.wolStore))
+        case .scanner:     LANScannerView(networkService: networkService, wolStore: vm.wolStore)
         case .monitoring:  MonitoringDashboardView()
         case .logs:        HistoryListView()
         }

@@ -34,10 +34,10 @@ final class ScreenshotTests: XCTestCase {
     // MARK: - Écrans
 
     func testProfiles() async throws {
-        let scene = await Scene(defaults: defaults)
+        let scene = await Scene()
         scene.model.selectedSidebarItem = .profiles
-        scene.model.profileVM.toggleProfileSelection(Example.console, extend: false)
-        scene.address.value = Example.console.ipAddress
+        scene.model.profileVM.toggleProfileSelection(Example.main, extend: false)
+        scene.address.value = Example.main.ipAddress
         await scene.network.reload()
         let images = try await save(window(scene), size: Self.windowSize, as: "reso")
 
@@ -52,7 +52,7 @@ final class ScreenshotTests: XCTestCase {
 
     /// Une minute de mesures simulées, prises à la cadence réelle : l'axe des temps est celui de l'application.
     func testMonitoring() async throws {
-        let scene = await Scene(defaults: defaults)
+        let scene = await Scene()
         scene.model.monitoringService.start(interface: "en0", gateway: "192.168.1.1")
         try await Task.sleep(for: .seconds(62))
         // Hauteur complète, puis coupe sous la première courbe : aucune barre de défilement dans l'image.
@@ -62,42 +62,28 @@ final class ScreenshotTests: XCTestCase {
     }
 
     func testTraceroute() async throws {
-        let scene = await Scene(defaults: defaults)
+        let scene = await Scene()
         let viewModel = DiagnosticViewModel()
         viewModel.selectedTab = .traceroute
         viewModel.tracerouteHost = "example.com"
         viewModel.tracerouteHops = Example.hops
         try await save(
-            panel(DiagnosticView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 490), as: "diagnostic")
-    }
-
-    func testLocalNetwork() async throws {
-        let scene = await Scene(defaults: defaults)
-        let viewModel = LANScannerViewModel(networkService: scene.network, wolStore: scene.model.wolStore)
-        viewModel.hosts = Example.hosts
-        viewModel.scanDuration = 4.2
-        try await save(
-            panel(LANScannerView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 392), as: "reseau-local")
-    }
-
-    func testMenuBar() async throws {
-        let scene = await Scene(defaults: defaults, profiles: Example.menuBarProfiles)
-        try await save(environment(MenuBarScene(), scene), size: NSSize(width: 860, height: 560), as: "barre-menus")
+            panel(DiagnosticView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 544), as: "diagnostic")
     }
 
     // MARK: - Démonstration
 
     /// Deux profils appliqués l'un après l'autre. Le dernier état est le premier : la boucle est continue.
     func testDemo() async throws {
-        let scene = await Scene(defaults: defaults)
+        let scene = await Scene()
         let profileVM = scene.model.profileVM
         scene.model.selectedSidebarItem = .profiles
-        let console = Example.console, light = Example.light
+        let main = Example.main, lab = Example.lab
         let rest = CGPoint(x: 860, y: 536), apply = CGPoint(x: 590, y: 64)
 
-        profileVM.toggleProfileSelection(light, extend: false)
+        profileVM.toggleProfileSelection(lab, extend: false)
         var states = [try await state(scene, pointer: [rest], hold: 1.2)]
-        for (profile, row) in [(console, CGPoint(x: 330, y: 421)), (light, CGPoint(x: 330, y: 515))] {
+        for (profile, row) in [(main, CGPoint(x: 330, y: 288)), (lab, CGPoint(x: 330, y: 382))] {
             let start = states.last?.pointer.last ?? rest
             states[states.count - 1].pointer += path(from: start, to: row)
             profileVM.toggleProfileSelection(profile, extend: false)
@@ -277,9 +263,9 @@ private final class Scene {
     let model: MainViewModel
     let network: NetworkService
     /// Adresse de l'adaptateur Ethernet, modifiée par la démonstration.
-    let address = Box(Example.light.ipAddress)
+    let address = Box(Example.lab.ipAddress)
 
-    init(defaults: UserDefaults, profiles: [NetworkProfile] = Example.profiles) async {
+    init() async {
         let executor = MockNetworkSetupExecutor()
         // Le temps de prendre l'image « application en cours » dans les deux thèmes.
         executor.delay = .seconds(3)
@@ -287,7 +273,7 @@ private final class Scene {
         model = MainViewModel(services: ServiceContainer(
             storage: .ephemeral(), networkService: network, networkApplier: .test(executor),
             monitoringService: MonitoringService(probe: Example.probe())))
-        model.profileVM.profileStore.add(contentsOf: profiles)
+        model.profileVM.profileStore.add(contentsOf: Example.profiles)
         // Un profil DHCP n'est reconnu actif que s'il figure dans l'historique.
         model.profileVM.historyStore.record(profile: Example.home, success: true)
         await network.reload()
@@ -334,28 +320,23 @@ private enum Example {
     // MARK: Profils
 
     static let home = profile("Maison", "house", "indigo", isFavorite: true)
-    static let console = profile(
-        "Console façade", "slider.horizontal.3", "blue", group: "Tournée 2027",
+    static let main = profile(
+        "Réseau principal", "network", "blue", group: "Atelier",
         ip: "10.0.0.20", gateway: "10.0.0.1", dns: ["1.1.1.1"], wired: true, isFavorite: true)
-    static let light = profile("Lumière Art-Net", "lightbulb", "purple", group: "Tournée 2027", ip: "2.0.0.10", wired: true)
+    static let lab = profile(
+        "Réseau de test", "network", "purple", group: "Atelier",
+        ip: "172.16.20.5", gateway: "172.16.20.1", dns: ["172.16.20.1"], wired: true)
 
     static let profiles = [
         home,
-        profile("Dante principal", "globe", "blue", group: "Studio", ip: "172.16.0.5", wired: true),
-        profile("Dante secours", "globe", "blue", group: "Studio", ip: "172.16.1.5"),
-        console,
-        profile("Console retours", "slider.horizontal.3", "blue", group: "Tournée 2027", ip: "10.0.0.21", wired: true),
-        light,
-        profile("Bureau", "building.2", "blue", ip: "192.168.1.60"),
-        profile("Atelier", "network", "teal")
+        profile("Poste fixe", "building.2", "blue", group: "Bureau", ip: "192.168.10.5", wired: true),
+        profile("Wi-Fi du bureau", "building.2", "blue", group: "Bureau"),
+        main,
+        profile("Réseau de secours", "network", "blue", group: "Atelier", ip: "10.0.1.20", wired: true),
+        lab,
+        profile("Invités", "globe", "teal"),
+        profile("Serveur", "globe", "teal", ip: "192.168.50.2", wired: true)
     ]
-
-    static let menuBarProfiles = [home, console, light].map { profile in
-        var profile = profile
-        profile.groupName = ""
-        profile.isFavorite = false
-        return profile
-    }
 
     private static func profile(
         _ name: String, _ icon: String, _ color: String, group: String = "", ip: String? = nil,
@@ -377,25 +358,6 @@ private enum Example {
         return profile
     }
 
-    // MARK: Réseau local
-
-    static let hosts = [
-        host("192.168.1.1", "box.local", "3c:a6:2f:10:4b:01", 1.8, ["_http._tcp"]),
-        host("192.168.1.12", "nas.local", "00:11:32:8e:51:c4", 0.9, ["_smb._tcp", "_ssh._tcp"]),
-        host("192.168.1.20", "console-facade.local", "00:a0:de:42:17:9b", 1.2, []),
-        host("192.168.1.31", "imprimante.local", "9c:93:4e:6a:0d:22", 6.4, ["_ipp._tcp"]),
-        host("192.168.1.45", "salon.local", "d0:03:4b:71:e8:5f", 4.7, ["_airplay._tcp"]),
-        host("192.168.1.58", nil, "b8:27:eb:35:c0:7a", 3.1, [])
-    ]
-
-    private static func host(
-        _ ip: String, _ name: String?, _ mac: String, _ latency: Double, _ services: [String]
-    ) -> LANHost {
-        LANHost(
-            ipAddress: ip, hostname: name, macAddress: mac, responseTime: latency, isReachable: true,
-            bonjourServices: services, discoveredAt: Date())
-    }
-
     // MARK: Traceroute
 
     /// Adresses réservées à la documentation (RFC 5737), sauf la première, privée.
@@ -405,7 +367,8 @@ private enum Example {
         TracerouteHop(number: 3),
         TracerouteHop(number: 4, hostname: "paris.example.net", ip: "198.51.100.17", latencies: [9.4]),
         TracerouteHop(number: 5, hostname: "amsterdam.example.net", ip: "203.0.113.9", latencies: [18.7]),
-        TracerouteHop(number: 6, hostname: "example.com", ip: "203.0.113.80", latencies: [19.3])
+        TracerouteHop(number: 6, hostname: "francfort.example.net", ip: "203.0.113.24", latencies: [24.1]),
+        TracerouteHop(number: 7, hostname: "example.com", ip: "203.0.113.80", latencies: [24.8])
     ]
 
     // MARK: Supervision
@@ -435,44 +398,6 @@ private enum Example {
     private static func noise(_ seed: Int) -> Double {
         let value = sin(Double(seed) * 12.9898) * 43758.5453
         return value - value.rounded(.down)
-    }
-}
-
-// MARK: - MenuBarScene
-
-/// Panneau ouvert sous son icône, dans une barre des menus dessinée : macOS ne laisse pas capturer la sienne.
-private struct MenuBarScene: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 18) {
-                Text("Finder").bold()
-                Text("Fichier")
-                Text("Édition")
-                Text("Présentation")
-                Spacer()
-                Text("jeu. 14 janv. 14:02").monospacedDigit()
-            }
-            .overlay {
-                Image("MenuBarIcon")
-                    .renderingMode(.template)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(DashboardTheme.surface, in: RoundedRectangle(cornerRadius: 6))
-            }
-            .padding(.horizontal, 20)
-            .frame(height: 32)
-            .background(DashboardTheme.background)
-            MenuBarView()
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(DashboardTheme.separation, lineWidth: 1))
-                .padding(.top, 6)
-            Spacer(minLength: 0)
-        }
-        .font(DashboardTheme.bodyFont)
-        .foregroundStyle(DashboardTheme.ink)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(DashboardTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
