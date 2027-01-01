@@ -185,19 +185,7 @@ Result: a `.log` file contains the system information and the latest log message
 
 ### Data and external services
 
-| Data | Handling |
-|---|---|
-| Profiles, groups, history, Wake-on-LAN devices | Encrypted files (AES-256-GCM) in `~/Library/Application Support/Reso/`. Key stored in the Keychain |
-| `.resoprofile` export file | Unencrypted JSON, including addresses and servers |
-
-| External service | Use |
-|---|---|
-| `nhurstel.github.io` | Automatic update check |
-| `github.com` | Download of an update, after approval |
-| `api.ipify.org` | Public IP address, on demand |
-| `speed.cloudflare.com` | Speed measurement, on demand |
-
-Each external service receives the public IP address of the Mac. Reso sends no usage statistics. While monitoring, Reso queries the DNS servers for the name `apple.com` to measure their response time.
+See [How Reso works](how-it-works.md): rights, connections, data, known limits and removal.
 
 ### Limits
 

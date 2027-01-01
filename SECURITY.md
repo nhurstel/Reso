@@ -15,4 +15,4 @@ Only the latest published version receives fixes.
 
 ## Scope
 
-The operation and the known limits of the system service and of the signature are described in the [development documentation](docs/development.md).
+[How Reso works](docs/how-it-works.md) lists the rights, connections, data and known limits. The design of the system service and of the signature is described in the [development documentation](docs/development.md).

@@ -152,7 +152,7 @@ ResoTests/                  # Unit tests (no access to the Keychain, real profil
 
 ## Points to watch
 
-- Documents: `README.md` (presentation, installation), `docs/guide.md` (use), `docs/development.md` (design, translations, release). Each piece of information in a single place
+- Documents: `README.md` (presentation, installation), `docs/guide.md` (use), `docs/how-it-works.md` (rights, connections, data, limits: update it with any new command, connection, file or permission), `docs/development.md` (design, translations, release). Each piece of information in a single place
 - Any change users can see is added to the "Unreleased" section of `CHANGELOG.md`
 - Icon: three circles in lines, drawn by `scripts/make-icon.swift` (app, menu bar, website). Do not replace it with the logo of the author. Background `#fafbfb`. With `#ffffff`, `actool` switches to grayscale and macOS 26 adds a gray frame
 - Images of the README and the website: `./scripts/make-images.sh`, with the sample data of `ScreenshotTests`. Never a manual screenshot, which would show the real network. If the sample profiles change, check the pointer positions in `testDemo`

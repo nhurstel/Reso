@@ -7,7 +7,7 @@
 
 Free and open source Mac app. It saves network settings in profiles, then applies them.
 
-**[Download](https://github.com/nhurstel/Reso/releases)** · [Guide](docs/guide.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/nhurstel/Reso/issues/new/choose)
+**[Download](https://github.com/nhurstel/Reso/releases)** · [Guide](docs/guide.md) · [How it works](docs/how-it-works.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/nhurstel/Reso/issues/new/choose)
 
 <p>
 <picture>
@@ -47,9 +47,11 @@ macOS 13 or later, Intel or Apple silicon. Beta version, in English and French.
 
 On macOS 13 and 14, step 3 becomes: right-click `Reso.app`, then “Open”.
 
+**Before installing**: [How Reso works](docs/how-it-works.md) lists its rights, its connections, its data and its limits.
+
 ## Contributing
 
-[Contributing](CONTRIBUTING.md) · [Development](docs/development.md) · [Security](SECURITY.md) · [Data and external services](docs/guide.md#data-and-external-services)
+[Contributing](CONTRIBUTING.md) · [Development](docs/development.md) · [Security](SECURITY.md)
 
 [MIT License](LICENSE), except the author’s signature. Reso includes Sparkle, also under the [MIT License](Reso/Resources/License-Sparkle.txt).
 
