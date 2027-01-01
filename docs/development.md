@@ -2,7 +2,7 @@
 
 Architecture, design choices, building and releasing. Using the app is described in the [guide](guide.md), contributing in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-Version Beta 1.6.1, documentation of January 1, 2027
+Version Beta 1.7, documentation of January 1, 2027
 
 ## Architecture
 

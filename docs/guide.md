@@ -2,7 +2,7 @@
 
 Using the app: common tasks, settings and troubleshooting. Installation is described in the [README](../README.md#installation).
 
-Version Beta 1.6.1, documentation of January 1, 2027
+Version Beta 1.7, documentation of January 1, 2027
 
 ## Tasks
 
