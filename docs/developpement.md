@@ -59,7 +59,7 @@ L’interface et les textes appliquent la charte graphique et rédactionnelle de
 | Cadre de bouton à l’encre pleine sur fond critique | À 55 %, le contraste du cadre est inférieur à 3:1 |
 | Heure du relevé dans le widget, au lieu de l’âge | macOS redessine le widget par intervalles : l’âge affiché serait faux |
 | Démonstration animée dans le README et sur le site | L’application d’un profil se comprend mieux en mouvement. Image fixe si le système réduit les animations |
-| Bannière du README en blanc sur fond d’encre | Un seul fichier pour les deux thèmes de GitHub. Les trois cercles y représentent trois réseaux |
+| Bannière du README en blanc sur fond d’encre | Un seul fichier pour les deux thèmes de GitHub. |
 | Réglages à l’infinitif, « bug report » et « Annuler » | Formulations courantes, plus rapides à comprendre |
 
 ### Icône

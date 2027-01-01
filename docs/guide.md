@@ -173,11 +173,35 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 | ○ | Aucune donnée | Aucune valeur reçue |
 | ● | OK | État normal |
 
+### Données et services externes
+
+| Donnée | Traitement |
+|---|---|
+| Profils, groupes, historique, équipements Wake-on-LAN | Fichiers chiffrés (AES-256-GCM) dans `~/Library/Application Support/Reso/`. Clé enregistrée dans le trousseau |
+| Fichier d’export `.resoprofile` | JSON non chiffré, adresses et serveurs compris |
+
+| Service externe | Utilisation |
+|---|---|
+| `nhurstel.github.io` | Recherche automatique de mises à jour |
+| `github.com` | Téléchargement d’une mise à jour, après accord |
+| `api.ipify.org` | Adresse IP publique, à la demande |
+| `speed.cloudflare.com` | Mesure du débit, à la demande |
+
+Chaque service externe reçoit l’adresse IP publique du Mac. Reso ne transmet aucune statistique d’utilisation. Pendant la supervision, Reso interroge les serveurs DNS sur le nom `apple.com` pour mesurer leur temps de réponse.
+
+### Limites
+
+- Réseau local : adresses IPv4 uniquement, sous-réseau /22 au maximum, soit 1 022 adresses.
+- Analyse des ports : 19 ports TCP courants.
+- Supervision : cinq dernières minutes, sans enregistrement.
+- Profil par Wi-Fi et widget : fonctionnement uniquement lorsque Reso est ouvert.
+- Profils DHCP d’une même interface : le profil actif est déduit de l’historique. Sans entrée dans l’historique, il n’est pas identifiable.
+
 ## Dépannage
 
 | Symptôme | Cause | Solution |
 |---|---|---|
-| macOS refuse d’ouvrir Reso | Application sans Developer ID | Suivre la [procédure d’installation](../README.md#installation) |
+| macOS refuse d’ouvrir Reso | Application sans Developer ID | Suivre la [procédure d’installation](../README.md#installation), ou saisir `xattr -dr com.apple.quarantine /Applications/Reso.app` dans le Terminal |
 | macOS demande le mot de passe à chaque changement | Compte standard, ou option de macOS activée | Voir « Ne plus saisir le mot de passe » |
 | Le profil ne change pas avec le Wi-Fi | Autorisation de localisation absente | Réglages Système, Confidentialité et sécurité, Service de localisation |
 | Un équipement n’est pas détecté | Équipement hors du sous-réseau, ou sans réponse au ping et à ARP | Vérifier l’adresse et le masque, puis relancer l’analyse |

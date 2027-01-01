@@ -102,19 +102,17 @@ func small(count: Int) -> Drawing {
     Drawing(size: 16, line: 1, count: count, phase: 0, gap: 0, step: 1, inked: [0, 1, 0, 1], shortest: 1)
 }
 
-/// Bannière du README : un Mac, trois réseaux. Chaque cercle est un réseau d'exemple, avec l'adresse du Mac.
+/// Bannière du README : nom et accroche à gauche, motif de l'icône à droite.
 /// Un seul fichier, sur fond d'encre : il convient au thème clair et au thème sombre de GitHub.
 enum Banner {
     private static let width = 1280, height = 400
     private static let motif = Drawing(size: 400, line: 4, count: 80, phase: 1, gap: 8)
-    private static let motifX = 660
+    private static let motifX = 856
 
     /// Texte converti en tracés : GitHub n'affiche pas les polices d'un SVG.
-    private static func text(_ string: String, _ font: String, _ size: CGFloat, x: CGFloat, y: CGFloat,
-                             alignsRight: Bool = false) -> String {
+    private static func text(_ string: String, _ font: String, _ size: CGFloat, x: CGFloat, y: CGFloat) -> String {
         guard let font = NSFont(name: font, size: size) else { fatalError("Police absente : \(font)") }
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: [.font: font]))
-        let origin = alignsRight ? x - CTLineGetTypographicBounds(line, nil, nil, nil) : x
         var path = ""
         for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
             let count = CTRunGetGlyphCount(run)
@@ -125,7 +123,7 @@ enum Banner {
             for (glyph, position) in zip(glyphs, positions) {
                 guard let outline = CTFontCreatePathForGlyph(font, glyph, nil) else { continue }
                 func point(_ point: CGPoint) -> String {
-                    String(format: "%.1f %.1f", origin + position.x + point.x, y - point.y)
+                    String(format: "%.1f %.1f", x + position.x + point.x, y - point.y)
                 }
                 outline.applyWithBlock { element in
                     let points = element.pointee.points
@@ -145,23 +143,12 @@ enum Banner {
     }
 
     static func svg() -> String {
-        let bold = "HelveticaNeue-Bold", regular = "HelveticaNeue", mono = "Menlo-Regular"
-        let texts = [
-            text("Reso", bold, 120, x: 64, y: 208),
-            text("Un Mac, plusieurs réseaux", regular, 30, x: 70, y: 264),
-            text("Maison", bold, 24, x: 640, y: 92, alignsRight: true),
-            text("192.168.1.42", mono, 20, x: 640, y: 122, alignsRight: true),
-            text("Console", bold, 24, x: 1080, y: 92),
-            text("10.0.0.20", mono, 20, x: 1080, y: 122),
-            text("Lumière", bold, 24, x: 1080, y: 312),
-            text("2.0.0.10", mono, 20, x: 1080, y: 342)
-        ].joined()
-        // Un trait relie chaque nom à son cercle.
-        let links = "M652 102H706M1014 102H1068M942 322H1068"
+        let texts = text("Reso", "HelveticaNeue-Bold", 120, x: 64, y: 208)
+            + text("Un Mac, plusieurs réseaux", "HelveticaNeue", 30, x: 70, y: 264)
         return """
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 \(width) \(height)"><title>Reso</title>\
         <rect width="\(width)" height="\(height)" rx="12" fill="#111316"/>\
-        <path fill="#fafbfb" d="\(motif.path(x: motifX))\(texts)"/><path stroke="#fafbfb" stroke-width="2" d="\(links)"/></svg>
+        <path fill="#fafbfb" d="\(motif.path(x: motifX))\(texts)"/></svg>
 
         """
     }
