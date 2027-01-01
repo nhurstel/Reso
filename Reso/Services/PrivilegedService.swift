@@ -4,12 +4,12 @@ import Security
 // MARK: - PrivilegedServiceStatus
 
 enum PrivilegedServiceStatus: Equatable, Sendable {
-    /// Cette copie de Reso ne peut pas être identifiée avec certitude (macOS 13, Mac Intel, version de développement).
+    /// This copy of Reso cannot be identified with certainty (macOS 13, Intel Mac, development version).
     case unsupported
     case notInstalled
-    /// Installé pour une autre version de Reso ou un autre compte.
+    /// Installed for another version of Reso or another account.
     case outdated
-    /// Installé, mais macOS l'empêche de répondre.
+    /// Installed, but macOS prevents it from responding.
     case blocked
     case active
 
@@ -17,11 +17,11 @@ enum PrivilegedServiceStatus: Equatable, Sendable {
 }
 
 // MARK: - PrivilegedService
-// Autorisation facultative : un service root qui n'obéit qu'à cette version exacte de Reso.
-// Sans certificat Apple, l'app est reconnue par l'empreinte de sa signature : l'autorisation
-// est donc à renouveler à chaque version.
+// Optional authorization: a root service that only obeys this exact version of Reso.
+// Without an Apple certificate, the app is recognized by the hash of its signature: the
+// authorization must therefore be renewed with each version.
 
-/// Client injectable : les tests n'installent rien et ne contactent pas le vrai service.
+/// Injectable client: tests install nothing and do not contact the real service.
 struct PrivilegedService: Sendable {
     var status: @Sendable () async -> PrivilegedServiceStatus
     var run: @Sendable (PrivilegedCommand) async throws -> ProcessOutput
@@ -35,7 +35,7 @@ struct PrivilegedService: Sendable {
         uninstall: { try await PrivilegedServiceInstaller.uninstall() }
     )
 
-    /// État figé, sans effet (aperçus et tests).
+    /// Fixed state, no effect (previews and tests).
     static func fixed(_ status: PrivilegedServiceStatus) -> PrivilegedService {
         PrivilegedService(
             status: { status }, run: { _ in throw CancellationError() }, install: {}, uninstall: {})
@@ -46,7 +46,7 @@ struct PrivilegedService: Sendable {
 
 enum AppIdentity {
 
-    /// Empreinte de l'app en cours, ou `nil` si une autre app pourrait se faire passer pour elle.
+    /// Hash of the running app, or `nil` if another app could pass for it.
     static let current: String? = {
         guard hasGenuineHome, #available(macOS 14, *) else { return nil }
         var code: SecCode?, file: SecStaticCode?, expected: SecRequirement?
@@ -55,13 +55,13 @@ enum AppIdentity {
               let info = information(of: file), let hash = hash(from: info),
               let text = PrivilegedServiceContract.requirement(hash: hash),
               SecRequirementCreateWithString(text as CFString, [], &expected) == errSecSuccess,
-              // L'empreinte est lue sur le disque : confirmer que c'est celle du processus en cours.
+              // The hash is read from disk: confirm that it is the one of the running process.
               SecCodeCheckValidity(code, [], expected) == errSecSuccess else { return nil }
         return hash
     }()
 
-    /// L'empreinte ne couvre pas les bibliothèques chargées. Elle ne suffit donc que si la signature
-    /// limite celles-ci (`scripts/sign-app.sh`) et interdit à un autre processus de modifier la mémoire.
+    /// The hash does not cover loaded libraries. It is therefore only enough if the signature
+    /// limits them (`scripts/sign-app.sh`) and prevents another process from changing the memory.
     static func hash(from info: [String: Any]) -> String? {
         let entitlements = info[kSecCodeInfoEntitlementsDict as String] as? [String: Any] ?? [:]
         let flags = (info[kSecCodeInfoFlags as String] as? NSNumber)?.uint32Value ?? 0
@@ -72,7 +72,7 @@ enum AppIdentity {
         return unique.map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Une variable d'environnement peut faire lire à Reso les profils d'un autre dossier.
+    /// An environment variable can make Reso read profiles from another folder.
     private static var hasGenuineHome: Bool {
         guard let entry = getpwuid(getuid()), let path = entry.pointee.pw_dir else { return false }
         return URL(fileURLWithPath: String(cString: path)).standardizedFileURL
@@ -93,10 +93,10 @@ struct PrivilegedServiceConnection: Sendable {
 
     enum Failure: LocalizedError {
         case noReply
-        var errorDescription: String? { "le service Reso ne répond pas" }
+        var errorDescription: String? { String(localized: "the Reso service is not responding") }
     }
 
-    /// Remplacée dans les tests par une connexion interne au processus.
+    /// Replaced in tests by a connection internal to the process.
     var connect: @Sendable () -> NSXPCConnection
 
     static let live = PrivilegedServiceConnection {
@@ -109,7 +109,7 @@ struct PrivilegedServiceConnection: Sendable {
 
     func run(_ command: PrivilegedCommand) async throws -> ProcessOutput {
         let request = try JSONEncoder().encode(command)
-        // Au-delà du délai de ProcessRunner, côté service.
+        // Longer than the ProcessRunner timeout on the service side.
         return try await call(timeout: 40) { service, reply in
             service.run(request) { reply(ProcessOutput(status: $0, stdout: "", stderr: $1)) }
         }
@@ -135,7 +135,7 @@ struct PrivilegedServiceConnection: Sendable {
     }
 }
 
-/// Réponse, erreur et délai peuvent arriver ensemble : seul le premier compte.
+/// Reply, error and timeout can arrive together: only the first counts.
 private final class SingleAnswer<Reply: Sendable>: @unchecked Sendable {
     private var continuation: CheckedContinuation<Reply, Error>?
     private let lock = NSLock()
@@ -157,7 +157,7 @@ private final class SingleAnswer<Reply: Sendable>: @unchecked Sendable {
 
 enum PrivilegedServiceInstaller {
 
-    /// Emplacements du système, remplacés dans les tests.
+    /// System locations, replaced in tests.
     struct Locations {
         var tools = "/Library/PrivilegedHelperTools"
         var daemons = "/Library/LaunchDaemons"
@@ -169,7 +169,7 @@ enum PrivilegedServiceInstaller {
         var daemon: String { "\(daemons)/\(PrivilegedServiceContract.label).plist" }
     }
 
-    // MARK: - État
+    // MARK: - State
 
     static func status() async -> PrivilegedServiceStatus {
         await resolveStatus(
@@ -186,26 +186,26 @@ enum PrivilegedServiceInstaller {
         return await responds() ? .active : .blocked
     }
 
-    // MARK: - Installation
+    // MARK: - Installing
 
     static func install() async throws {
         guard let identity = AppIdentity.current,
               let requirement = PrivilegedServiceContract.requirement(hash: identity) else {
-            throw AppError.authorizationError("cette copie de Reso ne peut pas être identifiée par macOS.")
+            throw AppError.authorizationError(String(localized: "macOS cannot identify this copy of Reso."))
         }
         try await runPrivileged(installScript(
             app: Bundle.main.bundleURL.path, requirement: requirement,
             daemon: try daemonDefinition(uid: getuid(), identity: identity, locations: Locations())))
-        // launchd démarre le service à la première connexion.
+        // launchd starts the service at the first connection.
         for _ in 0..<5 {
             if await PrivilegedServiceConnection.live.ping() {
-                ResoLogger.privilege.info("Service installé")
+                ResoLogger.privilege.info("Service installed")
                 return
             }
             try? await Task.sleep(for: .milliseconds(500))
         }
         throw AppError.authorizationError(
-            "macOS bloque le service. L’autoriser dans Réglages Système, Général, Ouverture et extensions.")
+            String(localized: "macOS is blocking the service. Allow it in System Settings, General, Login Items & Extensions."))
     }
 
     static func daemonDefinition(uid: uid_t, identity: String, locations: Locations) throws -> String {
@@ -213,18 +213,18 @@ enum PrivilegedServiceInstaller {
             "Label": PrivilegedServiceContract.label,
             "ProgramArguments": [locations.tool, "\(uid)", identity],
             "MachServices": [PrivilegedServiceContract.label: true],
-            // Nom affiché dans Réglages Système.
+            // Name shown in System Settings.
             "AssociatedBundleIdentifiers": ["com.reso.app"],
         ]
         let data = try PropertyListSerialization.data(fromPropertyList: definition, format: .xml, options: 0)
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Script exécuté en root. L'app est d'abord copiée là où seul root peut entrer, puis cette copie
-    /// est vérifiée et sert de source : modifier l'app pendant l'installation ne sert à rien.
-    /// Seule la partie Apple Silicon porte l'empreinte attendue. Du service, on n'installe donc que
-    /// cette partie, contrôlée elle-même avec l'empreinte inscrite dans la signature de l'app.
-    /// Aucune empreinte du service n'est lue avant : elle pourrait venir d'un fichier déjà remplacé.
+    /// Script run as root. The app is first copied where only root can enter, then this copy
+    /// is verified and used as the source: changing the app during the installation is useless.
+    /// Only the Apple silicon slice has the expected hash. So only that slice of the service is
+    /// installed, and it is checked against the hash embedded in the signature of the app.
+    /// No hash of the service is read beforehand: it could come from an already replaced file.
     static func installScript(
         app: String, requirement: String, daemon: String, locations: Locations = Locations()
     ) -> String {
@@ -241,7 +241,7 @@ enum PrivilegedServiceInstaller {
         ! /usr/bin/ditto --arch arm64 "$m/ResoService" "$d/thin" || \
         ! r=$(/usr/libexec/PlistBuddy -c 'Print :files2:MacOS/ResoService:requirement' "$s/CodeResources") || \
         ! /usr/bin/codesign --verify --strict --all-architectures -R "=$r" "$d/thin"; then \
-        echo \(quote("L’app a été modifiée. Réinstaller Reso.")) >&2; exit 1; fi; \
+        echo \(quote(String(localized: "The app has been modified. Reinstall Reso."))) >&2; exit 1; fi; \
         /bin/cat "$d/thin" > "$d/tool"; /usr/bin/printf '%s' \(quote(daemon)) > "$d/plist"; \
         /usr/sbin/chown \(locations.owner) "$d/tool" "$d/plist"; \
         /bin/chmod 0755 "$d/tool"; /bin/chmod 0644 "$d/plist"; \
@@ -253,11 +253,11 @@ enum PrivilegedServiceInstaller {
         """
     }
 
-    // MARK: - Désinstallation
+    // MARK: - Uninstalling
 
     static func uninstall() async throws {
         try await runPrivileged(uninstallScript())
-        ResoLogger.privilege.info("Service supprimé")
+        ResoLogger.privilege.info("Service removed")
     }
 
     static func uninstallScript(locations: Locations = Locations()) -> String {
@@ -265,7 +265,7 @@ enum PrivilegedServiceInstaller {
         return "\(stopScript(locations)); /bin/rm -f \(files)"
     }
 
-    /// `bootout` rend la main avant l'arrêt complet, et `bootstrap` échoue si le service existe encore.
+    /// `bootout` returns before the service has fully stopped, and `bootstrap` fails if it still exists.
     private static func stopScript(_ locations: Locations) -> String {
         let launchctl = ShellQuoting.posix(locations.launchctl)
         let service = "system/\(PrivilegedServiceContract.label)"

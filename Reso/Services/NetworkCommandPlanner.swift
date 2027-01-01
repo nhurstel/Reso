@@ -1,15 +1,15 @@
 import Foundation
 
 // MARK: - NetworkCommandPlanner
-// Traduit un profil en commandes, sans effet de bord. Tout le profil est validé
-// avant de produire la première commande : une erreur de saisie ne peut plus
-// laisser une interface à moitié configurée.
+// Turns a profile into commands, without side effects. The whole profile is validated
+// before the first command is produced: an entry error can no longer
+// leave an interface half configured.
 
 enum NetworkCommandPlanner {
 
-    // MARK: - Appliquer un profil
+    // MARK: - Applying a profile
 
-    /// - Throws: `AppError.invalidProfile` si un champ est invalide.
+    /// - Throws: `AppError.invalidProfile` if a field is invalid.
     static func commands(for profile: NetworkProfile, service: String) throws -> [PrivilegedCommand] {
         try ProfileValidator.validate(profile)
         var plan: [PrivilegedCommand] = []
@@ -22,7 +22,7 @@ enum NetworkCommandPlanner {
             plan.append(.networksetup("-setmanual", [service, profile.ipAddress, profile.subnetMask] + gateway))
         }
 
-        // « empty » efface les valeurs laissées par le profil précédent
+        // "empty" clears the values left by the previous profile
         plan.append(.networksetup("-setdnsservers", [service] + list(profile.dnsServers, ifEmpty: "empty")))
         plan.append(.networksetup("-setsearchdomains", [service] + list(profile.searchDomains, ifEmpty: "empty")))
 
@@ -46,25 +46,25 @@ enum NetworkCommandPlanner {
                 : ProxyKind.secureWeb.state(service, on: false),
             isOn && proxy.hasSOCKS
                 ? ProxyKind.socks.set(service, proxy.socksHost, proxy.socksPort) : ProxyKind.socks.state(service, on: false),
-            // Le PAC est indépendant des proxys manuels : sans cette remise à zéro,
-            // celui du profil précédent continue de router le trafic.
+            // The PAC is independent of manual proxies: without this reset,
+            // the one from the previous profile keeps routing the traffic.
             isOn && proxy.hasPAC
                 ? .networksetup("-setautoproxyurl", [service, proxy.pacURL.trimmingCharacters(in: .whitespaces)])
                 : .networksetup("-setautoproxystate", [service, "off"]),
         ]
-        // Sans proxy, la liste de contournement est sans effet : celle du système est gardée.
+        // Without a proxy, the bypass list has no effect: the system one is kept.
         if isOn {
             plan.append(.networksetup("-setproxybypassdomains", [service] + list(proxy.bypassList, ifEmpty: "Empty")))
         }
         return plan
     }
 
-    // MARK: - Changer l'adresse
+    // MARK: - Changing the address
 
-    /// Remplace adresse, masque et passerelle, et garde le reste de l'interface.
-    /// - Parameter dnsInUse: serveurs en cours d'utilisation. En quittant DHCP, ceux du bail
-    ///   disparaissent : sans les réécrire, plus aucun nom ne serait résolu.
-    /// - Throws: `AppError.invalidProfile` si une valeur est invalide.
+    /// Replaces address, subnet mask and gateway, and keeps the rest of the interface.
+    /// - Parameter dnsInUse: servers in use. When leaving DHCP, those of the lease
+    ///   disappear: unless written back, no name would resolve anymore.
+    /// - Throws: `AppError.invalidProfile` if a value is invalid.
     static func commands(
         for settings: AddressSettings, dnsInUse: [String], from current: ServiceConfiguration, service: String
     ) throws -> [PrivilegedCommand] {
@@ -80,9 +80,9 @@ enum NetworkCommandPlanner {
         return plan
     }
 
-    // MARK: - Revenir en arrière
+    // MARK: - Rolling back
 
-    /// Commandes qui remettent le service dans l'état relevé avant `applied`.
+    /// Commands that restore the service to the state recorded before `applied`.
     static func commands(
         restoring config: ServiceConfiguration, service: String, undoing applied: [PrivilegedCommand]
     ) -> [PrivilegedCommand] {
@@ -95,7 +95,7 @@ enum NetworkCommandPlanner {
         case .manual(let address, let mask, let router):
             plan.append(.networksetup("-setmanual", [service, address, mask] + (router.map { [$0] } ?? [])))
         case .other:
-            break // PPP, BootP… : modes que Reso ne sait pas reproduire
+            break // PPP, BootP…: modes Reso cannot reproduce
         }
 
         plan.append(.networksetup("-setdnsservers", [service] + list(config.dnsServers, ifEmpty: "empty")))
@@ -116,7 +116,7 @@ enum NetworkCommandPlanner {
             if let endpoint, touched(kind.setCommand) {
                 plan.append(kind.set(service, endpoint.host, "\(endpoint.port)"))
             } else {
-                // Hôte inchangé : changer l'état suffit et préserve une éventuelle authentification.
+                // Same host: changing the state is enough and preserves any authentication.
                 plan.append(kind.state(service, on: endpoint != nil))
             }
         }
@@ -131,7 +131,7 @@ enum NetworkCommandPlanner {
         return plan
     }
 
-    // MARK: - Privé
+    // MARK: - Private
 
     private static func list(_ values: [String], ifEmpty keyword: String) -> [String] {
         values.isEmpty ? [keyword] : values
@@ -147,8 +147,8 @@ private enum ProxyKind: String {
 
     var setCommand: String { "-set\(rawValue)" }
 
-    /// Définir l'hôte suffit à activer le proxy. Le dernier argument est « authentifié » :
-    /// « on » exigerait un identifiant et un mot de passe.
+    /// Setting the host is enough to turn the proxy on. The last argument is "authenticated":
+    /// "on" would require a user name and a password.
     func set(_ service: String, _ host: String, _ port: String) -> PrivilegedCommand {
         .networksetup(setCommand, [
             service, host.trimmingCharacters(in: .whitespaces), port.trimmingCharacters(in: .whitespaces), "off",

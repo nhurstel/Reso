@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# Reso — Script de release
-# Usage    : ./scripts/release.sh
-# Prérequis:
+# Reso: release script
+# Usage: ./scripts/release.sh
+# Requirements:
 #   1. brew install create-dmg
-#   2. Extraire Sparkle depuis https://github.com/sparkle-project/Sparkle/releases
-#      → dossier sparkle-tools/ à la racine du projet (gitignored)
-#   3. Avoir lancé ./sparkle-tools/bin/generate_keys au moins une fois
+#   2. Extract Sparkle from https://github.com/sparkle-project/Sparkle/releases
+#      → sparkle-tools/ folder at the root of the project (gitignored)
+#   3. Run ./sparkle-tools/bin/generate_keys at least once
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -17,12 +17,12 @@ DERIVED="$BUILD/DerivedData"
 TOOLS="$ROOT/sparkle-tools/bin"
 DOCS="$ROOT/docs"
 
-# ── Vérifications ────────────────────────────────────────────────────────────
+# ── Checks ───────────────────────────────────────────────────────────────────
 
-fail() { echo -e "Erreur : $1" >&2; exit 1; }
+fail() { echo -e "Error: $1" >&2; exit 1; }
 
-command -v create-dmg &>/dev/null || fail "create-dmg introuvable. Installer avec : brew install create-dmg"
-[ -f "$TOOLS/sign_update" ]       || fail "sparkle-tools/bin/sign_update introuvable.\nTélécharger Sparkle : https://github.com/sparkle-project/Sparkle/releases\nExtraire l’archive dans sparkle-tools/"
+command -v create-dmg &>/dev/null || fail "create-dmg not found. Install it with: brew install create-dmg"
+[ -f "$TOOLS/sign_update" ]       || fail "sparkle-tools/bin/sign_update not found.\nDownload Sparkle: https://github.com/sparkle-project/Sparkle/releases\nExtract the archive to sparkle-tools/"
 
 # ── Version ──────────────────────────────────────────────────────────────────
 
@@ -30,28 +30,28 @@ setting() { sed -n "s/^ *$1: *\"\(.*\)\" *$/\1/p" "$ROOT/project.yml" | head -1;
 
 VERSION=$(setting MARKETING_VERSION)
 BUILD_NUMBER=$(setting CURRENT_PROJECT_VERSION)
-[ -n "$VERSION" ] && [ -n "$BUILD_NUMBER" ] || fail "Version introuvable dans project.yml."
+[ -n "$VERSION" ] && [ -n "$BUILD_NUMBER" ] || fail "Version not found in project.yml."
 DMG="Reso-${VERSION// /-}.dmg"
-TAG="v${VERSION##* }"   # « Beta 1.6.1 » → v1.6.1
+TAG="v${VERSION##* }"   # "Beta 1.6.1" → v1.6.1
 
-# Sparkle ne propose une mise à jour que si ce numéro augmente.
-# Comparer avec l'appcast committé : relancer le script après un essai doit rester possible.
+# Sparkle only offers an update if this number increases.
+# Compare with the committed appcast: running the script again after a trial must remain possible.
 PUBLISHED=$(git -C "$ROOT" show HEAD:docs/appcast.xml 2>/dev/null \
     | sed -n 's/.*<sparkle:version>\([0-9]*\)<.*/\1/p' | sort -n | tail -1)
 [ "$BUILD_NUMBER" -gt "${PUBLISHED:-0}" ] \
-    || fail "CURRENT_PROJECT_VERSION ($BUILD_NUMBER) doit dépasser la version publiée (${PUBLISHED})."
+    || fail "CURRENT_PROJECT_VERSION ($BUILD_NUMBER) must be higher than the published version (${PUBLISHED})."
 
 echo ""
-echo "Reso, publication de la version $VERSION"
+echo "Reso, release of version $VERSION"
 echo ""
 
 # ── Build Release ─────────────────────────────────────────────────────────────
 
-echo "Compilation en cours"
+echo "Building"
 APP="$DERIVED/Build/Products/Release/Reso.app"
 LOG="$BUILD/release.log"
 mkdir -p "$BUILD"
-# Retirer l'app précédente : un build raté ne doit jamais empaqueter une ancienne version.
+# Remove the previous app: a failed build must never package an old version.
 rm -rf "$APP"
 if ! xcodebuild build \
     -project "$ROOT/Reso.xcodeproj" \
@@ -62,18 +62,18 @@ if ! xcodebuild build \
     CODE_SIGNING_REQUIRED=NO \
     > "$LOG" 2>&1; then
     grep "error:" "$LOG" | sort -u || tail -20 "$LOG"
-    fail "Compilation impossible. Journal : $LOG"
+    fail "Build failed. Log: $LOG"
 fi
 
-[ -d "$APP" ] || fail "Reso.app introuvable après la compilation."
+[ -d "$APP" ] || fail "Reso.app not found after the build."
 BUILT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
-[ "$BUILT" = "$BUILD_NUMBER" ] || fail "L’application porte le numéro $BUILT au lieu de $BUILD_NUMBER. Lancer : xcodegen generate"
-# Limite les bibliothèques chargées : le service sans mot de passe en dépend.
-"$ROOT/scripts/sign-app.sh" "$APP" || fail "Signature impossible."
+[ "$BUILT" = "$BUILD_NUMBER" ] || fail "The app has number $BUILT instead of $BUILD_NUMBER. Run: xcodegen generate"
+# Limits the loaded libraries: the service without a password depends on it.
+"$ROOT/scripts/sign-app.sh" "$APP" || fail "Signing failed."
 if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "get-task-allow"; then
-    fail "L’application contient get-task-allow. Ne pas la distribuer."
+    fail "The app contains get-task-allow. Do not distribute it."
 fi
-echo "Application : $APP"
+echo "App: $APP"
 echo ""
 
 # ── DMG ───────────────────────────────────────────────────────────────────────
@@ -82,7 +82,7 @@ mkdir -p "$BUILD"
 DMG_PATH="$BUILD/$DMG"
 rm -f "$DMG_PATH"
 
-echo "Création du fichier .dmg"
+echo "Creating the .dmg file"
 create-dmg \
     --volname "Reso" \
     --window-size 540 360 \
@@ -93,23 +93,23 @@ create-dmg \
     --no-internet-enable \
     "$DMG_PATH" \
     "$APP"
-echo "Fichier .dmg : $DMG_PATH"
+echo ".dmg file: $DMG_PATH"
 echo ""
 
-# ── Signature EdDSA Sparkle ───────────────────────────────────────────────────
+# ── Sparkle EdDSA signature ───────────────────────────────────────────────────
 
-echo "Signature EdDSA"
+echo "EdDSA signature"
 SIG_OUTPUT=$("$TOOLS/sign_update" "$DMG_PATH" 2>&1)
 SIGNATURE=$(echo "$SIG_OUTPUT" | grep -o 'edSignature="[^"]*"' | cut -d'"' -f2)
 FILESIZE=$(stat -f%z "$DMG_PATH")
 
-[ -n "$SIGNATURE" ] || fail "Signature impossible. Vérifier la clé privée dans le trousseau.\nSi la clé est absente : ./sparkle-tools/bin/generate_keys"
-echo "Signature : ${SIGNATURE:0:24}…"
+[ -n "$SIGNATURE" ] || fail "Signing failed. Check the private key in the Keychain.\nIf the key is missing: ./sparkle-tools/bin/generate_keys"
+echo "Signature: ${SIGNATURE:0:24}…"
 echo ""
 
 # ── appcast.xml ───────────────────────────────────────────────────────────────
 
-# Format RFC 822 : noms de jours et de mois en anglais, quelle que soit la langue du Mac.
+# RFC 822 format: day and month names in English, whatever the language of the Mac.
 PUBDATE=$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")
 FEED_URL=$(grep 'SUFeedURL' "$ROOT/project.yml" | awk -F'"' '{print $2}')
 
@@ -128,7 +128,7 @@ cat > "$DOCS/appcast.xml" <<APPCAST
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
                 <h3>${VERSION}</h3>
-                <p><a href="https://github.com/nhurstel/Reso/releases/tag/${TAG}">Notes de version</a></p>
+                <p><a href="https://github.com/nhurstel/Reso/releases/tag/${TAG}">Release notes</a></p>
             ]]></description>
             <enclosure
                 url="https://github.com/nhurstel/Reso/releases/download/${TAG}/${DMG}"
@@ -140,9 +140,9 @@ cat > "$DOCS/appcast.xml" <<APPCAST
 </rss>
 APPCAST
 
-echo "appcast.xml : $DOCS/appcast.xml"
+echo "appcast.xml: $DOCS/appcast.xml"
 echo ""
-echo "Version ${VERSION} prête. Étapes suivantes :"
-echo "1. Créer la version ${TAG} sur GitHub et y déposer build/${DMG}."
-echo "2. Enregistrer docs/appcast.xml dans git, puis envoyer le commit sur main."
-echo "3. Quelques minutes plus tard, lancer ./scripts/check-update.sh"
+echo "Version ${VERSION} ready. Next steps:"
+echo "1. Create release ${TAG} on GitHub and upload build/${DMG} to it."
+echo "2. Commit docs/appcast.xml, then push to main."
+echo "3. A few minutes later, run ./scripts/check-update.sh"

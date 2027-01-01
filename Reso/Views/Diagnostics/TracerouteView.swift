@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - TracerouteView
-// Routeurs traversés vers un hôte, avec la latence de chacun.
+// Routers crossed on the way to a host, with the latency of each.
 
 struct TracerouteView: View {
     @ObservedObject var vm: DiagnosticViewModel
@@ -14,29 +14,29 @@ struct TracerouteView: View {
     private static let latencyColumn = Column(width: 84, alignment: .trailing)
 
     var body: some View {
-        DiagnosticPage(summary: "Chemin réseau vers un hôte : routeurs intermédiaires et latence de chacun.") {
+        DiagnosticPage(summary: String(localized: "Network path to a host: intermediate routers and the latency of each.")) {
             TextInput(
-                label: "Nom d’hôte ou adresse IP", text: $vm.tracerouteHost, example: "example.com",
+                label: String(localized: "Host name or IP address"), text: $vm.tracerouteHost, example: "example.com",
                 error: vm.tracerouteError, isData: true, onSubmit: vm.startTraceroute)
-            Stepper("Sauts au maximum : \(vm.tracerouteMaxHops)", value: $vm.tracerouteMaxHops, in: 5...64)
+            Stepper("Maximum hops: \(vm.tracerouteMaxHops)", value: $vm.tracerouteMaxHops, in: 5...64)
                 .fixedSize()
-                .help("De 5 à 64 sauts")
+                .help("From 5 to 64 hops")
             RunButton(
-                title: "Traceroute", stopTitle: "Arrêter", isRunning: vm.isTracing,
+                title: String(localized: "Traceroute"), stopTitle: String(localized: "Stop"), isRunning: vm.isTracing,
                 isDisabled: vm.tracerouteHost.isBlank, start: vm.startTraceroute, stop: vm.stopTraceroute)
         } result: {
             if vm.tracerouteOutput.isEmpty && vm.tracerouteHops.isEmpty {
                 EmptyState(
-                    message: vm.isTracing ? "Traceroute en cours" : "Aucune mesure",
-                    detail: vm.isTracing ? nil : "Saisir un hôte, puis lancer le traceroute.")
+                    message: vm.isTracing ? String(localized: "Traceroute in progress") : String(localized: "No measurement"),
+                    detail: vm.isTracing ? nil : String(localized: "Enter a host, then start the traceroute."))
             } else {
                 VStack(spacing: 0) {
                     HStack(alignment: .firstTextBaseline) {
                         TabLinks(
-                            label: "Présentation du résultat", options: [false, true],
-                            selection: $showsRawOutput, title: { $0 ? "Sortie de la commande" : "Tableau" })
+                            label: String(localized: "Result view"), options: [false, true],
+                            selection: $showsRawOutput, title: { $0 ? String(localized: "Command output") : String(localized: "Table") })
                         Spacer()
-                        Text("Sauts : \(vm.tracerouteHops.count)").monospacedDigit()
+                        Text("Hops: \(vm.tracerouteHops.count)").monospacedDigit()
                     }
                     .padding(.horizontal, DashboardTheme.margin)
                     .padding(.vertical, 10)
@@ -51,18 +51,18 @@ struct TracerouteView: View {
         }
     }
 
-    // MARK: - Tableau
+    // MARK: - Table
 
     private var table: some View {
-        // Échelle commune à toutes les lignes, pour comparer les sauts entre eux.
+        // Scale shared by all the rows, to compare the hops.
         let scale = max(vm.tracerouteHops.compactMap(\.averageLatency).max() ?? 0, 1)
         return VStack(spacing: 0) {
             TableHeader {
-                Text("Saut").column(Self.numberColumn)
-                Text("Équipement").column(Self.nameColumn)
-                Text("Adresse IP").column(Self.addressColumn)
-                Text("Latence").column(Self.lineColumn)
-                Text("Moyenne").column(Self.latencyColumn)
+                Text("Hop").column(Self.numberColumn)
+                Text("Device").column(Self.nameColumn)
+                Text("IP address").column(Self.addressColumn)
+                Text("Latency").column(Self.lineColumn)
+                Text("Average").column(Self.latencyColumn)
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -76,14 +76,14 @@ struct TracerouteView: View {
         HStack(spacing: 12) {
             Text("\(hop.number)").monospacedDigit().column(Self.numberColumn)
             if hop.isTimeout {
-                StatusLabel(.empty, "Aucune réponse").column(Self.nameColumn)
+                StatusLabel(.empty, String(localized: "No response")).column(Self.nameColumn)
             } else {
                 Text(hop.hostname ?? Measure.absent).textSelection(.enabled).column(Self.nameColumn)
             }
             MonoText(hop.ip ?? Measure.absent).column(Self.addressColumn)
             Group {
                 if let latency = hop.averageLatency {
-                    ProgressLine(label: "Latence", value: latency / scale)
+                    ProgressLine(label: String(localized: "Latency"), value: latency / scale)
                 } else {
                     Text("")
                 }
@@ -93,8 +93,8 @@ struct TracerouteView: View {
         }
         .modifier(RowStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Saut \(hop.number)")
-        .accessibilityValue(hop.isTimeout ? "Aucune réponse" : "\(hop.displayName), \(hop.latencyDisplay)")
+        .accessibilityLabel("Hop \(hop.number)")
+        .accessibilityValue(hop.isTimeout ? "No response" : "\(hop.displayName), \(hop.latencyDisplay)")
     }
 }
 

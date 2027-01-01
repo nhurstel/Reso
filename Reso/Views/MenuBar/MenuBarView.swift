@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - MenuBarView
-// Panneau de la barre des menus : état, changement de profil, actions courantes.
+// Menu bar panel: state, profile switching, common actions.
 
 struct MenuBarView: View {
     @EnvironmentObject var profileVM: ProfileViewModel
@@ -27,9 +27,9 @@ struct MenuBarView: View {
         .appSurface()
     }
 
-    // MARK: - Résultat
+    // MARK: - Result
 
-    /// La fenêtre principale peut être fermée : le résultat s'affiche aussi ici.
+    /// The main window may be closed: the result appears here too.
     @ViewBuilder
     private var feedback: some View {
         if let message = profileVM.applyError {
@@ -39,14 +39,14 @@ struct MenuBarView: View {
         }
     }
 
-    // MARK: - Profils
+    // MARK: - Profiles
 
     private var profiles: some View {
-        section("Appliquer un profil") {
+        section(String(localized: "Apply a profile")) {
             let groups = profileVM.groupedProfiles.filter { !$0.profiles.isEmpty }
             ForEach(groups) { group in
                 if groups.count > 1 {
-                    Text(group.group.isEmpty ? "Sans groupe" : group.group)
+                    Text(group.group.isEmpty ? "No group" : group.group)
                         .caption()
                         .padding(.horizontal, DashboardTheme.margin)
                         .padding(.top, 6)
@@ -62,15 +62,15 @@ struct MenuBarView: View {
         }
     }
 
-    // MARK: - Profil par Wi-Fi
+    // MARK: - Wi-Fi switching
 
     private var autoSwitch: some View {
         Toggle(isOn: $autoSwitchService.isEnabled) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Changer de profil selon le Wi-Fi")
+                Text("Switch profile based on Wi-Fi")
                 if let name = autoSwitchService.lastAutoSwitchedProfileName,
                    let date = autoSwitchService.lastAutoSwitchDate {
-                    Text("Dernier changement : \(name), \(Measure.dayAndTime(date))")
+                    Text("Last switch: \(name), \(Measure.dayAndTime(date))")
                         .caption()
                         .lineLimit(2)
                 }
@@ -88,15 +88,15 @@ struct MenuBarView: View {
             MenuBarRow(action: {
                 openWindow(id: "main")
                 NSApplication.shared.activate(ignoringOtherApps: true)
-            }) { Text("Ouvrir Reso") }
+            }) { Text("Open Reso") }
             MenuBarRow(isBusy: networkService.isRefreshing, action: networkService.refresh) {
-                Text("Actualiser les interfaces")
+                Text("Refresh Interfaces")
             }
             MenuBarRow(isBusy: profileVM.operation == .flushDNS, action: profileVM.flushDNS) {
-                Text("Vider le cache DNS")
+                Text("Flush DNS Cache")
             }
             .disabled(profileVM.isApplying && profileVM.operation != .flushDNS)
-            MenuBarRow(action: { NSApplication.shared.terminate(nil) }) { Text("Quitter Reso") }
+            MenuBarRow(action: { NSApplication.shared.terminate(nil) }) { Text("Quit Reso") }
         }
         .padding(.vertical, 6)
     }
@@ -113,7 +113,7 @@ struct MenuBarView: View {
     }
 }
 
-// MARK: - Connexion
+// MARK: - Connection
 
 private struct MenuBarConnection: View {
     @EnvironmentObject var networkService: NetworkService
@@ -127,13 +127,13 @@ private struct MenuBarConnection: View {
         VStack(alignment: .leading, spacing: 0) {
             if let date = monitoringService.lostSince { ConnectionLostBanner(lastReception: date) }
             VStack(alignment: .leading, spacing: 12) {
-                if active.isEmpty { StatusLabel(.alert, "Aucune interface active") }
+                if active.isEmpty { StatusLabel(.alert, String(localized: "No active interface")) }
                 ForEach(active, content: row)
                 if monitoringService.isMonitoring, monitoringService.lostSince == nil,
                    let sample = monitoringService.samples.last {
                     HStack(spacing: DashboardTheme.linkSpacing) {
-                        Text("Entrant : \(MonitoringSample.formatThroughput(sample.throughputIn))")
-                        Text("Sortant : \(MonitoringSample.formatThroughput(sample.throughputOut))")
+                        Text("In: \(MonitoringSample.formatThroughput(sample.throughputIn))")
+                        Text("Out: \(MonitoringSample.formatThroughput(sample.throughputOut))")
                     }
                     .font(DashboardTheme.captionFont)
                     .monospacedDigit()
@@ -156,18 +156,18 @@ private struct MenuBarConnection: View {
                 MonoText(interface.ipDisplay)
                 Spacer(minLength: 8)
                 if let address = interface.ipv4Address {
-                    Button("Copier l’adresse") { address.copyToPasteboard() }
+                    Button("Copy Address") { address.copyToPasteboard() }
                         .buttonStyle(.compact)
-                        .accessibilityLabel("Copier l’adresse de \(interface.displayName)")
+                        .accessibilityLabel("Copy the address of \(interface.displayName)")
                 }
             }
         }
     }
 }
 
-// MARK: - Lignes
+// MARK: - Rows
 
-/// Action sur toute la largeur du panneau. Les graduations signalent l'action en cours.
+/// Action over the full width of the panel. The tick marks show the action in progress.
 private struct MenuBarRow<Content: View>: View {
     var isBusy = false
     let action: () -> Void
@@ -191,7 +191,7 @@ private struct MenuBarRow<Content: View>: View {
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : DashboardTheme.disabledOpacity)
         .onHover { isHovered = $0 }
-        .accessibilityValue(isBusy ? "Action en cours" : "")
+        .accessibilityValue(isBusy ? "In progress" : "")
     }
 }
 
@@ -214,12 +214,12 @@ private struct MenuBarProfileRow: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                if isActive && !isBusy { StatusLabel(.normal, "Actif") }
+                if isActive && !isBusy { StatusLabel(.normal, String(localized: "Active")) }
             }
         }
         .disabled(operation != nil && !isBusy)
-        .accessibilityLabel("Appliquer le profil \(profile.name)")
-        .accessibilityValue(isBusy ? "Action en cours" : isActive ? "Actif" : "Inactif")
+        .accessibilityLabel("Apply the profile \(profile.name)")
+        .accessibilityValue(isBusy ? "In progress" : isActive ? "Active" : "Inactive")
     }
 }
 

@@ -1,19 +1,19 @@
 import Foundation
 
-// MARK: - Contrat entre l'app et le service système
+// MARK: - Contract between the app and the system service
 
 @objc(ResoPrivilegedServiceProtocol)
 protocol PrivilegedServiceProtocol {
     func ping(reply: @escaping @Sendable (Bool) -> Void)
-    /// - Parameter request: `PrivilegedCommand` en JSON.
-    /// - Parameter reply: code de sortie et message d'erreur éventuel.
+    /// - Parameter request: `PrivilegedCommand` as JSON.
+    /// - Parameter reply: exit code and optional error message.
     func run(_ request: Data, reply: @escaping @Sendable (Int32, String) -> Void)
 }
 
 enum PrivilegedServiceContract {
     static let label = "com.reso.service"
 
-    /// N'accepte que l'exécutable qui a exactement cette empreinte.
+    /// Only accepts the executable that has exactly this hash.
     static func requirement(hash: String) -> String? {
         guard hash.count == 40, hash.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
         return "cdhash H\"\(hash)\""
@@ -21,14 +21,14 @@ enum PrivilegedServiceContract {
 }
 
 // MARK: - PrivilegedServiceHandler
-// Côté service, donc exécuté en root. La signature de l'app est vérifiée par macOS avant
-// d'arriver ici ; le compte et la commande le sont par ce fichier.
+// Service side, hence run as root. macOS verifies the signature of the app before
+// reaching this point; this file verifies the account and the command.
 
 final class PrivilegedServiceHandler: NSObject, NSXPCListenerDelegate, PrivilegedServiceProtocol {
 
     private let uid: uid_t
 
-    /// - Parameter uid: compte pour lequel l'autorisation a été donnée.
+    /// - Parameter uid: account for which the authorization was given.
     init(uid: uid_t) {
         self.uid = uid
     }
@@ -48,7 +48,7 @@ final class PrivilegedServiceHandler: NSObject, NSXPCListenerDelegate, Privilege
     func run(_ request: Data, reply: @escaping @Sendable (Int32, String) -> Void) {
         guard let command = try? JSONDecoder().decode(PrivilegedCommand.self, from: request),
               command.isAllowedInService else {
-            return reply(EX_NOPERM, "commande refusée par le service Reso")
+            return reply(EX_NOPERM, String(localized: "command rejected by the Reso service"))
         }
         Task {
             do {

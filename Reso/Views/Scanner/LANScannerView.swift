@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - LANScannerView
-// Équipements présents sur le réseau local et Wake-on-LAN.
+// Devices on the local network and Wake-on-LAN.
 
 struct LANScannerView: View {
     private enum Tab: CaseIterable { case hosts, wakeOnLAN }
@@ -23,10 +23,10 @@ struct LANScannerView: View {
         VStack(alignment: .leading, spacing: 0) {
             messages
             header
-            TabLinks(label: "Contenu affiché", options: Tab.allCases, selection: $tab) { tab in
+            TabLinks(label: String(localized: "Content shown"), options: Tab.allCases, selection: $tab) { tab in
                 switch tab {
-                case .hosts:     return "Équipements détectés : \(vm.reachableCount)"
-                case .wakeOnLAN: return "Wake-on-LAN : \(wolStore.devices.count)"
+                case .hosts:     return String(localized: "Devices found: \(vm.reachableCount)")
+                case .wakeOnLAN: return String(localized: "Wake-on-LAN: \(wolStore.devices.count)")
                 }
             }
             .padding(.horizontal, DashboardTheme.margin)
@@ -53,46 +53,46 @@ struct LANScannerView: View {
     private var messages: some View {
         if let error = vm.errorMessage {
             NoticeBar(level: .critical, title: error) {
-                Button("Fermer le message") { vm.errorMessage = nil }.buttonStyle(.framed)
+                Button("Dismiss") { vm.errorMessage = nil }.buttonStyle(.framed)
             }
         }
         if let error = vm.wolError {
             NoticeBar(level: .critical, title: error) {
-                Button("Fermer le message") { vm.wolError = nil }.buttonStyle(.framed)
+                Button("Dismiss") { vm.wolError = nil }.buttonStyle(.framed)
             }
         }
         if vm.isSubnetTooLarge {
             NoticeBar(
                 level: .alert,
-                title: "Sous-réseau trop étendu : \(vm.subnetRangeDisplay)",
-                message: "Limite de l’analyse : /22, soit 1 022 adresses. Sélectionner une autre interface.") {}
+                title: String(localized: "Subnet too large: \(vm.subnetRangeDisplay)"),
+                message: String(localized: "Scan limit: /22, or 1,022 addresses. Select another interface.")) {}
         }
     }
 
-    // MARK: - En-tête
+    // MARK: - Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader("Réseau local") {
-                Text("Adresse du Mac : ") + Text(vm.subnetRangeDisplay).font(DashboardTheme.dataFont)
+            PageHeader(String(localized: "Local Network")) {
+                Text("Address of this Mac: ") + Text(vm.subnetRangeDisplay).font(DashboardTheme.dataFont)
             }
             HStack(alignment: .fieldLine, spacing: 14) {
                 SelectMenu(
-                    label: "Interface",
+                    label: String(localized: "Interface"),
                     options: vm.activeInterfaces.isEmpty ? [nil] : vm.activeInterfaces.map(\.bsdName),
                     selection: Binding(
                         get: { vm.selectedInterface?.bsdName }, set: { vm.selectedInterfaceName = $0 }),
                     title: interfaceTitle)
                 .disabled(vm.isScanning)
                 RunButton(
-                    title: "Analyser le réseau", stopTitle: "Arrêter l’analyse", isRunning: vm.isScanning,
+                    title: String(localized: "Scan Network"), stopTitle: String(localized: "Stop Scan"), isRunning: vm.isScanning,
                     isDisabled: vm.selectedInterface == nil || vm.isSubnetTooLarge,
                     start: vm.startScan, stop: vm.stopScan)
                 Text(progress).monospacedDigit().padding(.bottom, 7)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, DashboardTheme.margin)
-            ProgressLine(label: "Avancement de l’analyse", value: vm.scanProgress)
+            ProgressLine(label: String(localized: "Scan progress"), value: vm.scanProgress)
                 .opacity(vm.isScanning ? 1 : 0)
                 .accessibilityHidden(!vm.isScanning)
                 .padding(.horizontal, DashboardTheme.margin)
@@ -101,17 +101,17 @@ struct LANScannerView: View {
     }
 
     private var progress: String {
-        if vm.isScanning { return "Analyse : \(vm.scannedCount) sur \(vm.totalCount) adresses" }
-        if vm.scanDuration > 0 { return "Analyse terminée en \(vm.durationDisplay)" }
-        return "Détection par ping, ARP, DNS inverse et Bonjour"
+        if vm.isScanning { return String(localized: "Scan: \(vm.scannedCount) of \(vm.totalCount) addresses") }
+        if vm.scanDuration > 0 { return String(localized: "Scan finished in \(vm.durationDisplay)") }
+        return String(localized: "Detection with ping, ARP, reverse DNS and Bonjour")
     }
 
     private func interfaceTitle(_ name: String?) -> String {
-        guard let name else { return "Aucune interface active" }
+        guard let name else { return String(localized: "No active interface") }
         return vm.activeInterfaces.first { $0.bsdName == name }?.displayName ?? name
     }
 
-    // MARK: - Tableau
+    // MARK: - Table
 
     private static let addressColumn = Column(width: 122)
     private static let nameColumn = Column()
@@ -122,21 +122,21 @@ struct LANScannerView: View {
     @ViewBuilder
     private var hosts: some View {
         TableHeader {
-            sortHeader("Adresse IP", .byIP).column(Self.addressColumn)
-            sortHeader("Nom d’hôte", .byHostname).column(Self.nameColumn)
-            Text("Adresse MAC").column(Self.macColumn)
-            sortHeader("Latence", .byResponseTime).column(Self.latencyColumn)
+            sortHeader(String(localized: "IP address"), .byIP).column(Self.addressColumn)
+            sortHeader(String(localized: "Host name"), .byHostname).column(Self.nameColumn)
+            Text("MAC address").column(Self.macColumn)
+            sortHeader(String(localized: "Latency"), .byResponseTime).column(Self.latencyColumn)
             Text("Services").column(Self.serviceColumn)
         }
         if vm.sortedHosts.isEmpty {
             EmptyState(
-                message: vm.isScanning ? "Analyse en cours" : "Aucun équipement détecté",
-                detail: vm.isScanning ? nil : "Sélectionner une interface, puis analyser le réseau.")
+                message: vm.isScanning ? String(localized: "Scan in progress") : String(localized: "No device found"),
+                detail: vm.isScanning ? nil : String(localized: "Select an interface, then scan the network."))
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    // Contenu construit ici : `LANHost` compare les seules adresses IP, une vue de
-                    // ligne recevant l'hôte ne serait pas actualisée quand son nom est découvert.
+                    // Content built here: `LANHost` only compares IP addresses, so a row view
+                    // receiving the host would not be updated when its name is discovered.
                     ForEach(vm.sortedHosts) { host in
                         Button {
                             selectedAddress = host.ipAddress
@@ -181,21 +181,21 @@ struct LANScannerView: View {
 
     // MARK: - Actions
 
-    /// Actions de la ligne sélectionnée, atteignables sans menu contextuel.
+    /// Actions of the selected row, reachable without the context menu.
     private func actionBar(_ host: LANHost) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Rule()
             VStack(alignment: .leading, spacing: 8) {
-                Text("Équipement sélectionné : \(host.displayName)").lineLimit(1)
+                Text("Selected device: \(host.displayName)").lineLimit(1)
                 HStack(spacing: 10) {
-                    Button("Analyser les ports…") { portScanTarget = host }
+                    Button("Scan Ports…") { portScanTarget = host }
                     if host.macAddress != nil {
-                        Button("Réveiller l’équipement") { vm.wakeHost(host) }
-                            .help("Envoyer un paquet Wake-on-LAN")
-                        Button("Enregistrer l’équipement") { vm.saveAsWoLDevice(host) }
-                            .help("Ajouter l’équipement à la liste Wake-on-LAN")
+                        Button("Wake Device") { vm.wakeHost(host) }
+                            .help("Send a Wake-on-LAN packet")
+                        Button("Save Device") { vm.saveAsWoLDevice(host) }
+                            .help("Add the device to the Wake-on-LAN list")
                     }
-                    Button("Copier les informations") { information(host).copyToPasteboard() }
+                    Button("Copy Details") { information(host).copyToPasteboard() }
                 }
                 .buttonStyle(.framed)
             }
@@ -206,32 +206,32 @@ struct LANScannerView: View {
 
     @ViewBuilder
     private func actions(_ host: LANHost) -> some View {
-        Button("Analyser les ports…") { portScanTarget = host }
+        Button("Scan Ports…") { portScanTarget = host }
         if host.macAddress != nil {
-            Button("Réveiller l’équipement") { vm.wakeHost(host) }
-            Button("Enregistrer l’équipement") { vm.saveAsWoLDevice(host) }
+            Button("Wake Device") { vm.wakeHost(host) }
+            Button("Save Device") { vm.saveAsWoLDevice(host) }
         }
         Divider()
-        Button("Copier l’adresse IP") { host.ipAddress.copyToPasteboard() }
-        if host.macAddress != nil { Button("Copier l’adresse MAC") { host.macDisplay.copyToPasteboard() } }
-        if let name = host.hostname { Button("Copier le nom d’hôte") { name.copyToPasteboard() } }
-        Button("Copier les informations") { information(host).copyToPasteboard() }
+        Button("Copy IP Address") { host.ipAddress.copyToPasteboard() }
+        if host.macAddress != nil { Button("Copy MAC Address") { host.macDisplay.copyToPasteboard() } }
+        if let name = host.hostname { Button("Copy Host Name") { name.copyToPasteboard() } }
+        Button("Copy Details") { information(host).copyToPasteboard() }
     }
 
     private func information(_ host: LANHost) -> String {
         [
-            "Adresse IP : \(host.ipAddress)",
-            host.hostname.map { "Nom d’hôte : \($0)" },
-            host.macAddress == nil ? nil : "Adresse MAC : \(host.macDisplay)",
-            host.responseTime == nil ? nil : "Latence : \(host.responseTimeDisplay)",
-            host.bonjourServices.isEmpty ? nil : "Services : \(host.bonjourServices.joined(separator: ", "))"
+            String(localized: "IP address: \(host.ipAddress)"),
+            host.hostname.map { String(localized: "Host name: \($0)") },
+            host.macAddress == nil ? nil : String(localized: "MAC address: \(host.macDisplay)"),
+            host.responseTime == nil ? nil : String(localized: "Latency: \(host.responseTimeDisplay)"),
+            host.bonjourServices.isEmpty ? nil : String(localized: "Services: \(host.bonjourServices.joined(separator: ", "))")
         ]
         .compactMap { $0 }
         .joined(separator: "\n")
     }
 }
 
-// MARK: - Services Bonjour
+// MARK: - Bonjour services
 
 enum BonjourService {
     static func label(_ type: String) -> String {
@@ -239,7 +239,7 @@ enum BonjourService {
         case "_http._tcp":                 return "HTTP"
         case "_ssh._tcp":                  return "SSH"
         case "_smb._tcp":                  return "SMB"
-        case "_printer._tcp":              return "Impression"
+        case "_printer._tcp":              return String(localized: "Printing")
         case "_ipp._tcp":                  return "IPP"
         case "_airplay._tcp", "_raop._tcp": return "AirPlay"
         case "_homekit._tcp":              return "HomeKit"
@@ -251,7 +251,7 @@ enum BonjourService {
     }
 }
 
-// MARK: - Équipements Wake-on-LAN
+// MARK: - Wake-on-LAN devices
 
 private struct WoLDeviceTable: View {
     @ObservedObject var vm: LANScannerViewModel
@@ -267,16 +267,16 @@ private struct WoLDeviceTable: View {
     var body: some View {
         VStack(spacing: 0) {
             TableHeader {
-                Text("Équipement").column(Self.nameColumn)
-                Text("Adresse IP").column(Self.addressColumn)
-                Text("Adresse MAC").column(Self.macColumn)
-                Text("Dernier réveil").column(Self.wakeColumn)
+                Text("Device").column(Self.nameColumn)
+                Text("IP address").column(Self.addressColumn)
+                Text("MAC address").column(Self.macColumn)
+                Text("Last wake").column(Self.wakeColumn)
                 Text("Actions").column(Self.actionColumn)
             }
             if wolStore.devices.isEmpty {
                 EmptyState(
-                    message: "Aucun équipement enregistré",
-                    detail: "Sélectionner un équipement détecté, puis enregistrer l’équipement.")
+                    message: String(localized: "No saved device"),
+                    detail: String(localized: "Select a detected device, then save it."))
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -286,15 +286,15 @@ private struct WoLDeviceTable: View {
             }
         }
         .confirmationDialog(
-            "Suppression de « \(deviceToDelete?.name ?? "") »",
+            "Delete “\(deviceToDelete?.name ?? "")”",
             isPresented: Binding(get: { deviceToDelete != nil }, set: { if !$0 { deviceToDelete = nil } }),
             titleVisibility: .visible,
             presenting: deviceToDelete
         ) { device in
-            Button("Supprimer l’équipement", role: .destructive) { wolStore.delete(device) }
-            Button("Conserver l’équipement", role: .cancel) {}
+            Button("Delete Device", role: .destructive) { wolStore.delete(device) }
+            Button("Keep Device", role: .cancel) {}
         } message: { _ in
-            Text("Ses adresses seront supprimées définitivement de la liste Wake-on-LAN.")
+            Text("Its addresses will be permanently removed from the Wake-on-LAN list.")
         }
     }
 
@@ -305,12 +305,12 @@ private struct WoLDeviceTable: View {
             MonoText(device.macDisplay).column(Self.macColumn)
             Text(device.lastWakeDisplay).monospacedDigit().column(Self.wakeColumn)
             HStack(spacing: 8) {
-                Button("Réveiller") { vm.wakeDevice(device) }
-                    .help("Réveiller l’équipement « \(device.name) »")
-                    .accessibilityLabel("Réveiller l’équipement \(device.name)")
-                Button("Supprimer…") { deviceToDelete = device }
-                    .help("Supprimer l’équipement « \(device.name) »")
-                    .accessibilityLabel("Supprimer l’équipement \(device.name)")
+                Button("Wake") { vm.wakeDevice(device) }
+                    .help("Wake the device “\(device.name)”")
+                    .accessibilityLabel("Wake the device \(device.name)")
+                Button("Delete…") { deviceToDelete = device }
+                    .help("Delete the device “\(device.name)”")
+                    .accessibilityLabel("Delete the device \(device.name)")
             }
             .buttonStyle(.compact)
             .column(Self.actionColumn)

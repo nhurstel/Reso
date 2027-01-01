@@ -1,208 +1,218 @@
-# Guide de Reso
+# Reso Guide
 
-Utilisation de l’application : tâches courantes, réglages et dépannage. L’installation est décrite dans le [README](../README.md#installation).
+Using the app: common tasks, settings and troubleshooting. Installation is described in the [README](../README.md#installation).
 
-Version Beta 1.6.1, documentation du 1er janvier 2027
+Version Beta 1.6.1, documentation of January 1, 2027
 
-## Tâches
+## Tasks
 
-### Enregistrer une interface sous un profil
+### Save an interface as a profile
 
-Résultat : un nouveau profil contient les réglages de l’interface.
+Result: a new profile contains the settings of the interface.
 
-1. Dans l’écran Interfaces, sélectionner une interface.
-2. Sélectionner « Enregistrer sous profil ».
+1. In the Interfaces screen, select an interface.
+2. Select “Save as Profile”.
 
-### Modifier l’adresse d’une interface
+### Change the address of an interface
 
-Résultat : l’interface utilise la nouvelle adresse, sans passer par un profil.
+Result: the interface uses the new address, without going through a profile.
 
-1. Dans l’écran Interfaces, sélectionner une interface.
-2. Sélectionner l’adresse IP, le masque ou la passerelle.
-3. Saisir les valeurs, puis sélectionner « Appliquer l’adresse ».
+1. In the Interfaces screen, select an interface.
+2. Select the IP address, the subnet mask or the gateway.
+3. Enter the values, then select “Apply Address”.
 
-L’interface passe en mode manuel. Les serveurs DNS actuels sont conservés. En cas d’échec, Reso rétablit les réglages précédents.
+The interface switches to manual mode. The current DNS servers are kept. On failure, Reso restores the previous settings.
 
-### Classer les profils par groupe
+### Organize profiles in groups
 
-Résultat : les profils du groupe sont réunis dans la liste et dans la barre des menus.
+Result: the profiles of the group are together in the list and in the menu bar.
 
-1. Dans l’écran Profils, sélectionner l’icône « Créer un groupe ».
-2. Saisir un nom et, si besoin, cocher des profils. Un groupe peut rester vide.
-3. Sélectionner « Créer le groupe ».
+1. In the Profiles screen, select the “New Group” icon.
+2. Enter a name and, if needed, check profiles. A group can stay empty.
+3. Select “Create Group”.
 
-| Action | Méthode |
+| Action | Method |
 |---|---|
-| Ajouter un profil au groupe | « + » à côté du nom du groupe, ou glisser le profil sur le groupe |
-| Changer l’ordre des profils | Glisser un profil entre deux autres |
-| Changer l’ordre des groupes | Glisser le nom du groupe |
-| Déplacer plusieurs profils | Les sélectionner avec ⌘, puis glisser l’un d’eux |
-| Retirer un profil du groupe | Le glisser sur « Sans groupe » |
+| Add a profile to the group | “+” next to the name of the group, or drag the profile onto the group |
+| Change the order of profiles | Drag a profile between two others |
+| Change the order of groups | Drag the name of the group |
+| Move several profiles | Select them with ⌘, then drag one of them |
+| Remove a profile from the group | Drag it to “No group” |
 
-Déposer un profil sur « Favoris » l’ajoute aux favoris. Le déposer sur « Sans groupe » l’en retire.
+Dropping a profile on “Favorites” adds it to the favorites. Dropping it on “No group” removes it.
 
-Le menu « … » du groupe permet de le modifier ou de le supprimer. La suppression d’un groupe conserve ses profils.
+The “…” menu of the group edits or deletes it. Deleting a group keeps its profiles.
 
-### Appliquer le profil
+### Apply a profile
 
-Résultat : le profil porte l’état « Actif ». L’application est inscrite dans l’historique.
+Result: the profile is marked “Active”. The change is recorded in the history.
 
-L’application remplace les réglages IP, DNS et proxy de l’interface. La connexion peut être interrompue quelques secondes.
+Applying a profile replaces the IP, DNS and proxy settings of the interface. The connection may drop for a few seconds.
 
-1. Dans l’écran Profils, sélectionner un profil.
-2. Sélectionner « Appliquer le profil ».
-3. Si macOS le demande, saisir le mot de passe administrateur.
+1. In the Profiles screen, select a profile.
+2. Select “Apply Profile”.
+3. If macOS asks for it, enter the administrator password.
 
-En cas d’échec, Reso rétablit les réglages précédents et affiche la cause.
+On failure, Reso restores the previous settings and shows the cause.
 
-### Appliquer un profil selon le réseau Wi-Fi
+### Apply a profile based on the Wi-Fi network
 
-Résultat : le profil est appliqué à chaque connexion au réseau Wi-Fi indiqué.
+Result: the profile is applied each time the Mac joins the given Wi-Fi network.
 
-Depuis macOS 14, la lecture du nom de réseau (SSID) nécessite l’autorisation de localisation. Reso n’utilise pas la position.
+Since macOS 14, reading the network name (SSID) requires location access. Reso does not use the location.
 
-1. Dans l’écran Profils, sélectionner un profil, puis « Modifier le profil… ».
-2. Dans la partie « Profil par Wi-Fi », cocher « Appliquer ce profil quand le Mac rejoint un Wi-Fi ».
-3. Saisir les noms des Wi-Fi, séparés par des virgules.
-4. Sélectionner « Enregistrer le profil ».
+1. In the Profiles screen, select a profile, then “Edit Profile…”.
+2. In the “Wi-Fi switching” section, check “Apply this profile when the Mac joins a Wi-Fi network”.
+3. Enter the names of the Wi-Fi networks, separated by commas.
+4. Select “Save Profile”.
 
-### Importer des profils
+### Import profiles
 
-Résultat : les profils du fichier `.resoprofile` sont ajoutés à la liste. Leur changement de profil par Wi-Fi est désactivé.
+Result: the profiles of the `.resoprofile` file are added to the list. Their Wi-Fi switching is turned off.
 
-Un profil détermine le chemin du trafic réseau. N’importer que des adresses connues.
+A profile determines the path of network traffic. Only import addresses you know.
 
-1. Dans l’écran Profils, sélectionner l’icône « Importer », puis le fichier.
-2. Vérifier les adresses affichées.
-3. Sélectionner « Importer les profils ».
+1. In the Profiles screen, select the “Import” icon, then the file.
+2. Check the addresses shown.
+3. Select “Import Profiles”.
 
-### Ne plus saisir le mot de passe
+### Stop entering the password
 
-Résultat : Reso change les réglages réseau et vide le cache DNS sans mot de passe.
+Result: Reso changes network settings and flushes the DNS cache without a password.
 
-Selon le Mac, cette autorisation n’est pas nécessaire :
+Depending on the Mac, this authorization is not needed:
 
-| Situation | Sans autorisation | Avec autorisation |
+| Situation | Without authorization | With authorization |
 |---|---|---|
-| Compte administrateur | Demandé pour le cache DNS | Non demandé |
-| Compte administrateur, réglages protégés par macOS | Demandé à chaque changement | Non demandé |
-| Compte standard | Demandé à chaque changement | Non demandé |
+| Administrator account | Requested for the DNS cache | Not requested |
+| Administrator account, settings protected by macOS | Requested at each change | Not requested |
+| Standard account | Requested at each change | Not requested |
 
-1. Ouvrir les réglages de Reso, puis « Mot de passe ».
-2. Sélectionner « Ne plus demander le mot de passe ».
-3. Saisir le mot de passe d’un administrateur.
+1. Open the settings of Reso, then “Password”.
+2. Select “Stop Asking for the Password”.
+3. Enter an administrator password.
 
-L’autorisation installe un petit service système. Il n’obéit qu’à cette version exacte de Reso, sur ce compte, et n’accepte que les commandes réseau de Reso. Après une mise à jour, un bandeau propose de la renouveler.
+The authorization installs a small system service. It only obeys this exact version of Reso, on this account, and only accepts the network commands of Reso. After an update, a notice offers to renew it.
 
-Un programme malveillant déjà actif sur le compte pourrait modifier les profils de Reso, donc les réglages appliqués.
+Malware already running on the account could change the profiles of Reso, and therefore the settings applied.
 
-Prérequis : macOS 14 et une puce Apple. Sur les autres Mac, macOS demande le mot de passe.
+Requirements: macOS 14 and an Apple chip. On other Macs, macOS asks for the password.
 
-### Supprimer l’autorisation
+### Remove the authorization
 
-Résultat : macOS demande de nouveau le mot de passe.
+Result: macOS asks for the password again.
 
-Dans les réglages de Reso, « Mot de passe », sélectionner « Supprimer l’autorisation ». À faire avant de supprimer Reso. Sans Reso, ces commandes ont le même effet :
+In the settings of Reso, “Password”, select “Remove Authorization”. Do this before deleting Reso. Without Reso, these commands have the same effect:
 
 ```bash
 sudo launchctl bootout system/com.reso.service
 sudo rm /Library/LaunchDaemons/com.reso.service.plist /Library/PrivilegedHelperTools/com.reso.service
 ```
 
-Jusqu’à la Beta 1.5, Reso installait une autre autorisation, valable pour toutes les apps du compte. Elle n’est plus utilisée. Un bandeau propose de la supprimer. Sans Reso :
+Until Beta 1.5, Reso installed another authorization, valid for every app of the account. It is no longer used. A notice offers to remove it. Without Reso:
 
 ```bash
 sudo rm /etc/sudoers.d/reso
 ```
 
-### Protéger les réglages réseau du Mac
+### Protect the network settings of the Mac
 
-Résultat : aucune app ne change les réglages réseau sans mot de passe.
+Result: no app changes network settings without a password.
 
-Par défaut, macOS laisse toute app ouverte avec un compte administrateur changer les adresses, les DNS et les proxys.
+By default, macOS lets any app opened with an administrator account change addresses, DNS servers and proxies.
 
-1. Ouvrir Réglages Système, puis « Confidentialité et sécurité ».
-2. Sélectionner « Avancé… ».
-3. Activer « Exiger un mot de passe d’administrateur pour accéder aux réglages affectant l’ensemble du système ».
+1. Open System Settings, then “Privacy & Security”.
+2. Select “Advanced…”.
+3. Turn on “Require an administrator password to access system-wide settings”.
 
-L’autorisation de Reso reste valable.
+The authorization of Reso remains valid.
 
-### Envoyer un bug report
+### Change the language
 
-Résultat : un fichier `.log` contient les informations système et les derniers messages du journal.
+Result: Reso is in English or in French.
 
-1. Dans le menu Aide, sélectionner « Bug report ».
-2. Vérifier le contenu du fichier. Il peut contenir des adresses IP et des noms de réseau.
-3. [Créer un signalement sur GitHub](https://github.com/nhurstel/Reso/issues/new/choose), puis joindre le fichier.
+1. Open the settings of Reso, then “General”.
+2. Select a language, then “Restart Reso”.
 
-## Référence
+The widget follows the language of macOS.
 
-### Réglages
+### Send a bug report
 
-| Paramètre | Par défaut | Effet |
+Result: a `.log` file contains the system information and the latest log messages.
+
+1. In the Help menu, select “Bug Report”.
+2. Check the content of the file. It may contain IP addresses and network names.
+3. [Open an issue on GitHub](https://github.com/nhurstel/Reso/issues/new/choose), then attach the file.
+
+## Reference
+
+### Settings
+
+| Setting | Default | Effect |
 |---|---|---|
-| Lancer Reso à l’ouverture de session | Désactivé | Reso démarre après la connexion au compte macOS |
-| Afficher Reso dans la barre des menus | Activé | Adresses IP et profils accessibles sans ouvrir la fenêtre |
-| Thème | Automatique | Clair, sombre ou réglage du système |
-| Nombre maximal d’entrées | 20 | Taille de l’historique, de 5 à 200. Les entrées les plus anciennes sont supprimées |
-| Afficher la console | Désactivé | Journal des commandes exécutées, en bas de la fenêtre |
-| Changer de profil selon le Wi-Fi | Activé | Reso applique le profil associé dès que le Mac rejoint ce Wi-Fi |
-| Afficher une notification à chaque changement | Activé | Notification macOS avec le nom du profil |
+| Open Reso at login | Off | Reso starts after logging in to the macOS account |
+| Show Reso in the menu bar | On | IP addresses and profiles available without opening the window |
+| Language | Automatic | English, French or the language of macOS. French on a Mac in French, otherwise English |
+| Appearance | Automatic | Light, dark or the system setting |
+| Maximum number of entries | 20 | Size of the history, from 5 to 200. The oldest entries are deleted |
+| Show console | Off | Log of the commands that were run, at the bottom of the window |
+| Switch profile based on Wi-Fi | On | Reso applies the associated profile as soon as the Mac joins this Wi-Fi network |
+| Show a notification at each switch | On | macOS notification with the name of the profile |
 
-### Raccourcis clavier
+### Keyboard shortcuts
 
-| Action | Raccourci |
+| Action | Shortcut |
 |---|---|
-| Afficher un écran | ⌘1 à ⌘7 |
-| Créer un profil | ⌘N |
-| Créer un groupe | ⇧⌘N |
-| Enregistrer sous profil | ⇧⌘S |
-| Importer des profils | ⇧⌘I |
-| Exporter les profils | ⇧⌘E |
-| Actualiser les interfaces | ⌘R |
+| Show a screen | ⌘1 to ⌘7 |
+| New profile | ⌘N |
+| New group | ⇧⌘N |
+| Save as profile | ⇧⌘S |
+| Import profiles | ⇧⌘I |
+| Export profiles | ⇧⌘E |
+| Refresh interfaces | ⌘R |
 | Bug report | ⇧⌘B |
 
-### États
+### States
 
-| Symbole | État | Signification |
+| Symbol | State | Meaning |
 |---|---|---|
-| ■ | Critique | Action nécessaire |
-| × | Connexion perdue | Trois mesures consécutives sans réception. Les valeurs affichées ne sont plus actualisées |
-| ▲ | Alerte | Vérification nécessaire |
-| ◇ | Périmé | Dernière valeur connue, trop ancienne |
-| ○ | Aucune donnée | Aucune valeur reçue |
-| ● | OK | État normal |
+| ■ | Critical | Action required |
+| × | Connection lost | Three measurements in a row without reception. The values shown are no longer updated |
+| ▲ | Warning | Check required |
+| ◇ | Outdated | Last known value, too old |
+| ○ | No data | No value received |
+| ● | OK | Normal state |
 
-### Données et services externes
+### Data and external services
 
-| Donnée | Traitement |
+| Data | Handling |
 |---|---|
-| Profils, groupes, historique, équipements Wake-on-LAN | Fichiers chiffrés (AES-256-GCM) dans `~/Library/Application Support/Reso/`. Clé enregistrée dans le trousseau |
-| Fichier d’export `.resoprofile` | JSON non chiffré, adresses et serveurs compris |
+| Profiles, groups, history, Wake-on-LAN devices | Encrypted files (AES-256-GCM) in `~/Library/Application Support/Reso/`. Key stored in the Keychain |
+| `.resoprofile` export file | Unencrypted JSON, including addresses and servers |
 
-| Service externe | Utilisation |
+| External service | Use |
 |---|---|
-| `nhurstel.github.io` | Recherche automatique de mises à jour |
-| `github.com` | Téléchargement d’une mise à jour, après accord |
-| `api.ipify.org` | Adresse IP publique, à la demande |
-| `speed.cloudflare.com` | Mesure du débit, à la demande |
+| `nhurstel.github.io` | Automatic update check |
+| `github.com` | Download of an update, after approval |
+| `api.ipify.org` | Public IP address, on demand |
+| `speed.cloudflare.com` | Speed measurement, on demand |
 
-Chaque service externe reçoit l’adresse IP publique du Mac. Reso ne transmet aucune statistique d’utilisation. Pendant la supervision, Reso interroge les serveurs DNS sur le nom `apple.com` pour mesurer leur temps de réponse.
+Each external service receives the public IP address of the Mac. Reso sends no usage statistics. While monitoring, Reso queries the DNS servers for the name `apple.com` to measure their response time.
 
-### Limites
+### Limits
 
-- Réseau local : adresses IPv4 uniquement, sous-réseau /22 au maximum, soit 1 022 adresses.
-- Analyse des ports : 19 ports TCP courants.
-- Supervision : cinq dernières minutes, sans enregistrement.
-- Profil par Wi-Fi et widget : fonctionnement uniquement lorsque Reso est ouvert.
-- Profils DHCP d’une même interface : le profil actif est déduit de l’historique. Sans entrée dans l’historique, il n’est pas identifiable.
+- Local network: IPv4 addresses only, /22 subnet at most, or 1,022 addresses.
+- Port scan: 19 common TCP ports.
+- Monitoring: last five minutes, not saved.
+- Wi-Fi switching and widget: only work while Reso is open.
+- DHCP profiles of the same interface: the active profile is inferred from the history. Without a history entry, it cannot be identified.
 
-## Dépannage
+## Troubleshooting
 
-| Symptôme | Cause | Solution |
+| Symptom | Cause | Solution |
 |---|---|---|
-| macOS refuse d’ouvrir Reso | Application sans Developer ID | Suivre la [procédure d’installation](../README.md#installation), ou saisir `xattr -dr com.apple.quarantine /Applications/Reso.app` dans le Terminal |
-| macOS demande le mot de passe à chaque changement | Compte standard, ou option de macOS activée | Voir « Ne plus saisir le mot de passe » |
-| Le profil ne change pas avec le Wi-Fi | Autorisation de localisation absente | Réglages Système, Confidentialité et sécurité, Service de localisation |
-| Un équipement n’est pas détecté | Équipement hors du sous-réseau, ou sans réponse au ping et à ARP | Vérifier l’adresse et le masque, puis relancer l’analyse |
-| Le widget affiche « Périmé » | Reso est fermé depuis plus de 45 min | Ouvrir Reso |
+| macOS refuses to open Reso | App without a Developer ID | Follow the [installation steps](../README.md#installation), or enter `xattr -dr com.apple.quarantine /Applications/Reso.app` in Terminal |
+| macOS asks for the password at each change | Standard account, or macOS option turned on | See “Stop entering the password” |
+| The profile does not change with the Wi-Fi network | No location access | System Settings, Privacy & Security, Location Services |
+| A device is not detected | Device outside the subnet, or not responding to ping and ARP | Check the address and the subnet mask, then scan again |
+| The widget shows “Outdated” | Reso has been closed for more than 45 min | Open Reso |

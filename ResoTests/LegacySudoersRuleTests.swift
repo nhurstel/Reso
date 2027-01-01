@@ -1,7 +1,7 @@
 import XCTest
 @testable import Reso
 
-// MARK: - Règle sudoers des versions précédentes
+// MARK: - Sudoers rule of earlier versions
 
 @MainActor
 final class LegacySudoersRuleTests: XCTestCase {

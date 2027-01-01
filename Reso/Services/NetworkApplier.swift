@@ -1,9 +1,9 @@
 import Foundation
 
 // MARK: - NetworkApplier
-// Applique un profil en un seul lot : planifier, relever l'état actuel, exécuter,
-// et revenir en arrière si une commande échoue. Les applications passent l'une
-// après l'autre, qu'elles viennent de l'utilisateur ou d'AutoSwitch.
+// Applies a profile as a single batch: plan, record the current state, run,
+// and roll back if a command fails. Applications run one after the
+// other, whether they come from the user or from AutoSwitch.
 
 @MainActor
 final class NetworkApplier {
@@ -13,7 +13,7 @@ final class NetworkApplier {
     private let executor: NetworkSetupExecutor
     private let readConfiguration: ConfigurationReader
 
-    /// Dernière opération demandée ; la suivante attend qu'elle soit terminée.
+    /// Last requested operation; the next one waits for it to finish.
     private var lastOperation: Task<Void, Error>?
 
     init(executor: NetworkSetupExecutor, readConfiguration: @escaping ConfigurationReader) {
@@ -27,7 +27,7 @@ final class NetworkApplier {
             readConfiguration: { ServiceConfigurationReader.read(bsdName: $0) })
     }
 
-    /// Sans effet (aperçus Xcode).
+    /// No effect (Xcode previews).
     static func preview() -> NetworkApplier {
         NetworkApplier(executor: RealNetworkSetupExecutor(), readConfiguration: { _ in nil })
     }
@@ -39,45 +39,45 @@ final class NetworkApplier {
             let current = try currentConfiguration(of: profile.interfaceName, named: profile.interfaceDisplayName)
             let commands = try NetworkCommandPlanner.commands(for: profile, service: current.service)
             try await execute(commands, undoingTo: current)
-            ResoLogger.apply.info("Profil « \(profile.name) » appliqué sur \(current.service)")
+            ResoLogger.apply.info("Profile “\(profile.name)” applied to \(current.service)")
         }
     }
 
-    /// Donne une adresse fixe à l'interface sans passer par un profil.
+    /// Gives the interface a fixed address without going through a profile.
     func setAddress(_ settings: AddressSettings, for interface: NetworkInterface) async throws {
         try await serialized { [self] in
             let current = try currentConfiguration(of: interface.bsdName, named: interface.displayName)
             let commands = try NetworkCommandPlanner.commands(
                 for: settings, dnsInUse: interface.dns, from: current.configuration, service: current.service)
             try await execute(commands, undoingTo: current)
-            ResoLogger.apply.info("Adresse \(settings.address) appliquée sur \(current.service)")
+            ResoLogger.apply.info("Address \(settings.address) applied to \(current.service)")
         }
     }
 
-    /// Demande un nouveau bail DHCP (et passe l'interface en DHCP si elle ne l'est pas).
+    /// Requests a new DHCP lease (and switches the interface to DHCP if needed).
     func renewDHCP(for interface: NetworkInterface) async throws {
         try await serialized { [self] in
             let current = try currentConfiguration(of: interface.bsdName, named: interface.displayName)
             try await execute([.networksetup("-setdhcp", [current.service])], undoingTo: nil)
-            ResoLogger.apply.info("DHCP renouvelé sur \(current.service)")
+            ResoLogger.apply.info("DHCP renewed on \(current.service)")
         }
     }
 
     func flushDNS() async throws {
         try await serialized { [self] in
             try await execute(PrivilegedCommand.flushDNS, undoingTo: nil)
-            ResoLogger.apply.info("Cache DNS vidé")
+            ResoLogger.apply.info("DNS cache flushed")
         }
     }
 
-    // MARK: - Exécution
+    // MARK: - Running
 
     private func currentConfiguration(
         of bsdName: String, named displayName: String
     ) throws -> ServiceConfigurationReader.Result {
         guard let current = readConfiguration(bsdName) else {
             throw AppError.networkApplyError(
-                "l’interface \(displayName) (\(bsdName)) n’existe pas dans la configuration réseau de ce Mac.")
+                String(localized: "the interface \(displayName) (\(bsdName)) is not in this Mac’s network configuration."))
         }
         return current
     }
@@ -94,8 +94,8 @@ final class NetworkApplier {
         try await executor.execute(commands, rollback: rollback)
     }
 
-    /// Annulable tant que l'opération attend son tour. Une fois commencée, elle va au
-    /// bout : l'interrompre laisserait l'interface dans un état mixte.
+    /// Can be cancelled while the operation waits its turn. Once started, it runs to
+    /// the end: interrupting it would leave the interface in a mixed state.
     private func serialized(_ operation: @escaping @MainActor () async throws -> Void) async throws {
         let previous = lastOperation
         let task = Task {

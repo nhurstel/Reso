@@ -1,7 +1,7 @@
 import XCTest
 @testable import Reso
 
-// MARK: - Commandes acceptées par le service
+// MARK: - Commands accepted by the service
 
 final class PrivilegedServiceCommandTests: XCTestCase {
 
@@ -37,7 +37,7 @@ final class PrivilegedServiceCommandTests: XCTestCase {
     }
 }
 
-// MARK: - Dialogue réel entre l'app et le service, dans le même processus
+// MARK: - Real exchange between the app and the service, in the same process
 
 final class PrivilegedServiceConnectionTests: XCTestCase {
 
@@ -47,7 +47,7 @@ final class PrivilegedServiceConnectionTests: XCTestCase {
         listener.delegate = handler
         if let requirement { listener.setConnectionCodeSigningRequirement(requirement) }
         listener.activate()
-        // `delegate` est une référence faible.
+        // `delegate` is a weak reference.
         addTeardownBlock { withExtendedLifetime(handler) { listener.invalidate() } }
         let endpoint = listener.endpoint
         return PrivilegedServiceConnection { NSXPCConnection(listenerEndpoint: endpoint) }
@@ -72,19 +72,19 @@ final class PrivilegedServiceConnectionTests: XCTestCase {
     func testRefusesACommandOutsideTheList() async throws {
         let output = try await connection().run(PrivilegedCommand(executable: "/usr/bin/true", arguments: []))
         XCTAssertEqual(output.status, EX_NOPERM)
-        XCTAssertTrue(output.message.contains("refusée"), output.message)
+        XCTAssertTrue(output.message.contains("rejected"), output.message)
     }
 
-    /// Service réseau inexistant : `networksetup` est vraiment lancé, sans pouvoir rien changer.
+    /// Nonexistent network service: `networksetup` really runs, without being able to change anything.
     func testReturnsTheToolStatusAndMessage() async throws {
-        let output = try await connection().run(.networksetup("-setdnsservers", ["Reso-Service-Inexistant", "192.0.2.1"]))
+        let output = try await connection().run(.networksetup("-setdnsservers", ["Reso-Nonexistent-Service", "192.0.2.1"]))
         XCTAssertFalse(output.succeeded)
         XCTAssertNotEqual(output.status, EX_NOPERM)
         XCTAssertFalse(output.message.isEmpty)
     }
 }
 
-// MARK: - Identité de l'app
+// MARK: - App identity
 
 final class AppIdentityTests: XCTestCase {
 
@@ -98,7 +98,7 @@ final class AppIdentityTests: XCTestCase {
         XCTAssertEqual(AppIdentity.hash(from: info), String(repeating: "a1", count: 20))
     }
 
-    /// Chacune de ces absences permettrait à une autre app de prendre la place de Reso.
+    /// Each of these omissions would let another app take the place of Reso.
     func testUnprotectedAppHasNone() {
         var unlocked = info, soft = info, debuggable = info
         unlocked["LibraryConstraints"] = nil
@@ -107,7 +107,7 @@ final class AppIdentityTests: XCTestCase {
         for weak in [unlocked, soft, debuggable] { XCTAssertNil(AppIdentity.hash(from: weak)) }
     }
 
-    /// Sans cette permission, l'app s'arrête au lancement sur tout Mac où SIP est activé.
+    /// Without this entitlement, the app quits at launch on any Mac with SIP enabled.
     func testAppMayLoadSparkleWithoutACertificate() throws {
         var code: SecStaticCode?
         XCTAssertEqual(SecStaticCodeCreateWithPath(Bundle.main.bundleURL as CFURL, [], &code), errSecSuccess)
@@ -121,8 +121,8 @@ final class AppIdentityTests: XCTestCase {
     }
 }
 
-// MARK: - Installation
-// Le script est exécuté réellement, sans privilège, dans un dossier temporaire et avec un faux launchctl.
+// MARK: - Installing
+// The script really runs, without privileges, in a temporary folder and with a fake launchctl.
 
 final class PrivilegedServiceInstallerTests: XCTestCase {
 
@@ -138,22 +138,22 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         try "#!/bin/sh\necho \"$1\" >> '\(root.path)/log'\n[ \"$1\" != print ]\n"
             .write(to: launchctl, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: launchctl.path)
-        try "règle".write(to: root.appendingPathComponent("legacy"), atomically: true, encoding: .utf8)
+        try "rule".write(to: root.appendingPathComponent("legacy"), atomically: true, encoding: .utf8)
         locations = PrivilegedServiceInstaller.Locations(
             tools: root.appendingPathComponent("tools").path, daemons: daemons.path,
             legacyRule: root.appendingPathComponent("legacy").path, launchctl: launchctl.path,
             owner: "\(getuid()):\(getgid())")
     }
 
-    /// Le vrai service, tel qu'il est livré dans l'app. Il est copié, jamais lancé.
+    /// The real service, as shipped in the app. It is copied, never launched.
     private let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ResoService")
     private var app: URL { root.appendingPathComponent("L'app.app") }
     private var appTool: URL { app.appendingPathComponent("Contents/MacOS/ResoService") }
 
-    /// Petite app signée comme Reso, universelle comme elle, avec le service à l'intérieur. Renvoie son empreinte.
+    /// Small app signed like Reso, universal like it, with the service inside. Returns its hash.
     private func makeApp() async throws -> String {
         try FileManager.default.createDirectory(at: appTool.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let info = ["CFBundleExecutable": "Reso", "CFBundleIdentifier": "com.reso.essai", "CFBundlePackageType": "APPL"]
+        let info = ["CFBundleExecutable": "Reso", "CFBundleIdentifier": "com.reso.sample", "CFBundlePackageType": "APPL"]
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
             .write(to: app.appendingPathComponent("Contents/Info.plist"))
         try await makeUniversal(appTool, arm: tool)
@@ -162,7 +162,7 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         return try fingerprint(app)
     }
 
-    /// Chaque architecture a sa propre empreinte.
+    /// Each architecture has its own hash.
     private func makeUniversal(_ url: URL, arm: URL, intelIdentifier: String = "intel") async throws {
         let intel = root.appendingPathComponent("intel")
         try await run("/usr/bin/lipo", "/usr/bin/true", "-thin", "x86_64", "-output", intel.path)
@@ -198,7 +198,7 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
 
     private func assertRefused(_ output: ProcessOutput, line: UInt = #line) throws {
         XCTAssertFalse(output.succeeded, line: line)
-        XCTAssertTrue(output.message.contains("modifiée"), output.message, line: line)
+        XCTAssertTrue(output.message.contains("modified"), output.message, line: line)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.tools), [], line: line)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.daemons), [], line: line)
         XCTAssertTrue(FileManager.default.fileExists(atPath: locations.legacyRule), line: line)
@@ -221,7 +221,7 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
             try FileManager.default.attributesOfItem(atPath: $0)[.posixPermissions] as? Int
         }
         XCTAssertEqual(modes, [0o755, 0o644])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: locations.legacyRule), "L'ancienne règle sudoers part aussi")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: locations.legacyRule), "The old sudoers rule goes away too")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.tools), ["com.reso.service"])
         let log = try String(contentsOf: root.appendingPathComponent("log"), encoding: .utf8)
         XCTAssertEqual(log.split(separator: "\n"), ["bootout", "print", "enable", "bootstrap"])
@@ -244,28 +244,28 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: locations.daemon))
     }
 
-    /// Un exécutable remplacé dans l'app ne doit jamais tourner en root, même correctement signé.
+    /// An executable replaced in the app must never run as root, even correctly signed.
     func testReplacedToolIsRefused() async throws {
         let hash = try await makeApp()
         try FileManager.default.removeItem(at: appTool)
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: appTool)
         try await sign(appTool)
         try assertRefused(await install(hash: hash))
-        // L'app entière signée de nouveau est cohérente, mais ce n'est plus celle qui est ouverte.
+        // The whole app signed again is consistent, but it is no longer the one that is open.
         try await sign(app)
         try assertRefused(await install(hash: hash))
     }
 
-    /// La partie Intel du service n'est pas vérifiée : elle ne doit donc jamais être installée.
+    /// The Intel slice of the service is not verified: it must therefore never be installed.
     func testOtherArchitectureIsNeverInstalled() async throws {
         let hash = try await makeApp()
-        try await makeUniversal(appTool, arm: tool, intelIdentifier: "autre")
+        try await makeUniversal(appTool, arm: tool, intelIdentifier: "other")
         let output = try await install(hash: hash)
         guard output.succeeded else { return try assertRefused(output) }
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: locations.tool)), try Data(contentsOf: tool))
     }
 
-    /// Un lien ferait relire à root un fichier que le compte peut encore modifier.
+    /// A link would make root read a file that the account can still change.
     func testLinkedToolIsRefused() async throws {
         let hash = try await makeApp()
         let outside = root.appendingPathComponent("outside")
@@ -283,7 +283,7 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
     }
 }
 
-// MARK: - Choix de l'utilisateur
+// MARK: - Choice of the user
 
 @MainActor
 final class PasswordViewModelTests: XCTestCase {

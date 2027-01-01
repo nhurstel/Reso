@@ -3,13 +3,13 @@ import Foundation
 
 // MARK: - InterfaceCounters
 
-/// Octets échangés par une interface depuis son activation.
-/// `if_data` les expose sur 32 bits : ils repassent par zéro tous les 4 Gio.
+/// Bytes exchanged by an interface since it came up.
+/// `if_data` exposes them on 32 bits: they wrap around every 4 GiB.
 struct InterfaceCounters: Equatable, Sendable {
     let bytesIn: UInt32
     let bytesOut: UInt32
 
-    /// Nil si l'interface n'existe pas (adaptateur débranché, VPN fermé).
+    /// Nil if the interface does not exist (adapter unplugged, VPN closed).
     static func read(_ interface: String) -> InterfaceCounters? {
         var head: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&head) == 0 else { return nil }
@@ -28,7 +28,7 @@ struct InterfaceCounters: Equatable, Sendable {
 
 // MARK: - ThroughputMeter
 
-/// Transforme des lectures successives de compteurs en débit et en volume cumulé.
+/// Turns successive counter readings into throughput and total volume.
 struct ThroughputMeter {
 
     struct Rate: Equatable {
@@ -41,7 +41,7 @@ struct ThroughputMeter {
     private(set) var totalOut: UInt64 = 0
     private var previous: (counters: InterfaceCounters, date: Date)?
 
-    /// - Parameter counters: nil si l'interface a disparu ; la lecture suivante servira de référence.
+    /// - Parameter counters: nil if the interface is gone; the next reading becomes the reference.
     @discardableResult
     mutating func record(_ counters: InterfaceCounters?, at date: Date) -> Rate {
         defer { previous = counters.map { ($0, date) } }
@@ -56,8 +56,8 @@ struct ThroughputMeter {
         return Rate(bytesIn: Double(deltaIn) / elapsed, bytesOut: Double(deltaOut) / elapsed)
     }
 
-    /// Un recul qui supposerait plus de 2 Gio entre deux lectures est une remise à zéro
-    /// (interface recréée), pas un tour complet du compteur.
+    /// A step back that would imply more than 2 GiB between two readings is a reset
+    /// (interface recreated), not a full wrap of the counter.
     private static func delta(from old: UInt32, to new: UInt32) -> UInt64 {
         let delta = new &- old
         return new < old && delta > UInt32.max / 2 ? 0 : UInt64(delta)

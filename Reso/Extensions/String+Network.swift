@@ -11,13 +11,13 @@ extension String {
         isValidIPv4 ? IPValidator.prefixLength(from: self) : nil
     }
 
-    /// Transforme "255.255.255.0" → "/24"
+    /// Turns "255.255.255.0" into "/24"
     var cidrNotation: String? {
         guard isValidIPv4 else { return nil }
         return "/\(IPValidator.prefixLength(from: self))"
     }
 
-    /// Vérifie si c'est une adresse privée RFC1918
+    /// Whether this is an RFC 1918 private address
     var isPrivateIPv4: Bool {
         guard isValidIPv4 else { return false }
         let parts = split(separator: ".").compactMap { UInt8($0) }
@@ -28,19 +28,19 @@ extension String {
         return false
     }
 
-    /// « a, b ,, c » → ["a", "b", "c"]
+    /// "a, b ,, c" → ["a", "b", "c"]
     var commaSeparated: [String] {
         split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
-    /// « Bureau (Été) » → « bureau-ete »
+    /// "Café (Été)" → "cafe-ete"
     var fileNameComponent: String {
         applyingTransform(StringTransform("Any-Latin; Latin-ASCII; Lower"), reverse: false)?
             .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
             .joined(separator: "-") ?? ""
     }
 
-    /// Vérifie si c'est une adresse de loopback
+    /// Whether this is a loopback address
     var isLoopback: Bool {
         self == "127.0.0.1" || hasPrefix("127.") || self == "::1"
     }

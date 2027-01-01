@@ -1,14 +1,14 @@
 import Foundation
 
 // MARK: - StorageLocation
-// Où sont les données et avec quelle clé. Sans valeur par défaut dans les stores :
-// un test ne peut pas ouvrir les vrais profils par inadvertance.
+// Where the data is and which key protects it. No default value in the stores:
+// a test cannot open the real profiles by accident.
 
 struct StorageLocation: Sendable {
     let directory: URL
     let keyProvider: @Sendable () throws -> Data
 
-    /// ~/Library/Application Support/Reso, clé dans le trousseau.
+    /// ~/Library/Application Support/Reso, key in the Keychain.
     static let production = StorageLocation(
         directory: (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support"))
@@ -16,7 +16,7 @@ struct StorageLocation: Sendable {
         keyProvider: { try KeychainService.getOrCreateKey() }
     )
 
-    /// Dossier temporaire et clé en mémoire (tests, aperçus Xcode).
+    /// Temporary folder and in-memory key (tests, Xcode previews).
     static func ephemeral() -> StorageLocation {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("Reso-\(UUID().uuidString)", isDirectory: true)
@@ -28,18 +28,18 @@ struct StorageLocation: Sendable {
 
 // MARK: - StorageIssue
 
-/// Problème de stockage à montrer à l'utilisateur.
+/// Storage problem to show to the user.
 enum StorageIssue: Equatable, Sendable {
-    /// Lecture impossible. Les écritures sont bloquées pour ne pas écraser le fichier.
+    /// Cannot read. Writing is blocked so as not to overwrite the file.
     case unreadable(String)
-    /// Fichier illisible mis de côté, données reprises d'une copie plus ancienne.
+    /// Unreadable file set aside, data restored from an older copy.
     case recovered
     case writeFailed(String)
 }
 
 // MARK: - EncryptedFile
-// Un fichier JSON chiffré. Les accès passent par une file série : les écritures
-// arrivent dans l'ordre et seule la dernière valeur en attente est écrite.
+// An encrypted JSON file. Access goes through a serial queue: writes
+// happen in order, and only the last pending value is written.
 
 final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
 
@@ -50,28 +50,28 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
     private let storage: StorageLocation
 
     private let queue: DispatchQueue
-    // Confinés à `queue`
+    // Confined to `queue`
     private var isBlocked = false
     private var needsBackup = false
-    // Protégé par `lock`
+    // Protected by `lock`
     private let lock = NSLock()
     private var pending: Value?
 
-    /// - Parameter name: nom logique. Il authentifie aussi le contenu : un fichier
-    ///   d'historique ne peut pas être lu comme un fichier de profils.
+    /// - Parameter name: logical name. It also authenticates the content: a history
+    ///   file cannot be read as a profile file.
     init(name: String, storage: StorageLocation) {
         self.storage = storage
         url = storage.directory.appendingPathComponent("\(name).resodb")
         backupURL = storage.directory.appendingPathComponent("\(name).resodb.bak")
-        // Ancien format, lié au chemin du fichier. Il est lu puis laissé intact.
+        // Old format, tied to the file path. It is read, then left untouched.
         legacyURL = storage.directory.appendingPathComponent("\(name).json")
         context = Data("com.reso.\(name)".utf8)
         queue = DispatchQueue(label: "com.reso.storage.\(name)", qos: .utility)
     }
 
-    // MARK: - Lecture
+    // MARK: - Reading
 
-    /// Lit le fichier, sinon sa sauvegarde, sinon l'ancien format.
+    /// Reads the file, otherwise its backup, otherwise the old format.
     func load() -> (value: Value?, issue: StorageIssue?) {
         queue.sync {
             isBlocked = false
@@ -86,14 +86,14 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
                         needsBackup = candidate == url
                         return (value, nil)
                     }
-                    try setAside(url) // le premier fichier essayé était illisible
+                    try setAside(url) // the first file tried was unreadable
                     return (value, .recovered)
                 } catch {
                     failure = failure ?? error
                 }
             }
 
-            guard let failure else { return (nil, nil) } // premier lancement
+            guard let failure else { return (nil, nil) } // first launch
             isBlocked = true
             return (nil, .unreadable(failure.localizedDescription))
         }
@@ -106,24 +106,24 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
             let aad = source == legacyURL ? Data(source.path.utf8) : context
             json = try EncryptionService.decrypt(raw, key: storage.keyProvider(), aad: aad)
         } else if source == legacyURL {
-            json = raw // toutes premières versions : JSON en clair
+            json = raw // very first versions: plain JSON
         } else {
-            throw AppError.encryptionError("Fichier endommagé")
+            throw AppError.encryptionError(String(localized: "Damaged file"))
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(Value.self, from: json)
     }
 
-    // MARK: - Écriture
+    // MARK: - Writing
 
     func save(_ value: Value, completion: @escaping @Sendable (StorageIssue?) -> Void) {
         lock.lock()
         pending = value
         lock.unlock()
         queue.async { [self] in
-            guard let value = takePending() else { return } // déjà écrit avec une valeur plus récente
-            guard !isBlocked else { return }                // le problème de lecture est déjà signalé
+            guard let value = takePending() else { return } // already written with a more recent value
+            guard !isBlocked else { return }                // the read problem is already reported
             do {
                 try write(value)
                 completion(nil)
@@ -133,7 +133,7 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
         }
     }
 
-    /// Attend la fin des écritures en cours (avant de quitter).
+    /// Waits for pending writes to finish (before quitting).
     func flush() {
         queue.sync {}
     }
@@ -152,7 +152,7 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
         encoder.dateEncodingStrategy = .iso8601
         let data = try EncryptionService.encrypt(encoder.encode(value), key: storage.keyProvider(), aad: context)
 
-        // Une copie par lancement : l'état tel qu'il était à l'ouverture.
+        // One copy per launch: the state as it was when opened.
         if needsBackup {
             try Data(contentsOf: url).write(to: backupURL, options: .atomic)
             needsBackup = false
@@ -161,9 +161,9 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
         try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
-    // MARK: - Repartir de zéro
+    // MARK: - Starting over
 
-    /// Met de côté les fichiers illisibles et autorise à nouveau l'écriture.
+    /// Sets the unreadable files aside and allows writing again.
     func startOver() throws {
         try queue.sync {
             try setAside(url)
@@ -177,14 +177,14 @@ final class EncryptedFile<Value: Codable & Sendable>: @unchecked Sendable {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-        let name = "\(source.lastPathComponent).illisible-\(formatter.string(from: Date()))"
+        let name = "\(source.lastPathComponent).unreadable-\(formatter.string(from: Date()))"
         try FileManager.default.moveItem(at: source, to: storage.directory.appendingPathComponent(name))
     }
 }
 
 // MARK: - EncryptedStore
-// Collection observable et persistée. Toute modification passe par `mutate` :
-// elle est publiée une seule fois, puis sauvegardée.
+// Observable, persisted collection. Every change goes through `mutate`:
+// it is published once, then saved.
 
 @MainActor
 class EncryptedStore<Element: Codable & Sendable>: ObservableObject {
@@ -199,18 +199,18 @@ class EncryptedStore<Element: Codable & Sendable>: ObservableObject {
         reload()
     }
 
-    /// Emplacement du fichier, pour l'afficher dans le Finder.
+    /// Location of the file, to show it in the Finder.
     var fileURL: URL { file.url }
 
-    /// Relit le fichier (nouvel essai après un trousseau verrouillé, par exemple).
+    /// Reads the file again (new attempt after a locked Keychain, for example).
     func reload() {
         let (value, issue) = file.load()
         items = value ?? []
         storageIssue = issue
         if let issue {
-            ResoLogger.profiles.error("Stockage \(file.url.lastPathComponent) : \(String(describing: issue))")
+            ResoLogger.profiles.error("Storage \(file.url.lastPathComponent): \(String(describing: issue))")
         } else {
-            ResoLogger.profiles.info("\(file.url.lastPathComponent) : \(items.count) élément(s)")
+            ResoLogger.profiles.info("\(file.url.lastPathComponent): \(items.count) item(s)")
         }
     }
 
@@ -227,12 +227,12 @@ class EncryptedStore<Element: Codable & Sendable>: ObservableObject {
         }
     }
 
-    /// Attend que tout soit écrit sur le disque.
+    /// Waits until everything is written to disk.
     func flush() {
         file.flush()
     }
 
-    /// Abandonne le fichier illisible (archivé à côté) et repart d'une liste vide.
+    /// Abandons the unreadable file (archived next to it) and starts again with an empty list.
     func startOver() {
         do {
             try file.startOver()
@@ -250,7 +250,7 @@ class EncryptedStore<Element: Codable & Sendable>: ObservableObject {
     private func writeFinished(_ issue: StorageIssue?) {
         if let issue {
             storageIssue = issue
-            ResoLogger.profiles.error("Écriture impossible : \(String(describing: issue))")
+            ResoLogger.profiles.error("Could not write: \(String(describing: issue))")
         } else if case .writeFailed = storageIssue {
             storageIssue = nil
         }

@@ -2,19 +2,19 @@ import Foundation
 import SystemConfiguration
 
 // MARK: - NetworkState
-// Photographie de SCDynamicStore. L'analyse est pure : elle ne dépend que du dictionnaire lu.
+// Snapshot of SCDynamicStore. The parsing is pure: it only depends on the dictionary read.
 
 struct NetworkState {
 
-    /// Ce que le système publie pour une interface.
+    /// What the system publishes for an interface.
     struct Details: Equatable {
         var gateway: String?
-        /// Serveurs réellement utilisés (réglage manuel, sinon DHCP).
+        /// Servers actually in use (manual setting, otherwise DHCP).
         var dns: [String] = []
-        /// Serveurs saisis dans les Réglages ; vide si fournis par DHCP.
+        /// Servers entered in System Settings; empty if provided by DHCP.
         var configuredDNS: [String] = []
         var ipv4Method: NetworkInterface.IPv4Method?
-        /// Câble branché ou Wi-Fi associé ; nil si l'interface n'a pas de lien physique.
+        /// Cable plugged in or Wi-Fi associated; nil if the interface has no physical link.
         var isLinkActive: Bool?
         var hasDefaultRoute = false
     }
@@ -39,7 +39,7 @@ struct NetworkState {
         details.isLinkActive = fields("State:/Network/Interface/\(bsdName)/Link")["Active"] as? Bool
         details.hasDefaultRoute = fields("State:/Network/Global/IPv4")["PrimaryInterface"] as? String == bsdName
 
-        // Une carte peut porter plusieurs services : préférer celui qui a une adresse.
+        // A card can carry several services: prefer the one that has an address.
         let ids = serviceIDs[bsdName] ?? []
         if let id = ids.first(where: { store["State:/Network/Service/\($0)/IPv4"] != nil }) ?? ids.first {
             details.gateway = fields("State:/Network/Service/\(id)/IPv4")["Router"] as? String
@@ -65,11 +65,11 @@ struct NetworkState {
     private func servers(_ key: String) -> [String] { fields(key)["ServerAddresses"] as? [String] ?? [] }
 }
 
-// MARK: - Lecture du système
+// MARK: - Reading the system
 
 extension NetworkState {
 
-    /// Clés lues et surveillées : adresses, DNS et mode de chaque service, lien, réseau Wi-Fi, route par défaut.
+    /// Keys read and watched: addresses, DNS and mode of each service, link, Wi-Fi network, default route.
     static let watchedKeys = [
         "State:/Network/Service/[^/]+/(IPv4|DNS)",
         "Setup:/Network/Service/[^/]+/(IPv4|DNS|Interface)",

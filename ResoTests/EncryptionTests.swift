@@ -8,7 +8,7 @@ final class EncryptionTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Génère une clé AES-256 aléatoire de 32 bytes.
+    /// Generates a random 32-byte AES-256 key.
     private func makeKey() -> Data {
         var bytes = [UInt8](repeating: 0, count: 32)
         _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
@@ -19,34 +19,34 @@ final class EncryptionTests: XCTestCase {
 
     func testEncryptDecryptWithoutAAD() throws {
         let key = makeKey()
-        let plaintext = Data("données de test v1".utf8)
+        let plaintext = Data("v1 test data".utf8)
 
         let encrypted = try EncryptionService.encrypt(plaintext, key: key)
         let decrypted = try EncryptionService.decrypt(encrypted, key: key)
 
-        XCTAssertEqual(decrypted, plaintext, "Le déchiffrement v1 (sans AAD) doit restituer le plaintext original")
+        XCTAssertEqual(decrypted, plaintext, "v1 decryption (without AAD) must return the original plaintext")
     }
 
     // MARK: - v2 AAD round-trip
 
-    /// Chiffrer avec AAD, déchiffrer avec le même AAD — doit réussir et restituer le plaintext.
+    /// Encrypt with an AAD, decrypt with the same AAD: must succeed and return the plaintext.
     func testEncryptDecryptWithAAD() throws {
         let key = makeKey()
-        let plaintext = Data("données de test v2 avec AAD".utf8)
+        let plaintext = Data("v2 test data with AAD".utf8)
         let aad = "/some/path/to/profiles.json".data(using: .utf8)!
 
         let encrypted = try EncryptionService.encrypt(plaintext, key: key, aad: aad)
         let decrypted = try EncryptionService.decrypt(encrypted, key: key, aad: aad)
 
-        XCTAssertEqual(decrypted, plaintext, "Le déchiffrement v2 avec le bon AAD doit restituer le plaintext original")
+        XCTAssertEqual(decrypted, plaintext, "v2 decryption with the right AAD must return the original plaintext")
     }
 
     // MARK: - v2 wrong AAD rejection
 
-    /// Chiffrer avec AAD "path/a", déchiffrer avec AAD "path/b" — doit lever une erreur.
+    /// Encrypt with AAD "path/a", decrypt with AAD "path/b": must throw an error.
     func testDecryptWithWrongAADFails() throws {
         let key = makeKey()
-        let plaintext = Data("données sensibles".utf8)
+        let plaintext = Data("sensitive data".utf8)
         let aadOriginal = "path/a".data(using: .utf8)!
         let aadWrong    = "path/b".data(using: .utf8)!
 
@@ -54,7 +54,7 @@ final class EncryptionTests: XCTestCase {
 
         XCTAssertThrowsError(
             try EncryptionService.decrypt(encrypted, key: key, aad: aadWrong),
-            "Déchiffrer un fichier v2 avec un AAD incorrect doit lever une erreur"
+            "Decrypting a v2 file with a wrong AAD must throw an error"
         )
     }
 
@@ -69,7 +69,7 @@ final class EncryptionTests: XCTestCase {
         // Bytes 4-5 = version (UInt16 big-endian)
         let versionBytes = encrypted[4..<6]
         let version = versionBytes.withUnsafeBytes { $0.load(as: UInt16.self).bigEndian }
-        XCTAssertEqual(version, 1, "Sans AAD, la version écrite doit être 1")
+        XCTAssertEqual(version, 1, "Without AAD, the version written must be 1")
     }
 
     func testEncryptV2WritesVersion2() throws {
@@ -81,7 +81,7 @@ final class EncryptionTests: XCTestCase {
 
         let versionBytes = encrypted[4..<6]
         let version = versionBytes.withUnsafeBytes { $0.load(as: UInt16.self).bigEndian }
-        XCTAssertEqual(version, 2, "Avec AAD, la version écrite doit être 2")
+        XCTAssertEqual(version, 2, "With AAD, the version written must be 2")
     }
 
     func testIsEncryptedDetectsMagicBytes() throws {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - ProfileColor
-// Palette de couleurs prédéfinies pour les profils réseau.
+// Predefined color palette for network profiles.
 
 enum ProfileColor: String, CaseIterable, Codable, Identifiable {
     case blue    = "blue"
@@ -16,19 +16,19 @@ enum ProfileColor: String, CaseIterable, Codable, Identifiable {
     case brown   = "brown"
     case gray    = "gray"
 
-    /// Couleurs proposées. Rouge, orange, jaune et vert sont réservés aux états.
+    /// Available colors. Red, orange, yellow and green are reserved for states.
     static let available: [ProfileColor] = [.blue, .indigo, .purple, .pink, .teal, .brown, .gray]
 
     var id: String { rawValue }
 
     var isAvailable: Bool { Self.available.contains(self) }
 
-    /// Une couleur réservée aux états, enregistrée par une version antérieure, est affichée à l'encre.
+    /// A color reserved for states, saved by an earlier version, is shown in ink.
     var color: Color {
         switch self {
         case .blue:   return DashboardTheme.readable(.blue)
         case .purple: return DashboardTheme.readable(.purple)
-        // Magenta : assombri ou éclairci, le rose du système se confond avec l'état critique.
+        // Magenta: once darkened or lightened, the system pink looks like the critical state.
         case .pink:   return DashboardTheme.readable(Color(red: 0.85, green: 0.1, blue: 0.75))
         case .teal:   return DashboardTheme.readable(Color(red: 0, green: 0.55, blue: 0.7))
         case .indigo: return DashboardTheme.readable(.indigo)
@@ -40,17 +40,17 @@ enum ProfileColor: String, CaseIterable, Codable, Identifiable {
 
     var label: String {
         switch self {
-        case .blue:   return "Bleu"
-        case .red:    return "Rouge"
-        case .orange: return "Orange"
-        case .yellow: return "Jaune"
-        case .green:  return "Vert"
-        case .purple: return "Violet"
-        case .pink:   return "Rose"
-        case .teal:   return "Turquoise"
-        case .indigo: return "Indigo"
-        case .brown:  return "Marron"
-        case .gray:   return "Gris"
+        case .blue:   return String(localized: "Blue")
+        case .red:    return String(localized: "Red")
+        case .orange: return String(localized: "Orange")
+        case .yellow: return String(localized: "Yellow")
+        case .green:  return String(localized: "Green")
+        case .purple: return String(localized: "Purple")
+        case .pink:   return String(localized: "Pink")
+        case .teal:   return String(localized: "Teal")
+        case .indigo: return String(localized: "Indigo")
+        case .brown:  return String(localized: "Brown")
+        case .gray:   return String(localized: "Gray")
         }
     }
 }

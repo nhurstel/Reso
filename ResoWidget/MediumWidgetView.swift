@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 // MARK: - MediumWidgetView
-// Interface active, adresse IP et débit.
+// Active interface, IP address and throughput.
 
 struct MediumWidgetView: View {
     let entry: NetworkStatusEntry

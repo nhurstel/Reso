@@ -5,7 +5,7 @@ import SystemConfiguration
 // MARK: - Network reachability helper (tests only)
 
 private enum NetworkReachability {
-    /// Vérifie si une connexion internet est disponible (best-effort, sans garantie DNS).
+    /// Checks whether an Internet connection is available (best effort, no DNS guarantee).
     static var isConnected: Bool {
         guard let reachability = SCNetworkReachabilityCreateWithName(nil, "8.8.8.8") else {
             return false
@@ -20,23 +20,23 @@ private enum NetworkReachability {
 
 final class DiagnosticTests: XCTestCase {
 
-    // MARK: - DiagnosticService (appels réseau — ignorés si pas de connexion)
+    // MARK: - DiagnosticService (network calls, skipped without a connection)
 
     func testExternalIPFetch() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
         let ip = try await DiagnosticService.fetchExternalIP()
-        XCTAssertTrue(ip.isValidIPv4 || ip.isValidIPv6, "Résultat inattendu : \(ip)")
+        XCTAssertTrue(ip.isValidIPv4 || ip.isValidIPv6, "Unexpected result: \(ip)")
     }
 
     func testDNSLookup() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
         let result = try await DiagnosticService.dnsLookup(host: "apple.com", recordType: "A")
-        XCTAssertFalse(result.isEmpty, "apple.com devrait avoir des enregistrements A")
+        XCTAssertFalse(result.isEmpty, "apple.com should have A records")
     }
 
     func testDNSLookupInvalidHost() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
-        // Une réponse sans enregistrement n'est pas une erreur.
+        // An answer without a record is not an error.
         let result = try await DiagnosticService.dnsLookup(host: "thishostdoesnotexist12345.invalid", recordType: "A")
         XCTAssertTrue(result.isEmpty, result)
     }
@@ -44,7 +44,7 @@ final class DiagnosticTests: XCTestCase {
     func testDNSLookupMX() async throws {
         try XCTSkipUnless(NetworkReachability.isConnected, "Requires network")
         let result = try await DiagnosticService.dnsLookup(host: "google.com", recordType: "MX")
-        XCTAssertFalse(result.isEmpty, "google.com devrait avoir des enregistrements MX")
+        XCTAssertFalse(result.isEmpty, "google.com should have MX records")
     }
 
     // MARK: - Input Validation
@@ -54,7 +54,7 @@ final class DiagnosticTests: XCTestCase {
         XCTAssertTrue(DiagnosticService.isValidHost("google.com"))
         XCTAssertTrue(DiagnosticService.isValidHost("my-host.local"))
 
-        // Métacaractères shell interdits
+        // Forbidden shell metacharacters
         XCTAssertFalse(DiagnosticService.isValidHost(""))
         XCTAssertFalse(DiagnosticService.isValidHost("host;rm -rf"))
         XCTAssertFalse(DiagnosticService.isValidHost("host|cat /etc/passwd"))

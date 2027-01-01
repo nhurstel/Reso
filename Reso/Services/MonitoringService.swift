@@ -1,16 +1,16 @@
 import Foundation
 
-// Collecte des métriques réseau en temps réel : débit, latence, jitter, pertes, DNS.
-// Les mesures passent par MonitoringProbe, remplaçable dans les tests.
+// Collects network metrics live: throughput, latency, jitter, loss, DNS.
+// Measurements go through MonitoringProbe, which tests can replace.
 
 // MARK: - MonitoringProbe
 
-/// Mesures prises à chaque échantillon.
+/// Measurements taken at each sample.
 struct MonitoringProbe: Sendable {
     var counters: @Sendable (_ interface: String) -> InterfaceCounters?
-    /// Aller-retour en ms ; nil sans réponse.
+    /// Round trip in ms; nil without a response.
     var latency: @Sendable (_ host: String) async -> Double?
-    /// Temps de résolution DNS en ms ; nil sans réponse.
+    /// DNS resolution time in ms; nil without a response.
     var dnsTime: @Sendable () async -> Double?
 
     static let live = MonitoringProbe(
@@ -20,7 +20,7 @@ struct MonitoringProbe: Sendable {
             return output.flatMap { parsePing($0.stdout) }
         },
         dnsTime: {
-            // `dig` mesure la requête seule ; chronométrer un processus ajouterait son lancement.
+            // `dig` measures the query alone; timing a process would add its launch.
             let output = try? await ProcessRunner.run(
                 "/usr/bin/dig", ["+tries=1", "+time=2", "+noall", "+stats", "apple.com"], timeout: 3)
             return output.flatMap { parseDig($0.stdout) }
@@ -46,31 +46,31 @@ final class MonitoringService: ObservableObject {
 
     @Published private(set) var samples: [MonitoringSample] = []
     @Published private(set) var isMonitoring = false
-    @Published private(set) var monitoredInterface: String?     // BSD name (ex: "en0")
+    @Published private(set) var monitoredInterface: String?     // BSD name (e.g. "en0")
     @Published private(set) var monitoredGateway: String?
     @Published private(set) var startedAt: Date?
-    /// Connexion perdue : heure de la dernière donnée reçue. Nil si la connexion est en service.
+    /// Connection lost: time of the last data received. Nil while the connection is up.
     @Published private(set) var lostSince: Date?
 
-    // MARK: - Published — Fenêtres temporelles mémoïsées
-    // Mis à jour une fois par collectSample() — évite les recalculs O(n) à chaque render SwiftUI.
+    // MARK: - Published: memoized time windows
+    // Updated once per collectSample(): avoids O(n) recomputation at each SwiftUI render.
 
-    /// Dernières 60 secondes (mise à jour 1 Hz).
+    /// Last 60 seconds (updated at 1 Hz).
     @Published private(set) var samples60s: [MonitoringSample] = []
 
-    /// Dernières 5 minutes (toutes les données).
+    /// Last 5 minutes (all the data).
     var samples5m: [MonitoringSample] { samples }
 
-    // MARK: - Published — Statistiques agrégées mémoïsées
-    // Calculées une fois par collectSample() au lieu d'être recalculées à chaque accès.
+    // MARK: - Published: memoized aggregated statistics
+    // Computed once per collectSample() instead of at each access.
 
-    /// Statistiques sur les 60 dernières secondes.
+    /// Statistics over the last 60 seconds.
     @Published private(set) var stats60s: MonitoringStats = MonitoringStats.compute(from: [])
 
-    /// Statistiques sur les 5 dernières minutes.
+    /// Statistics over the last 5 minutes.
     @Published private(set) var stats5min: MonitoringStats = MonitoringStats.compute(from: [])
 
-    // MARK: - Computed — Valeurs courantes
+    // MARK: - Computed: current values
 
     var currentThroughputIn: Double {
         samples.last?.throughputIn ?? 0
@@ -92,7 +92,7 @@ final class MonitoringService: ObservableObject {
         samples.last?.packetLoss ?? 0
     }
 
-    /// Hôte effectivement pingé : gateway si disponible, sinon 8.8.8.8.
+    /// Host actually pinged: the gateway if available, otherwise 8.8.8.8.
     var pingTargetLabel: String {
         if let gw = monitoredGateway, !gw.isEmpty { return gw }
         return "8.8.8.8"
@@ -103,7 +103,7 @@ final class MonitoringService: ObservableObject {
         return Date().timeIntervalSince(start)
     }
 
-    /// Statistiques agrégées pour la fenêtre courante.
+    /// Aggregated statistics for the current window.
     func stats(for window: [MonitoringSample]) -> MonitoringStats {
         MonitoringStats.compute(from: window)
     }
@@ -116,11 +116,11 @@ final class MonitoringService: ObservableObject {
     private var meter = ThroughputMeter()
     private var previousLatency: Double?
     private var pingSuccessWindow: [Bool] = []
-    private let maxSamples = 300     // 5 minutes à 1 sample/sec
-    /// Dernière donnée reçue, ou début de la session.
+    private let maxSamples = 300     // 5 minutes at 1 sample/s
+    /// Last data received, or start of the session.
     private var lastReception = Date()
     private var missedSamples = 0
-    /// La connexion est perdue après trois périodes sans réception.
+    /// The connection is lost after three periods without reception.
     static let missedBeforeLoss = 3
 
     init(probe: MonitoringProbe = .live, interval: Duration = .seconds(1)) {
@@ -155,12 +155,12 @@ final class MonitoringService: ObservableObject {
                 try? await clock.sleep(until: next)
                 guard !Task.isCancelled, let self else { return }
                 await self.collectSample()
-                // Échéance fixe : la durée des mesures ne ralentit pas la cadence.
+                // Fixed deadline: the duration of the measurements does not slow the pace.
                 next = max(next + interval, clock.now)
             }
         }
 
-        ResoLogger.network.info("Monitoring démarré sur \(interface)")
+        ResoLogger.network.info("Monitoring started on \(interface)")
     }
 
     func stop() {
@@ -168,13 +168,13 @@ final class MonitoringService: ObservableObject {
         monitorTask = nil
         isMonitoring = false
         if let iface = monitoredInterface {
-            ResoLogger.network.info("Monitoring arrêté sur \(iface)")
+            ResoLogger.network.info("Monitoring stopped on \(iface)")
         }
         startedAt = nil
         lostSince = nil
     }
 
-    /// Interface absente, ou aucune réponse et aucun octet entrant : rien n'a été reçu.
+    /// Interface missing, or no response and no incoming byte: nothing was received.
     private func updateReception(_ isReceived: Bool, at date: Date) {
         if isReceived {
             lastReception = date
@@ -198,17 +198,17 @@ final class MonitoringService: ObservableObject {
         async let latencyResult = probe.latency(pingTargetLabel)
         async let dnsResult = probe.dnsTime()
         let (latency, dnsTime) = await (latencyResult, dnsResult)
-        // Arrêt ou changement d'interface pendant la mesure : elle ne concerne plus cette session.
+        // Stopped or interface changed during the measurement: it no longer concerns this session.
         guard !Task.isCancelled else { return }
 
-        // Jitter = variation absolue par rapport à la latence précédente
+        // Jitter = absolute change from the previous latency
         var jitter: Double?
         if let lat = latency, let prev = previousLatency {
             jitter = abs(lat - prev)
         }
         previousLatency = latency
 
-        // Packet loss rolling
+        // Rolling packet loss
         pingSuccessWindow.append(latency != nil)
         if pingSuccessWindow.count > 30 { pingSuccessWindow.removeFirst() }
         let loss = pingSuccessWindow.isEmpty ? 0.0
@@ -235,8 +235,8 @@ final class MonitoringService: ObservableObject {
             samples.removeFirst(samples.count - maxSamples)
         }
 
-        // Mémoïsation : recalculer fenêtres et stats une fois par sample (1 Hz),
-        // pas à chaque accès depuis SwiftUI.
+        // Memoization: recompute windows and stats once per sample (1 Hz),
+        // not at each access from SwiftUI.
         let cutoff = sample.timestamp.addingTimeInterval(-60)
         samples60s = samples.filter { $0.timestamp > cutoff }
         stats60s = MonitoringStats.compute(from: samples60s)

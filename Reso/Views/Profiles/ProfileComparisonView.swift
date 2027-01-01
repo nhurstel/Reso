@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - ProfileComparison
 
-/// Réglages de deux profils, ligne à ligne.
+/// Settings of two profiles, line by line.
 struct ProfileComparison {
     struct Row: Identifiable {
         let label: String
@@ -25,25 +25,25 @@ struct ProfileComparison {
             return Row(label: label, first: displayed(first), second: displayed(second))
         }
         func manual(_ profile: NetworkProfile, _ value: String) -> String {
-            profile.ipMode == .staticIP ? value : "Automatique"
+            profile.ipMode == .staticIP ? value : String(localized: "Automatic")
         }
         func manualIPv6(_ profile: NetworkProfile, _ value: String) -> String {
-            profile.ipv6Mode == .manual ? value : profile.ipv6Mode.rawValue
+            profile.ipv6Mode == .manual ? value : profile.ipv6Mode.label
         }
         rows = [
-            row("Interface") { "\($0.interfaceDisplayName) (\($0.interfaceName))" },
-            row("Groupe", \.groupName),
-            row("Mode IPv4", \.ipMode.rawValue),
-            row("Adresse IP") { manual($0, $0.ipAddress) },
-            row("Masque") { manual($0, $0.subnetMask) },
-            row("Passerelle") { manual($0, $0.gateway) },
-            row("Serveurs DNS", \.dnsDisplay),
-            row("Domaines de recherche") { $0.searchDomains.joined(separator: ", ") },
-            row("Mode IPv6", \.ipv6Mode.rawValue),
-            row("Adresse IPv6") { manualIPv6($0, $0.ipv6Address) },
-            row("Longueur du préfixe") { manualIPv6($0, $0.ipv6PrefixLength) },
-            row("Proxy", \.proxyDisplay),
-            row("Profil par Wi-Fi", \.autoSwitchDisplay)
+            row(String(localized: "Interface")) { "\($0.interfaceDisplayName) (\($0.interfaceName))" },
+            row(String(localized: "Group"), \.groupName),
+            row(String(localized: "IPv4 mode"), \.ipMode.label),
+            row(String(localized: "IP address")) { manual($0, $0.ipAddress) },
+            row(String(localized: "Subnet mask")) { manual($0, $0.subnetMask) },
+            row(String(localized: "Gateway")) { manual($0, $0.gateway) },
+            row(String(localized: "DNS servers"), \.dnsDisplay),
+            row(String(localized: "Search domains")) { $0.searchDomains.joined(separator: ", ") },
+            row(String(localized: "IPv6 mode"), \.ipv6Mode.label),
+            row(String(localized: "IPv6 address")) { manualIPv6($0, $0.ipv6Address) },
+            row(String(localized: "Prefix length")) { manualIPv6($0, $0.ipv6PrefixLength) },
+            row(String(localized: "Proxy"), \.proxyDisplay),
+            row(String(localized: "Wi-Fi switching"), \.autoSwitchDisplay)
         ]
     }
 }
@@ -52,7 +52,7 @@ struct ProfileComparison {
 
 struct ProfileComparisonView: View {
     @EnvironmentObject var profileStore: ProfileStore
-    /// Des identifiants, pas des copies : une modification du profil est affichée aussitôt.
+    /// Identifiers, not copies: a change to the profile appears immediately.
     @State private var firstID: UUID?
     @State private var secondID: UUID?
     @State private var showsDifferencesOnly = false
@@ -78,8 +78,8 @@ struct ProfileComparisonView: View {
                 PageHeader("A/B")
                 Rule()
                 EmptyState(
-                    message: "Aucune comparaison possible",
-                    detail: "Créer un autre profil. La comparaison nécessite deux profils.")
+                    message: String(localized: "Nothing to compare"),
+                    detail: String(localized: "Create another profile. Comparing requires two profiles."))
             }
         }
     }
@@ -87,18 +87,18 @@ struct ProfileComparisonView: View {
     @ViewBuilder
     private func content(_ first: NetworkProfile, _ second: NetworkProfile, _ comparison: ProfileComparison) -> some View {
         PageHeader("A/B") {
-            Toggle("Masquer paramètres identiques", isOn: $showsDifferencesOnly).toggleStyle(.square)
+            Toggle("Hide identical settings", isOn: $showsDifferencesOnly).toggleStyle(.square)
         }
         TableHeader {
-            Text("Paramètre").column(Self.labelColumn)
+            Text("Setting").column(Self.labelColumn)
             Text("").column(Self.markColumn)
-            profileMenu("Profil 1", current: first, other: second) { firstID = $0; secondID = second.id }
+            profileMenu(String(localized: "Profile 1"), current: first, other: second) { firstID = $0; secondID = second.id }
                 .column(Self.valueColumn)
-            profileMenu("Profil 2", current: second, other: first) { secondID = $0; firstID = first.id }
+            profileMenu(String(localized: "Profile 2"), current: second, other: first) { secondID = $0; firstID = first.id }
                 .column(Self.valueColumn)
         }
         if comparison.differences.isEmpty && showsDifferencesOnly {
-            EmptyState(message: "Aucune différence", detail: "Les deux profils ont les mêmes paramètres.")
+            EmptyState(message: String(localized: "No difference"), detail: String(localized: "Both profiles have the same settings."))
         } else {
             ScrollView {
                 VStack(spacing: 0) {
@@ -119,7 +119,7 @@ struct ProfileComparisonView: View {
         .modifier(RowStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.label)
-        .accessibilityValue(row.isDifferent ? "Différent : \(row.first), \(row.second)" : "Identique : \(row.first)")
+        .accessibilityValue(row.isDifferent ? "Different: \(row.first), \(row.second)" : "Identical: \(row.first)")
     }
 
     private func value(_ text: String) -> some View {

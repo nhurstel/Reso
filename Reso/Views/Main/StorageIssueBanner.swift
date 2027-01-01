@@ -2,10 +2,10 @@ import SwiftUI
 
 // MARK: - StorageIssueBanner
 
-/// Signale un fichier de données illisible ou non enregistré. Reste affiché tant que rien n'est décidé.
+/// Reports a data file that is unreadable or not saved. Stays visible until a decision is made.
 struct StorageIssueBanner<Element: Codable & Sendable>: View {
     @ObservedObject var store: EncryptedStore<Element>
-    /// « Profils », « Historique »…
+    /// "Profiles", "History"…
     let title: String
     @State private var confirmsStartOver = false
 
@@ -14,16 +14,16 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
             NoticeBar(level: level(issue), title: headline(issue), message: detail(issue)) {
                 actions(issue)
             }
-            .confirmationDialog("Créer une liste vide ?", isPresented: $confirmsStartOver, titleVisibility: .visible) {
-                Button("Créer une liste vide", role: .destructive) { store.startOver() }
-                Button("Annuler la création", role: .cancel) {}
+            .confirmationDialog("Create an empty list?", isPresented: $confirmsStartOver, titleVisibility: .visible) {
+                Button("Create Empty List", role: .destructive) { store.startOver() }
+                Button("Cancel Creation", role: .cancel) {}
             } message: {
-                Text("La liste sera vide. Le fichier illisible est conservé dans le même dossier.")
+                Text("The list will be empty. The unreadable file is kept in the same folder.")
             }
         }
     }
 
-    /// Critique quand des données ne peuvent plus être lues ou enregistrées.
+    /// Critical when data can no longer be read or saved.
     private func level(_ issue: StorageIssue) -> StatusLevel {
         if case .recovered = issue { return .alert }
         return .critical
@@ -31,20 +31,20 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
 
     private func headline(_ issue: StorageIssue) -> String {
         switch issue {
-        case .unreadable:  return "\(title) : fichier illisible"
-        case .recovered:   return "\(title) : copie de sauvegarde restaurée"
-        case .writeFailed: return "\(title) : enregistrement impossible"
+        case .unreadable:  return String(localized: "\(title): unreadable file")
+        case .recovered:   return String(localized: "\(title): backup copy restored")
+        case .writeFailed: return String(localized: "\(title): could not save")
         }
     }
 
     private func detail(_ issue: StorageIssue) -> String {
         switch issue {
         case .unreadable(let reason):
-            return "\(reason). Le fichier n’a pas été modifié. Aucun enregistrement n’est possible tant qu’il reste illisible."
+            return String(localized: "\(reason). The file has not been changed. Nothing can be saved while it remains unreadable.")
         case .recovered:
-            return "Le fichier principal était illisible. Vérifier la présence des dernières modifications."
+            return String(localized: "The main file was unreadable. Check that the latest changes are present.")
         case .writeFailed(let reason):
-            return "\(reason). Les modifications non enregistrées seront perdues à la fermeture de Reso."
+            return String(localized: "\(reason). Unsaved changes will be lost when Reso quits.")
         }
     }
 
@@ -52,14 +52,14 @@ struct StorageIssueBanner<Element: Codable & Sendable>: View {
         VStack(alignment: .trailing, spacing: 8) {
             switch issue {
             case .unreadable:
-                Button("Relire le fichier") { store.reload() }.buttonStyle(.framed)
-                Button("Créer une liste vide…") { confirmsStartOver = true }.buttonStyle(.framed)
+                Button("Read File Again") { store.reload() }.buttonStyle(.framed)
+                Button("Create Empty List…") { confirmsStartOver = true }.buttonStyle(.framed)
             case .recovered:
-                Button("Fermer le message") { store.dismissIssue() }.buttonStyle(.framed)
+                Button("Dismiss") { store.dismissIssue() }.buttonStyle(.framed)
             case .writeFailed:
-                Button("Enregistrer de nouveau") { store.save() }.buttonStyle(.framed)
+                Button("Save Again") { store.save() }.buttonStyle(.framed)
             }
-            Button("Afficher le fichier") {
+            Button("Show File") {
                 NSWorkspace.shared.activateFileViewerSelecting([store.fileURL])
             }
             .buttonStyle(.framed)

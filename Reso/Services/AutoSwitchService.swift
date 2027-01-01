@@ -3,7 +3,7 @@ import Combine
 import UserNotifications
 
 // MARK: - AutoSwitchEvent
-// Journal des événements AutoSwitch pour traçabilité.
+// AutoSwitch event log, for traceability.
 
 struct AutoSwitchEvent: Identifiable {
     let id = UUID()
@@ -16,7 +16,7 @@ struct AutoSwitchEvent: Identifiable {
 
 // MARK: - AutoSwitchNotifier
 
-/// Notifications macOS. `.silent` évite toute demande d'autorisation pendant les tests.
+/// macOS notifications. `.silent` avoids any permission request during tests.
 struct AutoSwitchNotifier: Sendable {
     var requestAuthorization: @Sendable () async -> Void
     var send: @Sendable (_ title: String, _ body: String) async -> Void
@@ -27,9 +27,9 @@ struct AutoSwitchNotifier: Sendable {
         requestAuthorization: {
             do {
                 let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-                ResoLogger.autoswitch.debug("Notifications \(granted ? "autorisées" : "refusées")")
+                ResoLogger.autoswitch.debug("Notifications \(granted ? "allowed" : "denied")")
             } catch {
-                ResoLogger.autoswitch.debug("Notifications non disponibles : \(error.localizedDescription)")
+                ResoLogger.autoswitch.debug("Notifications unavailable: \(error.localizedDescription)")
             }
         },
         send: { title, body in
@@ -43,20 +43,20 @@ struct AutoSwitchNotifier: Sendable {
                 try await center.add(UNNotificationRequest(
                     identifier: "autoswitch-\(UUID().uuidString)", content: content, trigger: nil))
             } catch {
-                ResoLogger.autoswitch.debug("Envoi de la notification impossible : \(error.localizedDescription)")
+                ResoLogger.autoswitch.debug("Could not send the notification: \(error.localizedDescription)")
             }
         }
     )
 }
 
 // MARK: - AutoSwitchService
-// Surveille les changements de SSID via NetworkService et applique automatiquement
-// le profil correspondant. Supporte :
-// - Priorité entre profils (champ priority sur le profil, le plus bas gagne)
-// - Pattern matching sur les SSIDs (wildcard * en fin de chaîne)
-// - Notification macOS native quand un profil est appliqué
-// - Cooldown intelligent par SSID (pas global)
-// - Profil de déconnexion (appliqué quand le Wi-Fi se déconnecte)
+// Watches SSID changes through NetworkService and automatically applies
+// the matching profile. Supports:
+// - Priority between profiles (priority field of the profile, the lowest wins)
+// - Pattern matching on SSIDs (trailing * wildcard)
+// - Native macOS notification when a profile is applied
+// - Cooldown per SSID (not global)
+// - Disconnection profile (applied when Wi-Fi disconnects)
 
 @MainActor
 final class AutoSwitchService: ObservableObject {
@@ -90,8 +90,8 @@ final class AutoSwitchService: ObservableObject {
     private var ssidCooldowns: [String: Date] = [:]
     private var applyTask: Task<Void, Never>?
 
-    /// Évite d'appliquer deux fois un profil quand le Wi-Fi coupe puis revient.
-    /// Sans réglage affiché : la clé ne sert plus qu'aux tests et aux anciens choix.
+    /// Avoids applying a profile twice when Wi-Fi drops and comes back.
+    /// No visible setting: the key only serves tests and earlier choices.
     private var cooldownSeconds: Int {
         let val = defaults.integer(forKey: AppSettings.autoSwitchCooldownKey)
         return val > 0 ? val : AppSettings.defaultCooldown
@@ -116,22 +116,22 @@ final class AutoSwitchService: ObservableObject {
         self.isEnabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
         self.notificationsEnabled = defaults.object(forKey: Self.notificationsKey) as? Bool ?? true
 
-        // Démarrage différé pour éviter "Publishing changes from within view updates"
+        // Deferred start to avoid "Publishing changes from within view updates"
         Task { @MainActor [weak self] in
             self?.startObserving()
         }
 
-        // Demander la permission de notification bien APRÈS le lancement, hors main thread
+        // Ask for the notification permission well AFTER launch, off the main thread
         if notificationsEnabled {
             Task.detached(priority: .background) {
-                // Attendre que l'app soit complètement lancée
+                // Wait until the app has fully launched
                 try? await Task.sleep(for: .seconds(3))
                 await notifier.requestAuthorization()
             }
         }
     }
 
-    /// Configure les dépendances qui nécessitent MainViewModel (évite la dépendance circulaire)
+    /// Sets the dependencies that need MainViewModel (avoids a circular dependency)
     func configure(applier: NetworkApplier, historyStore: HistoryStore) {
         self.applier = applier
         self.historyStore = historyStore
@@ -146,25 +146,25 @@ final class AutoSwitchService: ObservableObject {
                 self?.handle(WiFiState(interfaces: interfaces))
             }
             .store(in: &cancellables)
-        ResoLogger.autoswitch.info("AutoSwitchService actif")
+        ResoLogger.autoswitch.info("AutoSwitchService active")
     }
 
     // MARK: - Core Logic
 
     private func handle(_ state: WiFiState?) {
-        // Suivre le réseau même désactivé : réactiver AutoSwitch ne doit pas rejouer un ancien changement.
+        // Track the network even when disabled: enabling AutoSwitch again must not replay an old change.
         guard let change = detector.transition(to: state) else { return }
         postponedTask?.cancel()
         guard isEnabled else { return }
 
         switch change {
         case .connected(let ssid):
-            ResoLogger.autoswitch.info("Réseau Wi-Fi : \(ssid)")
+            ResoLogger.autoswitch.info("Wi-Fi network: \(ssid)")
             switchProfile(for: ssid)
         case .disconnected:
-            ResoLogger.autoswitch.info("Wi-Fi déconnecté")
+            ResoLogger.autoswitch.info("Wi-Fi disconnected")
             if let profile = findDisconnectProfile() {
-                applyAutoSwitchProfile(profile, ssid: "(déconnexion)", isDisconnect: true)
+                applyAutoSwitchProfile(profile, ssid: "(disconnected)", isDisconnect: true)
             }
         case .hidden:
             break
@@ -173,7 +173,7 @@ final class AutoSwitchService: ObservableObject {
 
     private func switchProfile(for ssid: String) {
         guard let profile = findMatchingProfile(for: ssid) else {
-            ResoLogger.autoswitch.debug("Aucun profil AutoSwitch pour « \(ssid) »")
+            ResoLogger.autoswitch.debug("No AutoSwitch profile for “\(ssid)”")
             return
         }
         let remaining = remainingCooldown(for: ssid)
@@ -181,8 +181,8 @@ final class AutoSwitchService: ObservableObject {
             applyAutoSwitchProfile(profile, ssid: ssid)
             return
         }
-        // Retour rapide sur ce réseau : réessayer à la fin du délai si on y est toujours.
-        ResoLogger.autoswitch.debug("« \(ssid) » : nouvel essai dans \(Int(remaining.rounded(.up))) s")
+        // Quick return to this network: try again at the end of the delay if still on it.
+        ResoLogger.autoswitch.debug("“\(ssid)”: next attempt in \(Int(remaining.rounded(.up))) s")
         postponedTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(remaining))
             guard !Task.isCancelled, let self, self.isEnabled,
@@ -191,9 +191,9 @@ final class AutoSwitchService: ObservableObject {
         }
     }
 
-    /// Trouve le profil AutoSwitch le plus prioritaire dont les SSIDs matchent.
-    /// Priorité : le champ `autoSwitchPriority` le plus bas gagne (0 = max priorité).
-    /// En cas d'égalité, l'ordre alphabétique départage.
+    /// Finds the highest-priority AutoSwitch profile whose SSIDs match.
+    /// Priority: the lowest `autoSwitchPriority` wins (0 = highest priority).
+    /// Ties are broken alphabetically.
     func findMatchingProfile(for ssid: String) -> NetworkProfile? {
         profileStore.profiles
             .filter { $0.isAutoSwitchEnabled && matchesSSID(ssid, patterns: $0.autoSwitchSSIDs) }
@@ -206,8 +206,8 @@ final class AutoSwitchService: ObservableObject {
             .first
     }
 
-    /// Trouve un profil à appliquer quand le Wi-Fi se déconnecte.
-    /// Cherche les profils dont les SSIDs contiennent le token spécial "(disconnected)".
+    /// Finds a profile to apply when Wi-Fi disconnects.
+    /// Looks for profiles whose SSIDs contain the special token "(disconnected)".
     func findDisconnectProfile() -> NetworkProfile? {
         profileStore.profiles
             .filter { $0.isAutoSwitchEnabled && $0.autoSwitchSSIDs.contains(where: { $0.lowercased() == "(disconnected)" }) }
@@ -215,8 +215,8 @@ final class AutoSwitchService: ObservableObject {
             .first
     }
 
-    /// Vérifie si un SSID matche une liste de patterns.
-    /// Supporte le wildcard `*` en fin de chaîne : "Bureau-*" matche "Bureau-5G", "Bureau-2.4G", etc.
+    /// Whether an SSID matches a list of patterns.
+    /// Supports a trailing `*` wildcard: "Office-*" matches "Office-5G", "Office-2.4G", etc.
     private func matchesSSID(_ ssid: String, patterns: [String]) -> Bool {
         patterns.contains { pattern in
             if pattern.hasSuffix("*") {
@@ -229,16 +229,16 @@ final class AutoSwitchService: ObservableObject {
 
     private func applyAutoSwitchProfile(_ profile: NetworkProfile, ssid: String, isDisconnect: Bool = false) {
         guard let applier = applier else {
-            ResoLogger.autoswitch.error("NetworkApplier non configuré — impossible d'appliquer")
+            ResoLogger.autoswitch.error("NetworkApplier not configured, cannot apply")
             return
         }
 
-        // Enregistrer le cooldown pour ce SSID
+        // Record the cooldown for this SSID
         if !isDisconnect {
             registerSSIDCooldown(ssid)
         }
 
-        ResoLogger.autoswitch.info("AutoSwitch : application du profil '\(profile.name)' pour SSID '\(ssid)'")
+        ResoLogger.autoswitch.info("AutoSwitch: applying profile '\(profile.name)' for SSID '\(ssid)'")
 
         applyTask?.cancel()
         applyTask = Task {
@@ -253,27 +253,27 @@ final class AutoSwitchService: ObservableObject {
 
                 if notificationsEnabled {
                     await notifier.send(
-                        "Profil appliqué à \(Measure.time(Date()))", "Profil : \(profile.name). Réseau Wi-Fi : \(ssid).")
+                        String(localized: "Profile applied at \(Measure.time(Date()))"), String(localized: "Profile: \(profile.name). Wi-Fi network: \(ssid)."))
                 }
 
-                ResoLogger.autoswitch.info("AutoSwitch réussi : '\(profile.name)'")
+                ResoLogger.autoswitch.info("AutoSwitch succeeded: '\(profile.name)'")
             } catch is CancellationError {
-                // Remplacé par un changement plus récent avant d'avoir commencé : rien n'a été modifié.
-                ResoLogger.autoswitch.debug("« \(profile.name) » remplacé avant application")
+                // Replaced by a more recent change before it started: nothing was changed.
+                ResoLogger.autoswitch.debug("“\(profile.name)” replaced before being applied")
             } catch {
-                historyStore?.record(profile: profile, success: false, errorMessage: "Profil par Wi-Fi : \(error.localizedDescription)")
+                historyStore?.record(profile: profile, success: false, errorMessage: String(localized: "Wi-Fi switching: \(error.localizedDescription)"))
                 recordEvent(profileName: profile.name, ssid: ssid, success: false, error: error.localizedDescription)
 
                 if notificationsEnabled {
-                    await notifier.send("Profil non appliqué", "Profil : \(profile.name). Cause : \(error.localizedDescription)")
+                    await notifier.send(String(localized: "Profile not applied"), String(localized: "Profile: \(profile.name). Cause: \(error.localizedDescription)"))
                 }
 
-                ResoLogger.autoswitch.error("AutoSwitch échoué : \(error.localizedDescription)")
+                ResoLogger.autoswitch.error("AutoSwitch failed: \(error.localizedDescription)")
             }
         }
     }
 
-    // MARK: - Cooldown (par SSID)
+    // MARK: - Cooldown (per SSID)
 
     func isSSIDInCooldown(_ ssid: String) -> Bool {
         remainingCooldown(for: ssid) > 0
@@ -286,7 +286,7 @@ final class AutoSwitchService: ObservableObject {
 
     func registerSSIDCooldown(_ ssid: String) {
         ssidCooldowns[ssid.lowercased()] = Date()
-        // Nettoyer les cooldowns expirés pour éviter les fuites mémoire
+        // Remove expired cooldowns to avoid memory leaks
         let threshold = Date().addingTimeInterval(-Double(cooldownSeconds * 2))
         ssidCooldowns = ssidCooldowns.filter { $0.value > threshold }
     }

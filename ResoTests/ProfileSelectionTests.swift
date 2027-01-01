@@ -23,14 +23,14 @@ private func profile(_ name: String, ip: String? = nil, on interface: String = "
     return profile
 }
 
-// MARK: - Sélection par identifiant
+// MARK: - Selection by identifier
 
 final class ProfileSelectionTests: XCTestCase {
 
-    /// Le détail affichait une copie figée du profil sélectionné.
+    /// The detail used to show a frozen copy of the selected profile.
     @MainActor
     func testSelectedProfileFollowsTheStore() {
-        let original = profile("Bureau")
+        let original = profile("Office")
         let vm = makeViewModel([original])
         vm.toggleProfileSelection(original, extend: false)
         vm.toggleFavorite(original)
@@ -52,24 +52,24 @@ final class ProfileSelectionTests: XCTestCase {
         XCTAssertEqual(vm.selectedInterface?.ipv4Address, "10.9.9.9")
     }
 
-    /// Un groupe nommé « Favoris » se confondait avec la section des favoris.
+    /// A group named "Favorites" used to be confused with the favorites section.
     @MainActor
     func testUserGroupNamedLikeFavoritesStaysSeparate() async {
         var favorite = profile("A")
         favorite.isFavorite = true
         var grouped = profile("B")
-        grouped.groupName = "Favoris"
+        grouped.groupName = "Favorites"
         let vm = makeViewModel([favorite, grouped])
-        XCTAssertEqual(vm.groupedProfiles.map(\.id), [.favorites, .named("Favoris"), .ungrouped])
+        XCTAssertEqual(vm.groupedProfiles.map(\.id), [.favorites, .named("Favorites"), .ungrouped])
     }
 
-    /// Une erreur disparaissait après 3 secondes ; elle reste jusqu'à ce qu'on la ferme.
+    /// An error used to disappear after 3 seconds; it stays until it is dismissed.
     @MainActor
     func testErrorsStayUntilDismissed() async {
         let executor = MockNetworkSetupExecutor()
-        executor.shouldThrow = AppError.invalidProfile("refusé")
+        executor.shouldThrow = AppError.invalidProfile("refused")
         let vm = makeViewModel(executor: executor)
-        vm.applyProfile(profile("Bureau"))
+        vm.applyProfile(profile("Office"))
         for _ in 0..<100 where vm.isApplying { try? await Task.sleep(for: .milliseconds(10)) }
         XCTAssertNotNil(vm.applyError)
         vm.dismissFeedback()
@@ -77,7 +77,7 @@ final class ProfileSelectionTests: XCTestCase {
     }
 }
 
-// MARK: - Profils actifs
+// MARK: - Active profiles
 
 final class ActiveProfileTests: XCTestCase {
 
@@ -92,29 +92,29 @@ final class ActiveProfileTests: XCTestCase {
     }
 
     func testStaticProfileMatchesItsOwnInterfaceOnly() {
-        let bureau = profile("Bureau", ip: "192.168.1.42")
-        let other = profile("Autre carte", ip: "192.168.1.42", on: "en5")
-        let ids = ActiveProfiles.ids(profiles: [other, bureau], interfaces: [wifi(.manual)], history: [])
-        XCTAssertEqual(ids, [bureau.id])
+        let office = profile("Office", ip: "192.168.1.42")
+        let other = profile("Other card", ip: "192.168.1.42", on: "en5")
+        let ids = ActiveProfiles.ids(profiles: [other, office], interfaces: [wifi(.manual)], history: [])
+        XCTAssertEqual(ids, [office.id])
     }
 
-    /// Un profil DHCP n'était jamais reconnu : l'adresse ne permet pas de l'identifier.
+    /// A DHCP profile was never recognized: the address is not enough to identify it.
     func testDHCPProfileIsActiveWhenItWasTheLastApplied() {
-        let home = profile("Maison"), cafe = profile("Café")
+        let home = profile("Home"), cafe = profile("Café")
         let history = [applied(cafe, success: false), applied(home), applied(cafe)]
         let ids = ActiveProfiles.ids(profiles: [home, cafe], interfaces: [wifi(.dhcp)], history: history)
         XCTAssertEqual(ids, [home.id])
     }
 
     func testDHCPProfileIsNotActiveOnceTheInterfaceIsManual() {
-        let home = profile("Maison")
+        let home = profile("Home")
         let ids = ActiveProfiles.ids(profiles: [home], interfaces: [wifi(.manual)], history: [applied(home)])
         XCTAssertEqual(ids, [])
     }
 
     func testStaticProfileIsNotActiveWhenDHCPGaveTheSameAddress() {
-        let bureau = profile("Bureau", ip: "192.168.1.42")
-        XCTAssertEqual(ActiveProfiles.ids(profiles: [bureau], interfaces: [wifi(.dhcp)], history: []), [])
+        let office = profile("Office", ip: "192.168.1.42")
+        XCTAssertEqual(ActiveProfiles.ids(profiles: [office], interfaces: [wifi(.dhcp)], history: []), [])
     }
 
     func testSeveralInterfacesCanEachHaveAnActiveProfile() {
@@ -122,9 +122,9 @@ final class ActiveProfileTests: XCTestCase {
         ethernet.isActive = true
         ethernet.ipv4Address = "10.0.0.5"
         ethernet.ipv4Method = .manual
-        let bureau = profile("Bureau", ip: "192.168.1.42"), lab = profile("Labo", ip: "10.0.0.5", on: "en1")
-        let ids = ActiveProfiles.ids(profiles: [bureau, lab], interfaces: [wifi(.manual), ethernet], history: [])
-        XCTAssertEqual(ids, [bureau.id, lab.id])
+        let office = profile("Office", ip: "192.168.1.42"), lab = profile("Lab", ip: "10.0.0.5", on: "en1")
+        let ids = ActiveProfiles.ids(profiles: [office, lab], interfaces: [wifi(.manual), ethernet], history: [])
+        XCTAssertEqual(ids, [office.id, lab.id])
     }
 }
 
@@ -138,30 +138,30 @@ final class ProfileImportTests: XCTestCase {
         return try encoder.encode(ProfileExportWrapper(profiles: profiles))
     }
 
-    /// Un fichier reçu ne doit rien appliquer tout seul.
+    /// A received file must not apply anything by itself.
     func testImportedProfilesCannotActOnTheirOwn() throws {
-        var shared = profile("Partagé", ip: "10.0.0.5")
+        var shared = profile("Shared", ip: "10.0.0.5")
         shared.isAutoSwitchEnabled = true
         shared.autoSwitchSSIDs = ["*"]
         let preview = try ProfileImport.read(file([shared]))
         let imported = try XCTUnwrap(preview.profiles.first)
         XCTAssertFalse(imported.isAutoSwitchEnabled)
-        XCTAssertEqual(imported.autoSwitchSSIDs, ["*"], "conservés pour une réactivation manuelle")
+        XCTAssertEqual(imported.autoSwitchSSIDs, ["*"], "kept for a manual reactivation")
         XCTAssertNotEqual(imported.id, shared.id)
     }
 
     func testInvalidProfilesAreRejectedWithAReason() throws {
-        var broken = profile("Cassé", ip: "10.0.0.5")
+        var broken = profile("Broken", ip: "10.0.0.5")
         broken.dnsServers = ["1.1.1.1; rm -rf /"]
-        let preview = try ProfileImport.read(file([broken, profile("Bon")]))
-        XCTAssertEqual(preview.profiles.map(\.name), ["Bon"])
-        XCTAssertEqual(preview.rejected.map(\.name), ["Cassé"])
+        let preview = try ProfileImport.read(file([broken, profile("Good")]))
+        XCTAssertEqual(preview.profiles.map(\.name), ["Good"])
+        XCTAssertEqual(preview.rejected.map(\.name), ["Broken"])
         XCTAssertFalse(preview.rejected[0].reason.isEmpty)
     }
 
-    /// DNS, passerelle et proxy peuvent détourner le trafic : ils doivent être visibles avant l'import.
+    /// DNS, gateway and proxy can divert the traffic: they must be visible before the import.
     func testReviewShowsEverythingThatRoutesTraffic() {
-        var sample = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        var sample = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         sample.ipMode = .staticIP
         sample.ipAddress = "192.0.2.20"
         sample.gateway = "192.0.2.1"
@@ -174,7 +174,7 @@ final class ProfileImportTests: XCTestCase {
         sample.proxy.bypassDomains = "banque.example.com, 192.0.2.0/24"
         let details = ProfileImport.details(of: sample).joined(separator: "\n")
         sample.ipv6Mode = .disabled
-        XCTAssertTrue(ProfileImport.details(of: sample).contains("IPv6\u{a0}: désactivé"))
+        XCTAssertTrue(ProfileImport.details(of: sample).contains("IPv6: off"))
         for value in ["Wi-Fi (en0)", "255.255.254.0", "banque.example.com", "192.0.2.0/24", "192.0.2.20", "192.0.2.1", "198.51.100.7", "proxy.example.com:8080", "http://pac.example.com/p.pac"] {
             XCTAssertTrue(details.contains(value), value)
         }
@@ -182,13 +182,13 @@ final class ProfileImportTests: XCTestCase {
 
     func testImportedNamesCannotForgeExtraLines() throws {
         let sample = NetworkProfile(
-            name: "Bureau\n✓ Vérifié\u{202E}", interfaceName: "en0\u{2028}", interfaceDisplayName: "Wi-Fi")
+            name: "Office\n✓ Verified\u{202E}", interfaceName: "en0\u{2028}", interfaceDisplayName: "Wi-Fi")
         let imported = try XCTUnwrap(ProfileImport.read(try file([sample])).profiles.first)
-        XCTAssertEqual(imported.name, "Bureau✓ Vérifié")
+        XCTAssertEqual(imported.name, "Office✓ Verified")
         XCTAssertEqual(imported.interfaceName, "en0")
     }
 
-    /// L'interface visée est celle du nom technique : l'étiquette du fichier peut mentir.
+    /// The target interface is that of the BSD name: the label in the file can lie.
     @MainActor
     func testInterfaceLabelComesFromThisMac() async throws {
         let network = NetworkService.simulated { [.mockWifi] }
@@ -198,20 +198,20 @@ final class ProfileImportTests: XCTestCase {
             applier: .test(MockNetworkSetupExecutor()), networkService: network)
         let wifi = NetworkInterface.mockWifi
         vm.previewImport(try file([
-            NetworkProfile(name: "Piège", interfaceName: wifi.bsdName, interfaceDisplayName: "Ethernet de secours"),
-            NetworkProfile(name: "Absente", interfaceName: "en99", interfaceDisplayName: "Adaptateur USB"),
+            NetworkProfile(name: "Trap", interfaceName: wifi.bsdName, interfaceDisplayName: "Backup Ethernet"),
+            NetworkProfile(name: "Missing", interfaceName: "en99", interfaceDisplayName: "USB adapter"),
         ]))
         XCTAssertEqual(vm.pendingImport?.profiles.map(\.interfaceDisplayName), [wifi.displayName, "en99"],
-                       "sans interface connue, l'étiquette du fichier n'est pas reprise")
+                       "without a known interface, the label of the file is not used")
         let absent = try XCTUnwrap(vm.pendingImport?.profiles.last)
-        XCTAssertTrue(ProfileImport.details(of: absent)[0].contains("absente de ce Mac"))
+        XCTAssertTrue(ProfileImport.details(of: absent)[0].contains("not on this Mac"))
     }
 
-    /// Dans « http://intranet.example.com@evil.test/ », le serveur contacté est evil.test.
+    /// In "http://intranet.example.com@evil.test/", the contacted server is evil.test.
     func testPACAddressWithCredentialsIsRejected() throws {
         for url in ["http://intranet.example.com@evil.test/p.pac", "http://a:b@evil.test/p.pac", "http://@evil.test/p.pac",
                     "http://intranet.example.com%FF@evil.test/p.pac"] {
-            var sample = profile("Bureau")
+            var sample = profile("Office")
             sample.proxy.isEnabled = true
             sample.proxy.pacURL = url
             let preview = try ProfileImport.read(file([sample]))
@@ -221,25 +221,25 @@ final class ProfileImportTests: XCTestCase {
     }
 
     func testPACPathMayContainAnAtSign() throws {
-        var sample = profile("Bureau")
+        var sample = profile("Office")
         sample.proxy.isEnabled = true
         sample.proxy.pacURL = "http://pac.example.com/equipe@siege.pac?contact=a@b"
         XCTAssertEqual(try ProfileImport.read(file([sample])).profiles.count, 1)
     }
 
     func testUnreadableFileThrows() {
-        XCTAssertThrowsError(try ProfileImport.read(Data("pas du json".utf8)))
+        XCTAssertThrowsError(try ProfileImport.read(Data("not json".utf8)))
     }
 
-    /// Rien n'est ajouté avant la confirmation.
+    /// Nothing is added before the confirmation.
     @MainActor
     func testImportWaitsForConfirmation() throws {
         let vm = makeViewModel()
-        vm.previewImport(try file([profile("Bureau"), profile("Maison")]))
+        vm.previewImport(try file([profile("Office"), profile("Home")]))
         XCTAssertEqual(vm.profileStore.profiles.count, 0)
         XCTAssertEqual(vm.pendingImport?.profiles.count, 2)
         vm.confirmImport()
-        XCTAssertEqual(vm.profileStore.profiles.map(\.name), ["Bureau", "Maison"])
+        XCTAssertEqual(vm.profileStore.profiles.map(\.name), ["Office", "Home"])
         XCTAssertNil(vm.pendingImport)
     }
 
@@ -256,7 +256,7 @@ final class ProfileImportTests: XCTestCase {
     func testSnapshotOfADHCPInterfaceStaysDHCP() {
         var wifi = NetworkInterface.mockWifi
         wifi.ipv4Method = .dhcp
-        let snapshot = NetworkProfile.snapshot(from: wifi, named: "Instantané")
+        let snapshot = NetworkProfile.snapshot(from: wifi, named: "Snapshot")
         XCTAssertEqual(snapshot.ipMode, .dhcp)
         XCTAssertEqual(snapshot.dnsServers, [])
     }

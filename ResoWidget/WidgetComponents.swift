@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// MARK: - En-tête
+// MARK: - Header
 
 struct WidgetHeader: View {
     let entry: NetworkStatusEntry
@@ -11,9 +11,9 @@ struct WidgetHeader: View {
             Text("Reso").bold()
             Spacer(minLength: 8)
             if entry.isStale {
-                StatusLabel(.stale, "Périmé")
+                StatusLabel(.stale, String(localized: "Outdated"))
             } else if let date = entry.data?.lastUpdated {
-                Text("Relevé : \(Measure.time(date))").caption()
+                Text("Updated: \(Measure.time(date))").caption()
             }
         }
         .lineLimit(1)
@@ -26,7 +26,7 @@ private extension View {
     }
 }
 
-// MARK: - Connexion
+// MARK: - Connection
 
 struct WidgetConnection: View {
     let entry: NetworkStatusEntry
@@ -39,34 +39,34 @@ struct WidgetConnection: View {
                     if let ip = data.activeIP { Text(ip).font(DashboardTheme.dataFont) }
                     if let ssid = data.ssid { Text(ssid).caption() }
                 } else {
-                    StatusLabel(entry.isStale ? .stale : .alert, "Aucune interface")
+                    StatusLabel(entry.isStale ? .stale : .alert, String(localized: "No interface"))
                 }
-                if entry.isStale { Text("Relevé du \(Measure.tableDate(data.lastUpdated))").caption().lineLimit(2) }
+                if entry.isStale { Text("Updated \(Measure.tableDate(data.lastUpdated))").caption().lineLimit(2) }
             } else {
-                StatusLabel(.empty, "Aucune donnée")
-                Text("Ouvrir Reso.").caption()
+                StatusLabel(.empty, String(localized: "No data"))
+                Text("Open Reso.").caption()
             }
         }
         .lineLimit(1)
     }
 }
 
-// MARK: - Débit
+// MARK: - Throughput
 
 struct WidgetThroughput: View {
     let samples: [WidgetData.ThroughputSample]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Débit").bold()
+            Text("Throughput").bold()
             if let last = samples.last {
-                value("Entrant", last.bytesIn)
-                value("Sortant", last.bytesOut)
+                value(String(localized: "In"), last.bytesIn)
+                value(String(localized: "Out"), last.bytesOut)
                 Sparkline(samples: samples)
                     .frame(minHeight: 24, maxHeight: 48)
                     .padding(.top, 4)
             } else {
-                Text("Supervision arrêtée")
+                Text("Monitoring stopped")
             }
         }
         .lineLimit(1)
@@ -82,11 +82,11 @@ struct WidgetThroughput: View {
     }
 }
 
-/// Débit entrant en 3 px, sortant en 1 px, sur la même échelle. Une mesure manquante interrompt la courbe.
+/// Incoming throughput in 3 px, outgoing in 1 px, on the same scale. A missing measurement interrupts the curve.
 private struct Sparkline: View {
     let samples: [WidgetData.ThroughputSample]
 
-    /// Une mesure par seconde : au-delà, des mesures manquent.
+    /// One measurement per second: beyond that, measurements are missing.
     private static let maximumGap: TimeInterval = 3
 
     var body: some View {

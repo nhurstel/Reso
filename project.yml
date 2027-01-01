@@ -6,8 +6,9 @@ options:
   xcodeVersion: "15.0"
   createIntermediateGroups: true
   defaultConfig: Debug
-  developmentLanguage: fr
+  developmentLanguage: en
   knownRegions:
+    - en
     - fr
 
 configs:
@@ -19,16 +20,19 @@ settings:
     SWIFT_VERSION: "5.9"
     MACOSX_DEPLOYMENT_TARGET: "13.0"
     ENABLE_HARDENED_RUNTIME: YES
+    # Xcode lists the texts to translate from the compiler.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
     DEVELOPMENT_TEAM: ""
-    # Version partagée par l'app et le widget.
-    # CURRENT_PROJECT_VERSION doit augmenter à chaque release : Sparkle compare ce numéro.
+    # Version shared by the app and the widget.
+    # CURRENT_PROJECT_VERSION must increase with each release: Sparkle compares this number.
     MARKETING_VERSION: "Beta 1.6.1"
     CURRENT_PROJECT_VERSION: "7"
   configs:
     Release:
-      # Sinon Xcode ajoute get-task-allow, qui laisse un autre processus lire la mémoire de l'app.
+      # Otherwise Xcode adds get-task-allow, which lets another process read the memory of the app.
       CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 
 schemes:
@@ -44,6 +48,9 @@ schemes:
       executable: Reso
     test:
       config: Debug
+      # Same formats on every Mac
+      language: en
+      region: US
       targets:
         - ResoTests
     profile:
@@ -70,24 +77,24 @@ targets:
       properties:
         CFBundleName: Reso
         CFBundleDisplayName: Reso
-        # Une seule langue : les menus de macOS et de Sparkle suivent celle de l'app.
-        CFBundleLocalizations: [fr]
+        # English is the source language; the French texts are in the .xcstrings catalogs.
+        CFBundleLocalizations: [en, fr]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "© Nathan HURSTEL"
         NSPrincipalClass: NSApplication
-        # AutoSwitch : macOS 14+ masque le nom du Wi-Fi sans cette autorisation
-        NSLocationUsageDescription: &location "Le nom du réseau Wi-Fi est requis pour appliquer automatiquement le profil associé. La position n’est ni lue ni enregistrée."
+        # AutoSwitch: macOS 14+ hides the Wi-Fi network name without this permission
+        NSLocationUsageDescription: &location "The Wi-Fi network name is required to apply the associated profile automatically. The location is neither read nor saved."
         NSLocationWhenInUseUsageDescription: *location
-        # Scanner LAN : découverte Bonjour
-        NSLocalNetworkUsageDescription: "Détection des équipements présents sur le réseau local."
+        # LAN scanner: Bonjour discovery
+        NSLocalNetworkUsageDescription: "Detection of the devices on the local network."
         NSBonjourServices: [_http._tcp, _ssh._tcp, _smb._tcp, _printer._tcp, _ipp._tcp, _airplay._tcp, _raop._tcp, _homekit._tcp]
-        # Glisser-déposer dans la liste des profils
+        # Drag and drop in the profile list
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.reso.profile-list-item
-            UTTypeDescription: Élément de la liste des profils
-            # Les zones de dépôt de SwiftUI n'écoutent que les données.
+            UTTypeDescription: Profile list item
+            # SwiftUI drop zones only listen to data.
             UTTypeConformsTo: [public.data]
         # Sparkle auto-update
         SUFeedURL: "https://nhurstel.github.io/Reso/appcast.xml"
@@ -98,9 +105,9 @@ targets:
       path: Reso/Resources/Reso.entitlements
       properties:
         com.apple.security.personal-information.location: true
-        # Sans certificat, macOS refuse toute bibliothèque tierce, donc Sparkle, et l'app ne démarre pas.
-        # Invisible sur un Mac où SIP est désactivé. scripts/sign-app.sh limite ensuite à Sparkle,
-        # sur Apple Silicon à partir de macOS 14. Ailleurs, aucune limite : le service n'y est pas proposé.
+        # Without a certificate, macOS refuses any third-party library, hence Sparkle, and the app does not start.
+        # Goes unnoticed on a Mac where SIP is disabled. scripts/sign-app.sh then only allows Sparkle,
+        # on Apple silicon from macOS 14. Elsewhere, no limit: the service is not offered there.
         com.apple.security.cs.disable-library-validation: true
     settings:
       base:
@@ -128,7 +135,7 @@ targets:
         copy:
           destination: executables
 
-  # Service root facultatif, installé par l'app (PrivilegedServiceInstaller)
+  # Optional root service, installed by the app (PrivilegedServiceInstaller)
   ResoService:
     type: tool
     platform: macOS
@@ -151,7 +158,8 @@ targets:
     sources:
       - path: ResoWidget
       - path: Shared
-      # Mêmes couleurs, traits, symboles d'état et formats de mesure que l'app
+      # Same texts, colors, strokes, state symbols and number formats as the app
+      - path: Reso/Resources/Localizable.xcstrings
       - path: Reso/Theme/DashboardTheme.swift
       - path: Reso/Theme/StatusSymbol.swift
       - path: Reso/Models/MonitoringSample.swift
@@ -159,6 +167,7 @@ targets:
       path: ResoWidget/Info.plist
       properties:
         CFBundleDisplayName: ResoWidget
+        CFBundleLocalizations: [en, fr]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -166,9 +175,9 @@ targets:
     entitlements:
       path: ResoWidget/ResoWidget.entitlements
       properties:
-        # macOS n'enregistre pas une extension de widget hors sandbox
+        # macOS does not register a widget extension outside the sandbox
         com.apple.security.app-sandbox: true
-        # Lecture seule des données publiées par l'app (pas d'App Group sans Developer ID)
+        # Read-only access to the data published by the app (no App Group without a Developer ID)
         com.apple.security.temporary-exception.shared-preference.read-only: [com.reso.shared]
     settings:
       base:

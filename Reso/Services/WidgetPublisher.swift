@@ -3,8 +3,8 @@ import Foundation
 import WidgetKit
 
 // MARK: - WidgetPublisher
-// Seul à écrire les données du widget. Auparavant, trois services relisaient et réécrivaient
-// tout l'enregistrement, et chacun pouvait effacer la partie des autres.
+// The only writer of the widget data. Previously, three services read and rewrote
+// the whole record, and each could erase the part of the others.
 
 @MainActor
 final class WidgetPublisher {
@@ -15,7 +15,7 @@ final class WidgetPublisher {
     private var last: WidgetData?
     private var cancellables = Set<AnyCancellable>()
 
-    /// - Parameter delay: regroupe les changements simultanés.
+    /// - Parameter delay: groups simultaneous changes.
     init(
         networkService: NetworkService,
         profileStore: ProfileStore,
@@ -26,14 +26,14 @@ final class WidgetPublisher {
     ) {
         self.publish = publish
 
-        // Sans confirmation régulière, le widget signalerait comme périmées des données toujours exactes.
+        // Without regular confirmation, the widget would report accurate data as outdated.
         Timer.publish(every: refresh, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] in self?.confirm(at: $0) }
             .store(in: &cancellables)
 
-        // Le débit change chaque seconde ; WidgetKit limite les rechargements, 30 s suffisent.
-        // Supervision arrêtée : aucun débit, plutôt que le dernier connu.
+        // Throughput changes every second; WidgetKit limits reloads, 30 s is enough.
+        // Monitoring stopped: no throughput, rather than the last known one.
         let samples = monitoringService.$samples60s
             .combineLatest(monitoringService.$isMonitoring) { samples, isMonitoring in isMonitoring ? samples : [] }
             .throttle(for: .seconds(30), scheduler: DispatchQueue.main, latest: true)
@@ -58,7 +58,7 @@ final class WidgetPublisher {
         publish(data)
     }
 
-    /// Les données n'ont pas changé : seule leur heure est renouvelée.
+    /// The data has not changed: only its time is renewed.
     private func confirm(at date: Date) {
         guard var data = last else { return }
         data.lastUpdated = date
@@ -66,7 +66,7 @@ final class WidgetPublisher {
         publish(data)
     }
 
-    // MARK: - Contenu
+    // MARK: - Content
 
     nonisolated static func content(
         interface: NetworkInterface?,

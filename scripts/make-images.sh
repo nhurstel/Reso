@@ -1,15 +1,15 @@
 #!/bin/bash
-# Refait toutes les images du README et du site, avec des données d'exemple.
-# Utilisation, depuis la racine du projet : ./scripts/make-images.sh
-# Prérequis : ffmpeg, pour la démonstration animée (brew install ffmpeg).
+# Rebuilds all the images of the README and the website, with sample data.
+# Usage, from the root of the project: ./scripts/make-images.sh
+# Requirement: ffmpeg, for the animated demo (brew install ffmpeg).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-command -v ffmpeg >/dev/null || { echo "ffmpeg absent. Installer avec : brew install ffmpeg"; exit 1; }
+command -v ffmpeg >/dev/null || { echo "ffmpeg not found. Install it with: brew install ffmpeg"; exit 1; }
 frames=$(mktemp -d)
 trap 'rm -rf "$frames"' EXIT
 
-swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images/banniere.svg
+swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images/banner.svg
 
 derived="${DERIVED_DATA:-build/DerivedData}"
 options=(-project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS'
@@ -19,15 +19,15 @@ capture() {
     -resultBundlePath "$frames/$1.xcresult" "${@:2}"
 }
 
-# La supervision prend une minute, à la cadence réelle. Les autres écrans sont produits pendant ce temps.
+# Monitoring takes a minute, at the real pace. The other screens are produced in the meantime.
 xcodebuild build-for-testing -quiet "${options[@]}"
-capture supervision -only-testing:ResoTests/ScreenshotTests/testMonitoring &
+capture monitoring -only-testing:ResoTests/ScreenshotTests/testMonitoring &
 monitoring=$!
-capture ecrans -only-testing:ResoTests/ScreenshotTests -skip-testing:ResoTests/ScreenshotTests/testMonitoring
+capture screens -only-testing:ResoTests/ScreenshotTests -skip-testing:ResoTests/ScreenshotTests/testMonitoring
 wait "$monitoring"
 
-for theme in clair sombre; do
-  # Une palette commune à toute l'animation, sans tramage : les aplats restent nets et le fichier léger.
+for theme in light dark; do
+  # One palette for the whole animation, without dithering: solid colors stay sharp and the file small.
   ffmpeg -v error -y -f concat -i "$frames/$theme.txt" -fps_mode vfr \
     -vf "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
     "docs/images/demo-$theme.gif"

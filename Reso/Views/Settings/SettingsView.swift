@@ -2,7 +2,7 @@ import SwiftUI
 @preconcurrency import ServiceManagement
 
 // MARK: - SettingsView
-// Fenêtre de réglages (⌘,) : Général, Profil par Wi-Fi, Mot de passe.
+// Settings window (⌘,): General, Wi-Fi Switching, Password.
 
 struct SettingsView: View {
     enum Tab: CaseIterable {
@@ -10,9 +10,9 @@ struct SettingsView: View {
 
         var title: String {
             switch self {
-            case .general:    return "Général"
-            case .autoSwitch: return "Profil par Wi-Fi"
-            case .password:   return "Mot de passe"
+            case .general:    return String(localized: "General")
+            case .autoSwitch: return String(localized: "Wi-Fi switching")
+            case .password:   return String(localized: "Password")
             }
         }
     }
@@ -21,7 +21,7 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TabLinks(label: "Réglages", options: Tab.allCases, selection: $tab, title: \.title)
+            TabLinks(label: String(localized: "Settings"), options: Tab.allCases, selection: $tab, title: \.title)
                 .padding(.horizontal, DashboardTheme.margin)
                 .padding(.vertical, 12)
             Rule()
@@ -36,7 +36,7 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - Mise en page
+// MARK: - Layout
 
 private struct SettingsPage<Content: View>: View {
     @ViewBuilder let content: Content
@@ -51,7 +51,7 @@ private struct SettingsPage<Content: View>: View {
     }
 }
 
-/// Nom du réglage, puis sa conséquence si le nom ne suffit pas.
+/// Name of the setting, then its consequence if the name is not enough.
 private struct SettingToggle: View {
     let title: String
     var detail: String?
@@ -80,7 +80,7 @@ private struct Caption: View {
     }
 }
 
-// MARK: - Onglet Général
+// MARK: - General tab
 
 struct GeneralSettingsTab: View {
 
@@ -89,10 +89,22 @@ struct GeneralSettingsTab: View {
     @AppStorage(AppSettings.menuBarEnabledKey) private var menuBarEnabled: Bool = true
     @AppStorage(AppSettings.appearanceModeKey) private var appearanceRaw: String = AppearanceMode.auto.rawValue
     @AppStorage(AppSettings.historyMaxEntriesKey) private var historyMaxEntries: Int = AppSettings.defaultMaxEntries
+    @State private var language = AppLanguage.saved(in: .standard, domain: Bundle.main.bundleIdentifier ?? "")
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var launchError: String?
     @State private var reportMessage: String?
     @State private var reportError: String?
+
+    private var selectedLanguage: Binding<AppLanguage> {
+        Binding(
+            get: { language },
+            set: {
+                _ = AppLanguage.atLaunch
+                language = $0
+                $0.save(in: .standard)
+            }
+        )
+    }
 
     private var selectedAppearance: Binding<AppearanceMode> {
         Binding(
@@ -103,45 +115,56 @@ struct GeneralSettingsTab: View {
 
     var body: some View {
         SettingsPage {
-            FormSection("Démarrage") {
+            FormSection(String(localized: "Startup")) {
                 VStack(alignment: .leading, spacing: 4) {
                     SettingToggle(
-                        title: "Lancer Reso à l’ouverture de session",
+                        title: String(localized: "Open Reso at login"),
                         isOn: Binding(get: { launchesAtLogin }, set: setLaunchAtLogin))
                     if let launchError { ErrorText(launchError) }
                 }
                 SettingToggle(
-                    title: "Afficher Reso dans la barre des menus",
-                    detail: "Adresses IP et profils accessibles sans ouvrir la fenêtre.",
+                    title: String(localized: "Show Reso in the menu bar"),
+                    detail: String(localized: "IP addresses and profiles available without opening the window."),
                     isOn: $menuBarEnabled)
             }
 
-            FormSection("Thème") {
+            FormSection(String(localized: "Language")) {
                 RadioGroup(
-                    label: "Thème", options: AppearanceMode.allCases,
-                    selection: selectedAppearance, title: \.label)
-                Caption("Automatique : comme le réglage de macOS.")
-            }
-
-            FormSection("Historique") {
-                VStack(alignment: .leading, spacing: 6) {
-                    NumberInput(
-                        label: "Nombre maximal d’entrées", value: $historyMaxEntries,
-                        range: AppSettings.historyRange, step: 5)
-                    Caption("De 5 à 200. Les plus anciennes sont supprimées.")
+                    label: String(localized: "Language"), options: AppLanguage.allCases,
+                    selection: selectedLanguage, title: \.label)
+                Caption(String(localized: "Automatic: same as the macOS setting."))
+                if language != AppLanguage.atLaunch {
+                    Text("The language changes when Reso restarts.")
+                    Button("Restart Reso", action: AppRelauncher.relaunch).buttonStyle(.framed)
                 }
             }
 
-            FormSection("Dépannage") {
+            FormSection(String(localized: "Appearance")) {
+                RadioGroup(
+                    label: String(localized: "Appearance"), options: AppearanceMode.allCases,
+                    selection: selectedAppearance, title: \.label)
+                Caption(String(localized: "Automatic: same as the macOS setting."))
+            }
+
+            FormSection(String(localized: "History")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    NumberInput(
+                        label: String(localized: "Maximum number of entries"), value: $historyMaxEntries,
+                        range: AppSettings.historyRange, step: 5)
+                    Caption(String(localized: "From 5 to 200. The oldest entries are deleted."))
+                }
+            }
+
+            FormSection(String(localized: "Troubleshooting")) {
                 SettingToggle(
-                    title: "Afficher la console",
-                    detail: "Commandes exécutées, en bas de la fenêtre.",
+                    title: String(localized: "Show console"),
+                    detail: String(localized: "Commands that were run, at the bottom of the window."),
                     isOn: $debugConsoleEnabled)
                 VStack(alignment: .leading, spacing: 6) {
-                    Button("Bug report", action: exportReport).buttonStyle(.framed)
+                    Button("Bug Report", action: exportReport).buttonStyle(.framed)
                     if let reportError { ErrorText(reportError) }
                     if let reportMessage { StatusLabel(.normal, reportMessage) }
-                    Caption("Enregistre un fichier .log : version, système et derniers messages.")
+                    Caption(String(localized: "Saves a .log file: version, system and latest messages."))
                 }
             }
         }
@@ -156,10 +179,10 @@ struct GeneralSettingsTab: View {
                 try SMAppService.mainApp.unregister()
             }
             launchesAtLogin = isEnabled
-            ResoLogger.ui.info("Launch at login : \(isEnabled ? "activé" : "désactivé")")
+            ResoLogger.ui.info("Launch at login: \(isEnabled ? "on" : "off")")
         } catch {
-            ResoLogger.ui.error("Launch at login échoué : \(error.localizedDescription)")
-            launchError = "Modification refusée par macOS. Vérifier Réglages Système, Général, Ouverture."
+            ResoLogger.ui.error("Launch at login failed: \(error.localizedDescription)")
+            launchError = String(localized: "Change refused by macOS. Check System Settings, General, Login Items.")
         }
     }
 
@@ -167,15 +190,15 @@ struct GeneralSettingsTab: View {
         (reportMessage, reportError) = (nil, nil)
         do {
             if try BugReporter.export(logs: debugConsole.entries) {
-                reportMessage = "Bug report exporté à \(Measure.time(Date()))"
+                reportMessage = String(localized: "Bug report exported at \(Measure.time(Date()))")
             }
         } catch {
-            reportError = "Export impossible : \(error.localizedDescription)"
+            reportError = String(localized: "Export failed: \(error.localizedDescription)")
         }
     }
 }
 
-// MARK: - Onglet Profil par Wi-Fi
+// MARK: - Wi-Fi Switching tab
 
 struct AutoSwitchSettingsTab: View {
     @EnvironmentObject var autoSwitchService: AutoSwitchService
@@ -187,27 +210,27 @@ struct AutoSwitchSettingsTab: View {
 
     var body: some View {
         SettingsPage {
-            FormSection("Profil par Wi-Fi") {
+            FormSection(String(localized: "Wi-Fi switching")) {
                 SettingToggle(
-                    title: "Changer de profil selon le Wi-Fi",
-                    detail: "Exemple : le Mac rejoint le Wi-Fi du studio, Reso applique le profil Studio.",
+                    title: String(localized: "Switch profile based on Wi-Fi"),
+                    detail: String(localized: "Example: the Mac joins the office Wi-Fi, Reso applies the Office profile."),
                     isOn: $autoSwitchService.isEnabled)
                 if autoSwitchService.isEnabled {
                     SettingToggle(
-                        title: "Afficher une notification à chaque changement",
+                        title: String(localized: "Show a notification at each switch"),
                         isOn: $autoSwitchService.notificationsEnabled)
                 }
                 if let name = autoSwitchService.lastAutoSwitchedProfileName,
                    let date = autoSwitchService.lastAutoSwitchDate {
-                    Text("Dernier changement : \(name), \(Measure.dayAndTime(date))")
+                    Text("Last switch: \(name), \(Measure.dayAndTime(date))")
                 }
                 LocationPermissionNotice()
             }
 
-            FormSection("Wi-Fi associés") {
+            FormSection(String(localized: "Associated Wi-Fi networks")) {
                 if autoSwitchProfiles.isEmpty {
-                    Text("Aucun Wi-Fi associé à un profil")
-                    Caption("Modifier un profil, puis remplir la partie « Profil par Wi-Fi ».")
+                    Text("No Wi-Fi network associated with a profile")
+                    Caption(String(localized: "Edit a profile, then fill in the “Wi-Fi switching” section."))
                 } else {
                     VStack(spacing: 0) { ForEach(autoSwitchProfiles, content: row) }
                         .padding(.top, -12)
@@ -234,7 +257,7 @@ struct AutoSwitchSettingsTab: View {
     }
 }
 
-// MARK: - Onglet Mot de passe
+// MARK: - Password tab
 
 struct PasswordSettingsTab: View {
     @EnvironmentObject var passwordVM: PasswordViewModel
@@ -243,35 +266,35 @@ struct PasswordSettingsTab: View {
     private var explanation: String {
         switch passwordVM.status {
         case .active:
-            return "Reso change les réglages réseau et vide le cache DNS sans rien demander."
+            return String(localized: "Reso changes network settings and flushes the DNS cache without asking for anything.")
         case .outdated:
-            return "L’autorisation vaut pour une autre version de Reso, ou un autre compte. En attendant, macOS peut demander le mot de passe."
+            return String(localized: "The authorization applies to another version of Reso, or to another account. In the meantime, macOS may ask for the password.")
         case .blocked:
-            return "L’autoriser dans Réglages Système, Général, Ouverture et extensions. En attendant, macOS peut demander le mot de passe."
+            return String(localized: "Allow it in System Settings, General, Login Items & Extensions. In the meantime, macOS may ask for the password.")
         case .notInstalled, .unsupported:
             return passwordVM.isPasswordRequired
-                ? "macOS protège les réglages réseau de ce Mac. Appliquer un profil demande donc le mot de passe d’un administrateur."
-                : "Sur ce compte, macOS laisse changer les réglages réseau librement. Seul le vidage du cache DNS demande le mot de passe."
+                ? String(localized: "macOS protects this Mac’s network settings. Applying a profile therefore requires an administrator password.")
+                : String(localized: "On this account, macOS lets network settings be changed freely. Only flushing the DNS cache requires the password.")
         }
     }
 
     private static let facts = [
-        ("Permet", "Changer les adresses, les DNS et les proxys, vider le cache DNS. Rien d’autre."),
-        ("À qui", "À cette version de Reso, sur ce compte. Les autres apps n’y ont pas accès."),
-        ("Durée", "Jusqu’à la prochaine version de Reso : macOS demandera alors le mot de passe une fois."),
-        ("Risque", "Un programme malveillant déjà actif sur ce compte pourrait modifier les profils de Reso."),
+        (String(localized: "Allows"), String(localized: "Changing addresses, DNS servers and proxies, flushing the DNS cache. Nothing else.")),
+        (String(localized: "Who"), String(localized: "This version of Reso, on this account. Other apps have no access to it.")),
+        (String(localized: "Until"), String(localized: "The next version of Reso: macOS will then ask for the password once.")),
+        (String(localized: "Risk"), String(localized: "Malware already running on this account could change Reso’s profiles.")),
     ]
 
     var body: some View {
         SettingsPage {
-            FormSection("Mot de passe administrateur") {
+            FormSection(String(localized: "Administrator password")) {
                 status
                 Text(explanation).fixedSize(horizontal: false, vertical: true)
             }
             if passwordVM.status == .unsupported {
-                Caption("L’autorisation permanente nécessite macOS 14, une puce Apple et une version publiée de Reso.")
+                Caption(String(localized: "The permanent authorization requires macOS 14, an Apple chip and a published version of Reso."))
             } else {
-                DataSection("L’autorisation permanente") {
+                DataSection(String(localized: "The permanent authorization")) {
                     ForEach(Self.facts, id: \.0) { title, text in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text(title).bold().frame(width: 60, alignment: .leading)
@@ -289,17 +312,17 @@ struct PasswordSettingsTab: View {
         .task { await passwordVM.refresh() }
     }
 
-    /// Saisir le mot de passe est un choix, pas un défaut : texte sans symbole.
+    /// Entering the password is a choice, not a fault: text without a symbol.
     @ViewBuilder
     private var status: some View {
         switch passwordVM.status {
-        case .active:   StatusLabel(.normal, "Mot de passe non demandé").bold()
-        case .outdated: StatusLabel(.alert, "Autorisation à renouveler").bold()
-        case .blocked:  StatusLabel(.alert, "Autorisation bloquée par macOS").bold()
+        case .active:   StatusLabel(.normal, String(localized: "Password not requested")).bold()
+        case .outdated: StatusLabel(.alert, String(localized: "Authorization to renew")).bold()
+        case .blocked:  StatusLabel(.alert, String(localized: "Authorization blocked by macOS")).bold()
         case .notInstalled, .unsupported:
             Text(passwordVM.isPasswordRequired
-                ? "Mot de passe demandé à chaque changement"
-                : "Mot de passe demandé pour le cache DNS").bold()
+                ? "Password requested at each change"
+                : "Password requested for the DNS cache").bold()
         }
     }
 
@@ -308,7 +331,7 @@ struct PasswordSettingsTab: View {
             HStack(spacing: 10) {
                 if passwordVM.status != .active {
                     ActionButton(
-                        passwordVM.status == .notInstalled ? "Ne plus demander le mot de passe" : "Renouveler l’autorisation",
+                        passwordVM.status == .notInstalled ? String(localized: "Stop Asking for the Password") : String(localized: "Renew Authorization"),
                         isBusy: passwordVM.isWorking
                     ) {
                         Task {
@@ -319,12 +342,12 @@ struct PasswordSettingsTab: View {
                     .buttonStyle(.prominent)
                 }
                 if passwordVM.status.isInstalled {
-                    Button("Supprimer l’autorisation") { Task { await passwordVM.uninstall() } }
+                    Button("Remove Authorization") { Task { await passwordVM.uninstall() } }
                         .buttonStyle(.framed)
                         .disabled(passwordVM.isWorking)
                 }
             }
-            Caption("macOS demande le mot de passe pour confirmer.")
+            Caption(String(localized: "macOS asks for the password to confirm."))
             if let message = passwordVM.errorMessage { ErrorText(message) }
         }
     }

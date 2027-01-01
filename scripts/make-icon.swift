@@ -1,35 +1,35 @@
 import AppKit
 import CoreText
 
-// Icône de Reso : trois cercles en lignes horizontales, séparés par un filet blanc le long de leurs contours.
-// Un cercle seul donne un tiers d'encre, deux cercles deux tiers, trois cercles un aplat.
+// Icon of Reso: three circles in horizontal lines, separated by a white outline.
+// One circle gives a third of ink, two circles two thirds, three circles a solid fill.
 //
-// Utilisation, depuis la racine du projet :
-//   swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images/banniere.svg
+// Usage, from the root of the project:
+//   swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images/banner.svg
 
-/// Une taille d'image, dessinée pour ses propres pixels : réduire la grande rendrait les lignes grises.
+/// An image size, drawn for its own pixels: scaling the large one down would turn the lines gray.
 struct Drawing {
     let size: Int
-    /// Épaisseur d'une ligne, en pixels entiers.
+    /// Thickness of a line, in whole pixels.
     let line: Int
-    /// Hauteur du dessin, en lignes.
+    /// Height of the drawing, in lines.
     let count: Int
-    /// Décalage de la trame : le haut et le bas des cercles tombent ainsi dans un blanc, sans ligne coupée.
+    /// Offset of the pattern: the top and bottom of the circles fall in a gap, without a cut line.
     let phase: Int
-    /// Largeur du filet blanc, en pixels.
+    /// Width of the white outline, in pixels.
     let gap: Double
-    /// Lignes par rang.
+    /// Lines per row.
     var step = 3
-    /// Lignes encrées par rang selon le nombre de cercles superposés, de zéro à trois.
+    /// Inked lines per row for each number of overlapping circles, from zero to three.
     var inked = [0, 1, 2, 3]
-    /// Longueur minimale d'une ligne, en épaisseurs. Plus courte, elle ressemblerait à une salissure.
+    /// Minimum length of a line, in thicknesses. Shorter, it would look like a speck of dirt.
     var shortest = 3
 
     struct Bar { let x, y, width, height: Int }
 
     var bars: [Bar] {
         let height = Double(count * line)
-        // Proportions de l'icône d'origine : rayon 118, écarts 118 et 108.
+        // Proportions of the original icon: radius 118, gaps 118 and 108.
         let radius = height / 344 * 118
         let center = Double(size) / 2
         let top = (size - count * line) / 2
@@ -57,7 +57,7 @@ struct Drawing {
         return bars
     }
 
-    /// - Parameter isTemplate: fond transparent, macOS choisit alors la couleur (barre des menus).
+    /// - Parameter isTemplate: transparent background, macOS then chooses the color (menu bar).
     func png(isTemplate: Bool = false) -> Data? {
         let alpha: CGImageAlphaInfo = isTemplate ? .premultipliedLast : .noneSkipLast
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
@@ -65,7 +65,7 @@ struct Drawing {
                 data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                 bitmapInfo: alpha.rawValue) else { return nil }
         if !isTemplate {
-            // #fafbfb et non #ffffff : avec un blanc neutre, actool enregistre l'image en niveaux de gris.
+            // #fafbfb and not #ffffff: with a neutral white, actool saves the image in grayscale.
             context.setFillColor(CGColor(srgbRed: 250 / 255, green: 251 / 255, blue: 251 / 255, alpha: 1))
             context.fill(CGRect(x: 0, y: 0, width: size, height: size))
         }
@@ -78,12 +78,12 @@ struct Drawing {
         return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
     }
 
-    /// Tracé SVG, décalé de `x`.
+    /// SVG path, shifted by `x`.
     func path(x offset: Int = 0) -> String {
         bars.map { "M\($0.x + offset) \($0.y)h\($0.width)v\($0.height)h-\($0.width)z" }.joined()
     }
 
-    /// Même tracé, sans fond. Il suit le thème du navigateur.
+    /// Same path, without a background. It follows the theme of the browser.
     func svg() -> String {
         """
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 \(size) \(size)"><title>Reso</title>\
@@ -94,7 +94,7 @@ struct Drawing {
     }
 }
 
-/// 32 px : tout recouvrement devient un aplat. 16 px : aplats sans lignes, deux cercles superposés en blanc.
+/// 32 px: any overlap becomes a solid fill. 16 px: solid fills without lines, two overlapping circles in white.
 func medium(count: Int) -> Drawing {
     Drawing(size: 32, line: 1, count: count, phase: 0, gap: 1.2, step: 2, inked: [0, 1, 2, 2], shortest: 2)
 }
@@ -102,16 +102,16 @@ func small(count: Int) -> Drawing {
     Drawing(size: 16, line: 1, count: count, phase: 0, gap: 0, step: 1, inked: [0, 1, 0, 1], shortest: 1)
 }
 
-/// Bannière du README : nom et accroche à gauche, motif de l'icône à droite.
-/// Un seul fichier, sur fond d'encre : il convient au thème clair et au thème sombre de GitHub.
+/// Banner of the README: name and tagline on the left, pattern of the icon on the right.
+/// A single file, on an ink background: it suits both the light and dark themes of GitHub.
 enum Banner {
     private static let width = 1280, height = 400
     private static let motif = Drawing(size: 400, line: 4, count: 80, phase: 1, gap: 8)
     private static let motifX = 856
 
-    /// Texte converti en tracés : GitHub n'affiche pas les polices d'un SVG.
+    /// Text converted to outlines: GitHub does not display the fonts of an SVG.
     private static func text(_ string: String, _ font: String, _ size: CGFloat, x: CGFloat, y: CGFloat) -> String {
-        guard let font = NSFont(name: font, size: size) else { fatalError("Police absente : \(font)") }
+        guard let font = NSFont(name: font, size: size) else { fatalError("Missing font: \(font)") }
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: [.font: font]))
         var path = ""
         for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
@@ -144,7 +144,7 @@ enum Banner {
 
     static func svg() -> String {
         let texts = text("Reso", "HelveticaNeue-Bold", 120, x: 64, y: 208)
-            + text("Un Mac, plusieurs réseaux", "HelveticaNeue", 30, x: 70, y: 264)
+            + text("One Mac, many networks", "HelveticaNeue", 30, x: 70, y: 264)
         return """
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 \(width) \(height)"><title>Reso</title>\
         <rect width="\(width)" height="\(height)" rx="12" fill="#111316"/>\
@@ -160,7 +160,7 @@ func write(_ data: Data?, to url: URL) throws {
 }
 
 guard CommandLine.arguments.count == 4 else {
-    print("Utilisation : swift scripts/make-icon.swift <catalogue .xcassets> <favicon.svg> <bannière.svg>")
+    print("Usage: swift scripts/make-icon.swift <.xcassets catalog> <favicon.svg> <banner.svg>")
     exit(1)
 }
 let catalog = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -175,12 +175,12 @@ let appIcon = [
     Drawing(size: 1024, line: 10, count: 72, phase: 1, gap: 18)
 ]
 for drawing in appIcon {
-    try write(drawing.png(), to: catalog.appendingPathComponent("AppIcon.appiconset/icone-\(drawing.size).png"))
+    try write(drawing.png(), to: catalog.appendingPathComponent("AppIcon.appiconset/icon-\(drawing.size).png"))
 }
 
 let menuBar = catalog.appendingPathComponent("MenuBarIcon.imageset")
-try write(small(count: 16).png(isTemplate: true), to: menuBar.appendingPathComponent("barre-menus-16.png"))
-try write(medium(count: 32).png(isTemplate: true), to: menuBar.appendingPathComponent("barre-menus-32.png"))
+try write(small(count: 16).png(isTemplate: true), to: menuBar.appendingPathComponent("menu-bar-16.png"))
+try write(medium(count: 32).png(isTemplate: true), to: menuBar.appendingPathComponent("menu-bar-32.png"))
 
 try medium(count: 32).svg()
     .write(to: URL(fileURLWithPath: CommandLine.arguments[2]), atomically: true, encoding: .utf8)

@@ -1,13 +1,13 @@
 import SwiftUI
 
 // MARK: - MonitoringDashboardView
-// Mesures en temps réel : un tableau, puis les courbes de la période.
+// Live measurements: a table, then the curves of the period.
 
 struct MonitoringDashboardView: View {
     private enum Period: CaseIterable {
         case oneMinute, fiveMinutes
 
-        var title: String { self == .oneMinute ? "60 s" : "5 min" }
+        var title: String { self == .oneMinute ? String(localized: "60 s") : String(localized: "5 min") }
         var interval: TimeInterval { self == .oneMinute ? 60 : 300 }
     }
 
@@ -16,7 +16,7 @@ struct MonitoringDashboardView: View {
     @State private var selectedInterfaceName: String?
     @State private var period = Period.oneMinute
 
-    /// Relue à chaque accès : la passerelle peut changer pendant que la vue est ouverte.
+    /// Read at each access: the gateway may change while the view is open.
     private var selectedInterface: NetworkInterface? {
         activeInterfaces.first { $0.bsdName == selectedInterfaceName }
     }
@@ -51,13 +51,13 @@ struct MonitoringDashboardView: View {
             } else {
                 Rule()
                 if monitoringService.isMonitoring {
-                    EmptyState(message: "Première mesure en cours")
+                    EmptyState(message: String(localized: "First measurement in progress"))
                 } else {
                     EmptyState(
-                        message: activeInterfaces.isEmpty ? "Aucune interface active" : "Supervision arrêtée",
+                        message: activeInterfaces.isEmpty ? String(localized: "No active interface") : String(localized: "Monitoring stopped"),
                         detail: activeInterfaces.isEmpty
-                            ? "Connecter une interface réseau, puis démarrer la supervision."
-                            : "Démarrer la supervision pour mesurer le débit, la latence, la gigue, les pertes et la résolution DNS.")
+                            ? String(localized: "Connect a network interface, then start monitoring.")
+                            : String(localized: "Start monitoring to measure throughput, latency, jitter, packet loss and DNS resolution."))
                 }
             }
         }
@@ -71,37 +71,37 @@ struct MonitoringDashboardView: View {
         }
     }
 
-    // MARK: - En-tête
+    // MARK: - Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader("Supervision") {
+            PageHeader(String(localized: "Monitoring")) {
                 if hasMeasures {
                     if !isLost { alerts }
-                    Text("Qualité : \(stats.qualityScore) sur 100")
+                    Text("Quality: \(stats.qualityScore) of 100")
                         .monospacedDigit()
                         .foregroundStyle(isLost ? DashboardTheme.secondary : DashboardTheme.ink)
-                        .help("Score calculé sur la latence (40 points), la gigue (25 points) et la perte de paquets (35 points)")
+                        .help("Score based on latency (40 points), jitter (25 points) and packet loss (35 points)")
                 }
             }
             HStack(alignment: .fieldLine, spacing: 14) {
                 SelectMenu(
-                    label: "Interface",
+                    label: String(localized: "Interface"),
                     options: (selectedInterface == nil ? [nil] : []) + activeInterfaces.map { Optional($0.bsdName) },
                     selection: $selectedInterfaceName,
                     title: interfaceTitle)
                 .disabled(monitoringService.isMonitoring || activeInterfaces.isEmpty)
-                // État durable, pas une action en cours : le bouton propose l'état inverse.
+                // Lasting state, not an action in progress: the button offers the opposite state.
                 if monitoringService.isMonitoring {
-                    Button("Arrêter la supervision", action: monitoringService.stop).buttonStyle(.framed)
+                    Button("Stop Monitoring", action: monitoringService.stop).buttonStyle(.framed)
                 } else {
-                    Button("Démarrer la supervision", action: start)
+                    Button("Start Monitoring", action: start)
                         .buttonStyle(.prominent)
                         .disabled(selectedInterface == nil)
                 }
                 Spacer()
                 if hasMeasures {
-                    TabLinks(label: "Période affichée", options: Period.allCases, selection: $period, title: \.title)
+                    TabLinks(label: String(localized: "Period shown"), options: Period.allCases, selection: $period, title: \.title)
                 }
             }
             .padding(.horizontal, DashboardTheme.margin)
@@ -110,21 +110,21 @@ struct MonitoringDashboardView: View {
     }
 
     private func interfaceTitle(_ name: String?) -> String {
-        guard let name else { return "Sélectionner une interface" }
+        guard let name else { return String(localized: "Select an interface") }
         return activeInterfaces.first { $0.bsdName == name }?.displayName ?? name
     }
 
-    /// État le plus grave du tableau, avec les mesures concernées.
+    /// Most serious state of the table, with the measurements concerned.
     private var alerts: some View {
         let levels = [
-            ("latence", MeasureLevel.latency(stats.avgLatency)),
-            ("gigue", MeasureLevel.jitter(stats.avgJitter)),
-            ("perte de paquets", MeasureLevel.packetLoss(stats.packetLoss))
+            (String(localized: "latency"), MeasureLevel.latency(stats.avgLatency)),
+            (String(localized: "jitter"), MeasureLevel.jitter(stats.avgJitter)),
+            (String(localized: "packet loss"), MeasureLevel.packetLoss(stats.packetLoss))
         ]
         let worst = levels.map(\.1).min() ?? .empty
-        guard worst.isEmphasized else { return StatusLabel(.normal, "Aucune alerte") }
+        guard worst.isEmphasized else { return StatusLabel(.normal, String(localized: "No warnings")) }
         let names = levels.filter { $0.1 == worst }.map(\.0).joined(separator: ", ")
-        return StatusLabel(worst, "\(MeasureLevel.name(worst)) : \(names)")
+        return StatusLabel(worst, String(localized: "\(MeasureLevel.name(worst)): \(names)"))
     }
 
     private func start() {
@@ -132,13 +132,13 @@ struct MonitoringDashboardView: View {
         monitoringService.start(interface: interface.bsdName, gateway: interface.gateway)
     }
 
-    // MARK: - Mesures
+    // MARK: - Measurements
 
     private static let nameColumn = Column()
     private static let stateColumn = Column(width: 124)
     private static let valueColumn = Column(width: 92, alignment: .trailing)
 
-    /// L'ordre des lignes est fixe : une mesure se retrouve toujours au même endroit.
+    /// The order of the rows is fixed: a measurement is always in the same place.
     private var measures: some View {
         let dns = samples.compactMap(\.dnsResolutionTime)
         let jitters = samples.compactMap(\.jitter)
@@ -146,46 +146,46 @@ struct MonitoringDashboardView: View {
         let last = samples.last.flatMap { $0.isReceived ? $0 : nil }
         return VStack(spacing: 0) {
             TableHeader {
-                Text("Mesure").column(Self.nameColumn)
-                Text("État moyen").column(Self.stateColumn)
-                Text("Dernière").column(Self.valueColumn)
-                Text("Moyenne").column(Self.valueColumn)
+                Text("Measurement").column(Self.nameColumn)
+                Text("Average state").column(Self.stateColumn)
+                Text("Last").column(Self.valueColumn)
+                Text("Average").column(Self.valueColumn)
                 Text("Minimum").column(Self.valueColumn)
                 Text("Maximum").column(Self.valueColumn)
             }
             measure(
-                "Débit entrant", now: throughput(last?.throughputIn),
+                String(localized: "Incoming throughput"), now: throughput(last?.throughputIn),
                 average: throughput(received.isEmpty ? nil : stats.avgThroughputIn),
                 minimum: throughput(received.map(\.throughputIn).min()),
                 maximum: throughput(received.map(\.throughputIn).max()))
             measure(
-                "Débit sortant", now: throughput(last?.throughputOut),
+                String(localized: "Outgoing throughput"), now: throughput(last?.throughputOut),
                 average: throughput(received.isEmpty ? nil : stats.avgThroughputOut),
                 minimum: throughput(received.map(\.throughputOut).min()),
                 maximum: throughput(received.map(\.throughputOut).max()))
             measure(
-                "Latence", level: MeasureLevel.latency(stats.avgLatency),
+                String(localized: "Latency"), level: MeasureLevel.latency(stats.avgLatency),
                 now: latency(monitoringService.currentLatency), average: latency(stats.avgLatency),
                 minimum: latency(stats.minLatency), maximum: latency(stats.maxLatency),
-                help: "Durée aller-retour d’un ping. Alerte à partir de 20 ms, critique à partir de 100 ms.")
+                help: String(localized: "Round-trip time of a ping. Warning from 20 ms, critical from 100 ms."))
             measure(
-                "Gigue", level: MeasureLevel.jitter(stats.avgJitter),
+                String(localized: "Jitter"), level: MeasureLevel.jitter(stats.avgJitter),
                 now: latency(monitoringService.currentJitter), average: latency(stats.avgJitter),
                 minimum: latency(jitters.min()), maximum: latency(jitters.max()),
-                help: "Variation de la latence entre deux pings. Alerte à partir de 5 ms, critique à partir de 20 ms.")
+                help: String(localized: "Variation in latency between two pings. Warning from 5 ms, critical from 20 ms."))
             measure(
-                "Perte de paquets", level: MeasureLevel.packetLoss(stats.packetLoss),
-                average: Measure.text(stats.packetLoss * 100, digits: 1, unit: "%"),
-                help: "Part des pings sans réponse sur la période. Alerte à partir de 1 %, critique à partir de 5 %.")
+                String(localized: "Packet loss"), level: MeasureLevel.packetLoss(stats.packetLoss),
+                average: Measure.percent(stats.packetLoss * 100),
+                help: String(localized: "Share of pings without a response over the period. Warning from 1%, critical from 5%."))
             measure(
-                "Résolution DNS", now: latency(samples.last?.dnsResolutionTime),
+                String(localized: "DNS resolution"), now: latency(samples.last?.dnsResolutionTime),
                 average: latency(dns.isEmpty ? nil : dns.reduce(0, +) / Double(dns.count)),
                 minimum: latency(dns.min()), maximum: latency(dns.max()),
-                help: "Durée de résolution du nom apple.com")
+                help: String(localized: "Time to resolve the name apple.com"))
         }
     }
 
-    /// Connexion perdue : les états restent figés, en texte secondaire. Le bandeau porte l'alerte.
+    /// Connection lost: the states stay frozen, in secondary text. The notice carries the warning.
     private func measure(
         _ name: String, level: StatusLevel? = nil, now: String = Measure.absent, average: String,
         minimum: String = Measure.absent, maximum: String = Measure.absent, help: String = ""
@@ -211,7 +211,7 @@ struct MonitoringDashboardView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityValue(
-            [level.map(MeasureLevel.name), now == Measure.absent ? nil : "dernière mesure \(now)", "moyenne \(average)"]
+            [level.map(MeasureLevel.name), now == Measure.absent ? nil : String(localized: "last measurement \(now)"), String(localized: "average \(average)")]
                 .compactMap { $0 }.joined(separator: ", "))
     }
 
@@ -225,11 +225,11 @@ struct MonitoringDashboardView: View {
 
     private var session: some View {
         HStack(spacing: DashboardTheme.linkSpacing) {
-            Text("Cible du ping : \(monitoringService.pingTargetLabel)")
-            Text("Reçu : \(MonitoringSample.formatDataVolume(stats.totalBytesIn))")
-            Text("Envoyé : \(MonitoringSample.formatDataVolume(stats.totalBytesOut))")
+            Text("Ping target: \(monitoringService.pingTargetLabel)")
+            Text("Received: \(MonitoringSample.formatDataVolume(stats.totalBytesIn))")
+            Text("Sent: \(MonitoringSample.formatDataVolume(stats.totalBytesOut))")
             Spacer()
-            Text("Durée : \(Measure.duration(monitoringService.uptime))")
+            Text("Duration: \(Measure.duration(monitoringService.uptime))")
         }
         .caption()
         .monospacedDigit()
@@ -238,40 +238,40 @@ struct MonitoringDashboardView: View {
         .padding(.vertical, 8)
     }
 
-    // MARK: - Courbes
+    // MARK: - Curves
 
     private var charts: some View {
         VStack(alignment: .leading, spacing: DashboardTheme.sectionSpacing) {
             TimeChart(
-                title: "Débit", samples: samples, window: period.interval,
+                title: String(localized: "Throughput"), samples: samples, window: period.interval,
                 series: [
-                    .init(name: "Entrant", isMain: true, value: { $0.isReceived ? $0.throughputIn : nil }),
-                    .init(name: "Sortant", value: { $0.isReceived ? $0.throughputOut : nil })
+                    .init(name: String(localized: "In"), isMain: true, value: { $0.isReceived ? $0.throughputIn : nil }),
+                    .init(name: String(localized: "Out"), value: { $0.isReceived ? $0.throughputOut : nil })
                 ],
                 format: { throughput($0) })
             TimeChart(
-                title: "Latence et gigue", samples: samples, window: period.interval,
+                title: String(localized: "Latency and jitter"), samples: samples, window: period.interval,
                 series: [
-                    .init(name: "Latence", isMain: true, value: { $0.latency }),
-                    .init(name: "Gigue", value: { $0.jitter })
+                    .init(name: String(localized: "Latency"), isMain: true, value: { $0.latency }),
+                    .init(name: String(localized: "Jitter"), value: { $0.jitter })
                 ],
                 thresholds: [
-                    .init(name: "Seuil d’alerte", value: MeasureLevel.latencyAlert),
-                    .init(name: "Seuil critique", value: MeasureLevel.latencyCritical)
+                    .init(name: String(localized: "Warning threshold"), value: MeasureLevel.latencyAlert),
+                    .init(name: String(localized: "Critical threshold"), value: MeasureLevel.latencyCritical)
                 ],
                 format: { latency($0) })
             TimeChart(
-                title: "Résolution DNS", samples: samples, window: period.interval,
-                series: [.init(name: "Résolution", isMain: true, value: { $0.dnsResolutionTime })],
+                title: String(localized: "DNS resolution"), samples: samples, window: period.interval,
+                series: [.init(name: String(localized: "Resolution"), isMain: true, value: { $0.dnsResolutionTime })],
                 height: 100, format: { latency($0) })
         }
         .padding(DashboardTheme.margin)
     }
 }
 
-// MARK: - Connexion perdue
+// MARK: - Connection lost
 
-/// Bandeau en tête de l'écran : un seul message remplace les alertes de chaque mesure.
+/// Notice at the top of the screen: a single message replaces the warnings of each measurement.
 struct ConnectionLostBanner: View {
     let lastReception: Date
 
@@ -280,6 +280,6 @@ struct ConnectionLostBanner: View {
     }
 
     static func message(_ date: Date) -> String {
-        "Connexion perdue. Dernière réception à \(Measure.time(date))."
+        String(localized: "Connection lost. Last data received at \(Measure.time(date)).")
     }
 }

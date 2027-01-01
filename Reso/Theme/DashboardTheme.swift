@@ -2,12 +2,12 @@ import AppKit
 import SwiftUI
 
 // MARK: - DashboardTheme
-// Valeurs de la charte graphique, version 4.7. Une couleur porte une information,
-// surtout un état, et accompagne toujours un symbole ou un texte.
+// Values of the style guide, version 4.7. A color carries information,
+// mostly a state, and always comes with a symbol or a text.
 
 enum DashboardTheme {
 
-    // MARK: - Fond et encre
+    // MARK: - Background and ink
 
     private static let light = "#FAFBFB"
     private static let dark = "#111316"
@@ -15,33 +15,33 @@ enum DashboardTheme {
     static let background = adaptive(light: light, dark: dark, contrastLight: "#FFFFFF", contrastDark: "#000000")
     static let ink = adaptive(light: dark, dark: light, contrastLight: "#000000", contrastDark: "#FFFFFF")
 
-    /// Légende, note, donnée périmée.
+    /// Caption, note, outdated data.
     static let secondary = adaptive(
         light: "#404144", dark: "#CBCDCD", contrastLight: "#000000", contrastDark: "#FFFFFF")
-    /// Filet sans fonction. Jamais le cadre d'un bouton ou d'un champ.
+    /// Rule without a function. Never the frame of a button or a field.
     static let separation = adaptive(
         light: "#C0C1C2", dark: "#4B4D4F", contrastLight: "#000000", contrastDark: "#FFFFFF")
-    /// Carte, encadré, ligne sélectionnée.
+    /// Card, callout, selected row.
     static let surface = adaptive(light: "#ECEDED", dark: "#1F2124")
 
-    // MARK: - États
+    // MARK: - States
 
-    /// Texte et cadre d'un état critique.
+    /// Text and frame of a critical state.
     static let critical = adaptive(light: "#8F1D1D", dark: "#FF958C")
-    /// Fond plein d'un état critique, dans les deux modes.
+    /// Solid background of a critical state, in both modes.
     static let criticalFill = adaptive(light: "#C62828", dark: "#C62828")
-    /// Texte sur fond critique ou sur le bandeau de connexion perdue.
+    /// Text on a critical background or on the connection lost notice.
     static let onFill = adaptive(light: light, dark: light, contrastLight: "#FFFFFF", contrastDark: "#FFFFFF")
     static let alert = adaptive(light: dark, dark: "#FFB300", contrastLight: "#000000")
-    /// Étiquette ambre, sur fond clair uniquement.
+    /// Amber label, on a light background only.
     static let alertFill = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.isDark ? .clear : NSColor(hex: "#FFB300")
     })
-    /// Symbole de l'état OK. Le texte reste de la couleur de l'encre.
+    /// Symbol of the OK state. The text keeps the ink color.
     static let ok = adaptive(light: "#1C5434", dark: "#88C19B")
     static let lostFill = adaptive(light: dark, dark: "#4B4D4F")
 
-    /// Variante d'une couleur de catégorie lisible sur le fond et sur une ligne sélectionnée (7:1).
+    /// Variant of a category color readable on the background and on a selected row (7:1).
     static func readable(_ color: Color) -> Color {
         let source = NSColor(color)
         return Color(nsColor: NSColor(name: nil) { appearance in
@@ -62,66 +62,66 @@ enum DashboardTheme {
         })
     }
 
-    // MARK: - Traits
+    // MARK: - Strokes
 
-    /// L'épaisseur du trait indique l'importance.
+    /// The stroke width shows the importance.
     enum Stroke {
         static let normal: CGFloat = 1
-        /// Focus, survol d'un lien, cadre du bouton principal.
+        /// Focus, link hover, frame of the main button.
         static let focus: CGFloat = 2
-        /// En-tête de tableau, onglet actif, erreur, courbe principale.
+        /// Table header, active tab, error, main curve.
         static let strong: CGFloat = 3
-        /// Saisie en cours, graduation atteinte.
+        /// Typing in progress, tick mark reached.
         static let filled: CGFloat = 4
         static let selected: CGFloat = 5
     }
 
-    // MARK: - Coins
+    // MARK: - Corners
 
-    /// Bouton, message, ligne de tableau.
+    /// Button, message, table row.
     static let radius: CGFloat = 6
-    /// Carte, boîte de dialogue.
+    /// Card, dialog.
     static let blockRadius: CGFloat = 12
 
-    // MARK: - Typographie
+    // MARK: - Typography
 
     static let titleFont = helvetica(18).bold()
     static let bodyFont = helvetica(13)
-    /// Taille minimale d'un texte.
+    /// Minimum text size.
     static let captionFont = helvetica(12)
     static let valueFont = helvetica(18)
-    /// Adresses, versions et code. 13 px au minimum.
+    /// Addresses, versions and code. 13 px minimum.
     static let dataFont = Font.custom("Menlo", fixedSize: 13)
-    /// Complète la hauteur naturelle de la police pour un interligne de 1,5.
+    /// Completes the natural height of the font to reach a line height of 1.5.
     static let lineSpacing: CGFloat = 4
 
     private static func helvetica(_ size: CGFloat) -> Font {
         Font.custom("Helvetica Neue", fixedSize: size)
     }
 
-    // MARK: - Espacements
+    // MARK: - Spacing
 
     static let margin: CGFloat = 20
-    /// Entre le bord et une ligne arrondie. Le contenu de la ligne reste aligné sur `margin`.
+    /// Between the edge and a rounded row. The content of the row stays aligned with `margin`.
     static let rowInset: CGFloat = 8
     static let rowSpacing: CGFloat = 7
     static let titleSpacing: CGFloat = 10
     static let paragraphSpacing: CGFloat = 13
     static let sectionSpacing: CGFloat = 26
-    /// Entre deux liens ou deux onglets voisins.
+    /// Between two neighboring links or tabs.
     static let linkSpacing: CGFloat = 21
 
     static let sidebarWidth: CGFloat = 200
     static let listWidth: CGFloat = 300
-    /// Largeur maximale d'un texte suivi : 36 em.
+    /// Maximum width of running text: 36 em.
     static let textWidth: CGFloat = 468
 
     static let disabledOpacity: Double = 0.5
 }
 
-// MARK: - Support
+// MARK: - Surface
 
-/// Couleur placée sous un composant. Elle détermine l'encre des textes, des cadres et des symboles.
+/// Color placed under a component. It determines the ink of texts, frames and symbols.
 enum Support {
     case page, card, critical, lost
 
@@ -136,7 +136,7 @@ enum Support {
 
     var ink: Color { isFilled ? DashboardTheme.onFill : DashboardTheme.ink }
 
-    /// Cadre d'un bouton au repos. Sur un fond plein, l'encre entière conserve un contraste de 3:1.
+    /// Frame of a button at rest. On a solid background, the full ink keeps a 3:1 contrast.
     var frame: Color { isFilled ? ink : ink.opacity(0.55) }
 
     var isFilled: Bool { self == .critical || self == .lost }
@@ -157,7 +157,7 @@ extension EnvironmentValues {
 
 enum Contrast {
 
-    /// Contraste minimal d'un texte, d'après la charte.
+    /// Minimum contrast of a text, from the style guide.
     static let text: CGFloat = 7
 
     static func adjusted(
@@ -186,12 +186,12 @@ enum Contrast {
 // MARK: - NSAppearance
 
 extension NSAppearance {
-    /// Retourne `true` si l'apparence est sombre.
+    /// Returns `true` if the appearance is dark.
     var isDark: Bool {
         bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
 
-    /// Réglage système « Augmenter le contraste ».
+    /// "Increase contrast" system setting.
     var isHighContrast: Bool {
         let high: [NSAppearance.Name] = [.accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua]
         return bestMatch(from: [.aqua, .darkAqua] + high).map(high.contains) ?? false
@@ -201,7 +201,7 @@ extension NSAppearance {
 // MARK: - NSColor(hex:)
 
 extension NSColor {
-    /// Initialise une couleur depuis un code #RRGGBB ou RRGGBB.
+    /// Creates a color from a #RRGGBB or RRGGBB code.
     convenience init(hex: String) {
         let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")

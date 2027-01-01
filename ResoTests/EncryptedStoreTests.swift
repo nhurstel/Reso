@@ -2,8 +2,8 @@ import XCTest
 @testable import Reso
 
 // MARK: - EncryptedStore Tests
-// Chaque test travaille dans un dossier temporaire avec une clé en mémoire :
-// ni les vrais profils ni le trousseau ne sont touchés.
+// Each test works in a temporary folder with an in-memory key:
+// neither the real profiles nor the Keychain are touched.
 
 @MainActor
 final class EncryptedStoreTests: XCTestCase {
@@ -16,16 +16,16 @@ final class EncryptedStoreTests: XCTestCase {
         storage.directory.appendingPathComponent(name)
     }
 
-    // MARK: - Écriture
+    // MARK: - Writing
 
     func testSavedProfilesAreReloaded() {
         let storage = StorageLocation.ephemeral()
         let store = ProfileStore(storage: storage)
-        store.add(makeProfile("Bureau"))
+        store.add(makeProfile("Office"))
         store.flush()
 
         let reloaded = ProfileStore(storage: storage)
-        XCTAssertEqual(reloaded.profiles.map(\.name), ["Bureau"])
+        XCTAssertEqual(reloaded.profiles.map(\.name), ["Office"])
         XCTAssertNil(reloaded.storageIssue)
     }
 
@@ -56,7 +56,7 @@ final class EncryptedStoreTests: XCTestCase {
         XCTAssertEqual(store.profiles.map(\.name), ["A", "B"])
     }
 
-    // MARK: - Fichier illisible
+    // MARK: - Unreadable file
 
     func testUnreadableFileIsNeverOverwritten() throws {
         let storage = StorageLocation.ephemeral()
@@ -66,9 +66,9 @@ final class EncryptedStoreTests: XCTestCase {
 
         let store = ProfileStore(storage: storage)
         guard case .unreadable = store.storageIssue else {
-            return XCTFail("Attendu .unreadable, reçu \(String(describing: store.storageIssue))")
+            return XCTFail("Expected .unreadable, got \(String(describing: store.storageIssue))")
         }
-        store.add(makeProfile("Nouveau"))
+        store.add(makeProfile("New"))
         store.flush()
 
         XCTAssertEqual(try Data(contentsOf: url), damaged)
@@ -77,17 +77,17 @@ final class EncryptedStoreTests: XCTestCase {
     func testMissingKeyNeverOverwritesProfiles() throws {
         let storage = StorageLocation.ephemeral()
         let store = ProfileStore(storage: storage)
-        store.add(makeProfile("Bureau"))
+        store.add(makeProfile("Office"))
         store.flush()
         let url = file("profiles.resodb", in: storage)
         let before = try Data(contentsOf: url)
 
         let locked = StorageLocation(directory: storage.directory) {
-            throw AppError.encryptionError("trousseau verrouillé")
+            throw AppError.encryptionError("Keychain locked")
         }
         let blocked = ProfileStore(storage: locked)
         XCTAssertNotNil(blocked.storageIssue)
-        blocked.add(makeProfile("Intrus"))
+        blocked.add(makeProfile("Intruder"))
         blocked.flush()
 
         XCTAssertEqual(try Data(contentsOf: url), before)
@@ -96,7 +96,7 @@ final class EncryptedStoreTests: XCTestCase {
     func testReloadUnblocksOnceTheKeyIsAvailable() {
         let storage = StorageLocation.ephemeral()
         let store = ProfileStore(storage: storage)
-        store.add(makeProfile("Bureau"))
+        store.add(makeProfile("Office"))
         store.flush()
 
         let gate = KeyGate(provider: storage.keyProvider)
@@ -105,31 +105,31 @@ final class EncryptedStoreTests: XCTestCase {
 
         gate.open()
         late.reload()
-        XCTAssertEqual(late.profiles.map(\.name), ["Bureau"])
+        XCTAssertEqual(late.profiles.map(\.name), ["Office"])
         XCTAssertNil(late.storageIssue)
     }
 
     func testDamagedFileIsRecoveredFromBackup() throws {
         let storage = StorageLocation.ephemeral()
         let first = ProfileStore(storage: storage)
-        first.add(makeProfile("Bureau"))
+        first.add(makeProfile("Office"))
         first.flush()
-        // Deuxième lancement : l'état de départ est copié avant la première écriture
+        // Second launch: the initial state is copied before the first write
         let second = ProfileStore(storage: storage)
-        second.add(makeProfile("Maison"))
+        second.add(makeProfile("Home"))
         second.flush()
 
         let damaged = Data(repeating: 0, count: 300)
         try damaged.write(to: file("profiles.resodb", in: storage))
 
         let third = ProfileStore(storage: storage)
-        XCTAssertEqual(third.profiles.map(\.name), ["Bureau"])
+        XCTAssertEqual(third.profiles.map(\.name), ["Office"])
         guard case .recovered = third.storageIssue else {
-            return XCTFail("Attendu .recovered, reçu \(String(describing: third.storageIssue))")
+            return XCTFail("Expected .recovered, got \(String(describing: third.storageIssue))")
         }
-        // Le fichier abîmé est mis de côté, pas supprimé
+        // The damaged file is set aside, not deleted
         let kept = try FileManager.default.contentsOfDirectory(at: storage.directory, includingPropertiesForKeys: nil)
-            .filter { $0.lastPathComponent.contains("illisible") }
+            .filter { $0.lastPathComponent.contains("unreadable") }
         XCTAssertEqual(kept.count, 1)
         XCTAssertEqual(try kept.first.map { try Data(contentsOf: $0) }, damaged)
     }
@@ -142,17 +142,17 @@ final class EncryptedStoreTests: XCTestCase {
         let store = ProfileStore(storage: storage)
         store.startOver()
         XCTAssertNil(store.storageIssue)
-        store.add(makeProfile("Neuf"))
+        store.add(makeProfile("Fresh"))
         store.flush()
 
-        XCTAssertEqual(ProfileStore(storage: storage).profiles.map(\.name), ["Neuf"])
+        XCTAssertEqual(ProfileStore(storage: storage).profiles.map(\.name), ["Fresh"])
         let names = try FileManager.default.contentsOfDirectory(atPath: storage.directory.path)
-        XCTAssertTrue(names.contains { $0.contains("illisible") }, "\(names)")
+        XCTAssertTrue(names.contains { $0.contains("unreadable") }, "\(names)")
     }
 
-    // MARK: - Migration depuis profiles.json
+    // MARK: - Migration from profiles.json
 
-    /// Reproduit exactement l'ancien format : v2, lié au chemin du fichier.
+    /// Reproduces the old format exactly: v2, tied to the file path.
     private func writeLegacyFile(_ profiles: [NetworkProfile], in storage: StorageLocation) throws -> (URL, Data) {
         let url = file("profiles.json", in: storage)
         let encoder = JSONEncoder()
@@ -165,42 +165,42 @@ final class EncryptedStoreTests: XCTestCase {
 
     func testLegacyFileIsImportedAndLeftUntouched() throws {
         let storage = StorageLocation.ephemeral()
-        let (legacyURL, legacyData) = try writeLegacyFile([makeProfile("Ancien")], in: storage)
+        let (legacyURL, legacyData) = try writeLegacyFile([makeProfile("Old")], in: storage)
 
         let store = ProfileStore(storage: storage)
-        XCTAssertEqual(store.profiles.map(\.name), ["Ancien"])
+        XCTAssertEqual(store.profiles.map(\.name), ["Old"])
         XCTAssertNil(store.storageIssue)
-        store.add(makeProfile("Nouveau"))
+        store.add(makeProfile("New"))
         store.flush()
 
         XCTAssertEqual(try Data(contentsOf: legacyURL), legacyData)
-        XCTAssertEqual(ProfileStore(storage: storage).profiles.map(\.name), ["Ancien", "Nouveau"])
+        XCTAssertEqual(ProfileStore(storage: storage).profiles.map(\.name), ["Old", "New"])
     }
 
     func testPlaintextLegacyFileIsImported() throws {
         let storage = StorageLocation.ephemeral()
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        try encoder.encode([makeProfile("Clair")]).write(to: file("profiles.json", in: storage))
+        try encoder.encode([makeProfile("Plain")]).write(to: file("profiles.json", in: storage))
 
-        XCTAssertEqual(ProfileStore(storage: storage).profiles.map(\.name), ["Clair"])
+        XCTAssertEqual(ProfileStore(storage: storage).profiles.map(\.name), ["Plain"])
     }
 
-    /// Le dossier personnel peut changer de nom (Assistant de migration) :
-    /// les données ne doivent plus dépendre de leur chemin.
+    /// The home folder can be renamed (Migration Assistant):
+    /// the data must no longer depend on its path.
     func testDataSurvivesAFolderMove() throws {
         let storage = StorageLocation.ephemeral()
         let store = ProfileStore(storage: storage)
-        store.add(makeProfile("Bureau"))
+        store.add(makeProfile("Office"))
         store.flush()
 
         let moved = storage.directory.appendingPathExtension("moved")
         try FileManager.default.moveItem(at: storage.directory, to: moved)
         let reopened = ProfileStore(storage: StorageLocation(directory: moved, keyProvider: storage.keyProvider))
-        XCTAssertEqual(reopened.profiles.map(\.name), ["Bureau"])
+        XCTAssertEqual(reopened.profiles.map(\.name), ["Office"])
     }
 
-    /// Un fichier de l'historique renommé en fichier de profils doit être refusé.
+    /// A history file renamed as a profile file must be refused.
     func testFilesAreNotInterchangeable() throws {
         let storage = StorageLocation.ephemeral()
         let history = HistoryStore(storage: storage)
@@ -212,16 +212,16 @@ final class EncryptedStoreTests: XCTestCase {
         XCTAssertNotNil(ProfileStore(storage: storage).storageIssue)
     }
 
-    // MARK: - Trousseau
+    // MARK: - Keychain
 
-    /// Une lecture refusée ne veut pas dire « clé absente » : en créer une autre
-    /// rendrait les profils définitivement illisibles.
+    /// A refused read does not mean "no key": creating another one
+    /// would make the profiles permanently unreadable.
     func testRefusedKeychainAccessNeverCreatesAKey() {
         for status in [errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed, errSecNotAvailable] {
             var stored = false
             XCTAssertThrowsError(try KeychainService.resolveKey(
                 lookup: { (status, nil) }, store: { _ in stored = true }))
-            XCTAssertFalse(stored, "Statut \(status)")
+            XCTAssertFalse(stored, "Status \(status)")
         }
     }
 
@@ -235,12 +235,12 @@ final class EncryptedStoreTests: XCTestCase {
     func testExistingKeyIsReturned() throws {
         let existing = Data(repeating: 9, count: 32)
         let key = try KeychainService.resolveKey(
-            lookup: { (errSecSuccess, existing) }, store: { _ in XCTFail("Ne doit rien écrire") })
+            lookup: { (errSecSuccess, existing) }, store: { _ in XCTFail("Must not write anything") })
         XCTAssertEqual(key, existing)
     }
 }
 
-/// Clé indisponible puis disponible (trousseau verrouillé, puis déverrouillé).
+/// Key unavailable, then available (Keychain locked, then unlocked).
 private final class KeyGate: @unchecked Sendable {
     private let provider: @Sendable () throws -> Data
     private var isOpen = false
@@ -248,7 +248,7 @@ private final class KeyGate: @unchecked Sendable {
     init(provider: @escaping @Sendable () throws -> Data) { self.provider = provider }
     func open() { isOpen = true }
     @Sendable func key() throws -> Data {
-        guard isOpen else { throw AppError.encryptionError("trousseau verrouillé") }
+        guard isOpen else { throw AppError.encryptionError("Keychain locked") }
         return try provider()
     }
 }

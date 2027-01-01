@@ -1,16 +1,18 @@
-# Sécurité
+# Security
 
-## Signaler une faille
+## Reporting a vulnerability
 
-Ne pas créer de signalement public : une faille y serait visible avant sa correction.
+Do not open a public issue: the vulnerability would be visible before it is fixed.
 
-1. Ouvrir la page [Signaler une faille](https://github.com/nhurstel/Reso/security/advisories/new). Un compte GitHub est nécessaire.
-2. Décrire l’effet, la version de Reso, la version de macOS et les étapes pour reproduire la faille.
+1. Open the [Report a vulnerability](https://github.com/nhurstel/Reso/security/advisories/new) page. A GitHub account is required.
+2. Describe the effect, the version of Reso, the version of macOS and the steps to reproduce it.
 
-## Versions corrigées
+Reports in English or French.
 
-Seule la dernière version publiée reçoit des corrections.
+## Supported versions
 
-## Périmètre
+Only the latest published version receives fixes.
 
-Le fonctionnement et les limites connues du service système et de la signature sont décrits dans [la documentation de développement](docs/developpement.md).
+## Scope
+
+The operation and the known limits of the system service and of the signature are described in the [development documentation](docs/development.md).

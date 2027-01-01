@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 // MARK: - LargeWidgetView
-// Interface active, adresse IP, débit et profils favoris.
+// Active interface, IP address, throughput and favorite profiles.
 
 struct LargeWidgetView: View {
     let entry: NetworkStatusEntry
@@ -17,7 +17,7 @@ struct LargeWidgetView: View {
 
     private var favorites: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Profils favoris").bold().padding(.bottom, 5)
+            Text("Favorite profiles").bold().padding(.bottom, 5)
             Rectangle().fill(.foreground).frame(height: DashboardTheme.Stroke.strong)
             if let profiles = entry.data?.favoriteProfiles, !profiles.isEmpty {
                 ForEach(profiles.prefix(4)) { profile in
@@ -33,7 +33,7 @@ struct LargeWidgetView: View {
                     Rectangle().fill(DashboardTheme.separation).frame(height: DashboardTheme.Stroke.normal)
                 }
             } else {
-                Text("Aucun profil favori").padding(.top, 8)
+                Text("No favorite profile").padding(.top, 8)
             }
         }
     }

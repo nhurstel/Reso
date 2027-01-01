@@ -9,18 +9,18 @@ struct ProfileListView: View {
     @State private var profileToDelete: NetworkProfile?
     @State private var groupToDelete: String?
     @State private var confirmsBatchDelete = false
-    /// Sections repliées, une par ligne.
+    /// Collapsed sections, one per line.
     @AppStorage(AppSettings.collapsedGroupsKey) private var collapsedGroups = ""
     @FocusState private var isListFocused: Bool
     @State private var drag: ListDrag?
     @State private var dropMark: DropMark?
 
-    /// Dans l'ordre affiché, sans les groupes repliés.
+    /// In display order, without the collapsed groups.
     private var visibleProfiles: [NetworkProfile] {
         profileVM.groupedProfiles.filter { !isCollapsed($0) }.flatMap(\.profiles)
     }
 
-    /// Sans choix explicite, l'écran affiche le profil actif, à défaut le premier.
+    /// Without an explicit choice, the screen shows the active profile, otherwise the first one.
     private var displayed: NetworkProfile? {
         profileVM.selectedProfile
             ?? visibleProfiles.first { profileVM.activeProfileIDs.contains($0.id) }
@@ -38,68 +38,68 @@ struct ProfileListView: View {
             }
         }
         .confirmationDialog(
-            "Supprimer « \(profileToDelete?.name ?? "") » ?",
+            "Delete “\(profileToDelete?.name ?? "")”?",
             isPresented: Binding(get: { profileToDelete != nil }, set: { if !$0 { profileToDelete = nil } }),
             titleVisibility: .visible,
             presenting: profileToDelete
         ) { profile in
-            Button("Supprimer le profil", role: .destructive) { profileVM.deleteProfile(profile) }
-            Button("Conserver le profil", role: .cancel) {}
+            Button("Delete Profile", role: .destructive) { profileVM.deleteProfile(profile) }
+            Button("Keep Profile", role: .cancel) {}
         } message: { _ in
-            Text("Le profil sera supprimé définitivement. La configuration réseau du Mac ne change pas.")
+            Text("The profile will be permanently deleted. The Mac’s network configuration does not change.")
         }
         .confirmationDialog(
-            "Supprimer \(profileVM.selectedProfiles.count) profils ?",
+            "Delete \(profileVM.selectedProfiles.count) profiles?",
             isPresented: $confirmsBatchDelete,
             titleVisibility: .visible
         ) {
-            Button("Supprimer les profils", role: .destructive) { profileVM.deleteSelectedProfiles() }
-            Button("Conserver les profils", role: .cancel) {}
+            Button("Delete Profiles", role: .destructive) { profileVM.deleteSelectedProfiles() }
+            Button("Keep Profiles", role: .cancel) {}
         } message: {
-            Text("Les profils seront supprimés définitivement. La configuration réseau du Mac ne change pas.")
+            Text("The profiles will be permanently deleted. The Mac’s network configuration does not change.")
         }
         .confirmationDialog(
-            "Supprimer le groupe « \(groupToDelete ?? "") » ?",
+            "Delete the group “\(groupToDelete ?? "")”?",
             isPresented: Binding(get: { groupToDelete != nil }, set: { if !$0 { groupToDelete = nil } }),
             titleVisibility: .visible,
             presenting: groupToDelete
         ) { group in
-            Button("Supprimer le groupe", role: .destructive) { profileVM.deleteGroup(group) }
-            Button("Conserver le groupe", role: .cancel) {}
+            Button("Delete Group", role: .destructive) { profileVM.deleteGroup(group) }
+            Button("Keep Group", role: .cancel) {}
         } message: { _ in
-            Text("Ses profils sont conservés, sans groupe.")
+            Text("Its profiles are kept, without a group.")
         }
     }
 
     // MARK: - Actions
 
-    /// Créer d'abord, puis échanger des fichiers.
+    /// Create first, then exchange files.
     private var actions: [IconAction] {
         let isEmpty = profileStore.profiles.isEmpty
         return [
-            IconAction(title: "Créer un profil", symbol: "plus", shortcut: "⌘N", action: profileVM.addProfile),
-            IconAction(title: "Créer un groupe", symbol: "folder.badge.plus", shortcut: "⇧⌘N") {
+            IconAction(title: String(localized: "New Profile"), symbol: "plus", shortcut: "⌘N", action: profileVM.addProfile),
+            IconAction(title: String(localized: "New Group"), symbol: "folder.badge.plus", shortcut: "⇧⌘N") {
                 profileVM.createGroup(with: hasMultipleSelection ? profileVM.selectedProfiles : [])
             },
-            IconAction(title: "Importer", symbol: "square.and.arrow.down", shortcut: "⇧⌘I", action: profileVM.importProfiles),
-            IconAction(title: "Exporter", symbol: "square.and.arrow.up", shortcut: "⇧⌘E", isDisabled: isEmpty, action: profileVM.exportAllProfiles)
+            IconAction(title: String(localized: "Import"), symbol: "square.and.arrow.down", shortcut: "⇧⌘I", action: profileVM.importProfiles),
+            IconAction(title: String(localized: "Export"), symbol: "square.and.arrow.up", shortcut: "⇧⌘E", isDisabled: isEmpty, action: profileVM.exportAllProfiles)
         ]
     }
 
-    // MARK: - Liste
+    // MARK: - List
 
     private var list: some View {
         VStack(spacing: 0) {
-            PageHeader("Profils")
+            PageHeader(String(localized: "Profiles"))
             IconToolbar(actions: actions).padding(.horizontal, DashboardTheme.margin)
-            SearchField(label: "Rechercher un profil", hint: "Nom, groupe, interface ou adresse", text: $profileVM.searchText)
+            SearchField(label: String(localized: "Search profiles"), hint: String(localized: "Name, group, interface or address"), text: $profileVM.searchText)
                 .padding(.horizontal, DashboardTheme.margin)
                 .padding(.vertical, 12)
             Rule()
             if profileVM.groupedProfiles.isEmpty && profileVM.searchText.isEmpty {
                 Spacer(minLength: 0)
             } else if profileVM.groupedProfiles.isEmpty {
-                EmptyState(message: "Aucun profil trouvé", detail: "Modifier ou effacer la recherche.")
+                EmptyState(message: String(localized: "No profile found"), detail: String(localized: "Edit or clear the search."))
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -121,9 +121,9 @@ struct ProfileListView: View {
         }
     }
 
-    // MARK: - Groupes
+    // MARK: - Groups
 
-    /// Une recherche montre tous ses résultats, même dans un groupe replié.
+    /// A search shows all its results, even in a collapsed group.
     private func isCollapsed(_ section: ProfileGroup) -> Bool {
         hasGroupHeaders && profileVM.searchText.isEmpty
             && collapsedGroups.components(separatedBy: "\n").contains(section.key)
@@ -139,7 +139,7 @@ struct ProfileListView: View {
         collapsedGroups = keys.joined(separator: "\n")
     }
 
-    /// Une seule section sans nom : le titre n'apporterait rien.
+    /// A single section without a name: the title would add nothing.
     private var hasGroupHeaders: Bool {
         profileVM.groupedProfiles.count > 1 || profileVM.groupedProfiles.first?.id != .ungrouped
     }
@@ -157,7 +157,7 @@ struct ProfileListView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue(isCollapsed(section) ? "Replié" : "Déplié")
+                .accessibilityValue(isCollapsed(section) ? "Collapsed" : "Expanded")
 
                 if case .named(let name) = section.id {
                     Menu { addActions(name) } label: { Image(systemName: "plus").padding(.horizontal, 4) }
@@ -165,15 +165,15 @@ struct ProfileListView: View {
                         .buttonStyle(.plain)
                         .menuIndicator(.hidden)
                         .fixedSize()
-                        .help("Ajouter un profil au groupe")
-                        .accessibilityLabel("Ajouter un profil au groupe \(name)")
+                        .help("Add a profile to the group")
+                        .accessibilityLabel("Add a profile to the group \(name)")
                     Menu { groupActions(name) } label: { Text("…").bold().padding(.horizontal, 6) }
                         .menuStyle(.button)
                         .buttonStyle(.plain)
                         .menuIndicator(.hidden)
                         .fixedSize()
-                        .help("Modifier ou supprimer le groupe")
-                        .accessibilityLabel("Actions du groupe \(name)")
+                        .help("Edit or delete the group")
+                        .accessibilityLabel("Actions for the group \(name)")
                 }
             }
             .contextMenu { if case .named(let name) = section.id { groupActions(name) } }
@@ -203,21 +203,21 @@ struct ProfileListView: View {
         }
     }
 
-    /// Équivalent du glisser-déposer pour VoiceOver.
+    /// Equivalent of drag and drop for VoiceOver.
     @ViewBuilder
     private func moveActions(_ name: String) -> some View {
         let names = profileStore.groupNames
         if let index = names.firstIndex(of: name) {
             if index > 0 {
-                Button("Monter le groupe") { profileStore.moveGroup(name, near: names[index - 1], after: false) }
+                Button("Move Group Up") { profileStore.moveGroup(name, near: names[index - 1], after: false) }
             }
             if index < names.count - 1 {
-                Button("Descendre le groupe") { profileStore.moveGroup(name, near: names[index + 1], after: true) }
+                Button("Move Group Down") { profileStore.moveGroup(name, near: names[index + 1], after: true) }
             }
         }
     }
 
-    /// Profils des autres groupes, puis création directe dans celui-ci.
+    /// Profiles of the other groups, then direct creation in this one.
     @ViewBuilder
     private func addActions(_ name: String) -> some View {
         let others = profileStore.profiles.filter { $0.groupName != name }
@@ -227,20 +227,20 @@ struct ProfileListView: View {
             }
         }
         if !others.isEmpty { Divider() }
-        Button("Nouveau profil…") { profileVM.addProfile(in: name) }
+        Button("New Profile…") { profileVM.addProfile(in: name) }
     }
 
     @ViewBuilder
     private func content(of section: ProfileGroup) -> some View {
         ForEach(section.profiles) { row($0, in: section) }
         if section.profiles.isEmpty, case .named = section.id {
-            Text("Groupe vide. Glisser un profil ici.")
+            Text("Empty group. Drag a profile here.")
                 .caption()
                 .padding(.horizontal, DashboardTheme.margin)
                 .padding(.vertical, DashboardTheme.rowSpacing)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                .modifier(DropZone(target: "vide\(section.key)", drag: $drag, mark: $dropMark) { drag, _ in
+                .modifier(DropZone(target: "empty\(section.key)", drag: $drag, mark: $dropMark) { drag, _ in
                     if case .profiles = drag { return .inside } else { return nil }
                 } onDrop: { drag, _ in
                     if case .profiles(let ids) = drag { profileVM.drop(ids, in: section.id) }
@@ -250,11 +250,11 @@ struct ProfileListView: View {
 
     @ViewBuilder
     private func groupActions(_ name: String) -> some View {
-        Button("Modifier le groupe…") { profileVM.editGroup(name) }
-        Button("Supprimer le groupe…", role: .destructive) { groupToDelete = name }
+        Button("Edit Group…") { profileVM.editGroup(name) }
+        Button("Delete Group…", role: .destructive) { groupToDelete = name }
     }
 
-    // MARK: - Lignes
+    // MARK: - Rows
 
     private func row(_ profile: NetworkProfile, in section: ProfileGroup) -> some View {
         ProfileRow(
@@ -267,10 +267,10 @@ struct ProfileListView: View {
             onSelect: { select(profile) },
             onApply: { profileVM.applyProfile(profile) })
         .contextMenu {
-            Button("Appliquer le profil") { profileVM.applyProfile(profile) }
+            Button("Apply Profile") { profileVM.applyProfile(profile) }
                 .disabled(profileVM.isApplying)
             Divider()
-            Button("Modifier le profil…") { profileVM.editProfile(profile) }
+            Button("Edit Profile…") { profileVM.editProfile(profile) }
             ProfileSecondaryActions(profile: profile) { profileToDelete = profile }
         }
         .onDrag {
@@ -298,7 +298,7 @@ struct ProfileListView: View {
         isListFocused = true
     }
 
-    // MARK: - Détail
+    // MARK: - Detail
 
     @ViewBuilder
     private var detail: some View {
@@ -309,20 +309,20 @@ struct ProfileListView: View {
         } else if profileStore.profiles.isEmpty {
             firstProfile
         } else {
-            EmptyState(message: "Aucun profil sélectionné", detail: "Sélectionner un profil dans la liste.")
+            EmptyState(message: String(localized: "No profile selected"), detail: String(localized: "Select a profile in the list."))
         }
     }
 
     private var firstProfile: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: DashboardTheme.titleSpacing) {
-                Text("Aucun profil").bold()
-                Text("Un profil contient les réglages IP, DNS et proxy d’une interface.")
+                Text("No profiles").bold()
+                Text("A profile contains the IP, DNS and proxy settings of an interface.")
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
-                Button("Créer un profil") { profileVM.addProfile() }.buttonStyle(.prominent)
-                Button("Importer des profils…") { profileVM.importProfiles() }.buttonStyle(.framed)
+                Button("New Profile") { profileVM.addProfile() }.buttonStyle(.prominent)
+                Button("Import Profiles…") { profileVM.importProfiles() }.buttonStyle(.framed)
             }
         }
         .padding(DashboardTheme.margin)
@@ -331,16 +331,16 @@ struct ProfileListView: View {
 
     private var multipleSelection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader("Profils sélectionnés : \(profileVM.selectedProfiles.count) sur \(profileStore.profiles.count)")
+            PageHeader(String(localized: "Selected profiles: \(profileVM.selectedProfiles.count) of \(profileStore.profiles.count)"))
             HStack(spacing: 10) {
-                Menu { MoveToGroupMenu(ids: profileVM.selectedProfiles) } label: { Text("Déplacer vers  ▾") }
+                Menu { MoveToGroupMenu(ids: profileVM.selectedProfiles) } label: { Text("Move to  ▾") }
                     .menuStyle(.button)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .accessibilityLabel("Déplacer vers un groupe")
-                Button("Supprimer…") { confirmsBatchDelete = true }
-                    .accessibilityLabel("Supprimer les profils sélectionnés")
-                Button("Annuler la sélection") { profileVM.selectedProfiles = [] }
+                    .accessibilityLabel("Move to a group")
+                Button("Delete…") { confirmsBatchDelete = true }
+                    .accessibilityLabel("Delete the selected profiles")
+                Button("Clear Selection") { profileVM.selectedProfiles = [] }
             }
             .buttonStyle(.framed)
             .padding(.horizontal, DashboardTheme.margin)
@@ -357,7 +357,7 @@ struct ProfileListView: View {
     }
 }
 
-/// Un groupe se déplace par son titre. Favoris et Sans groupe gardent leur place.
+/// A group is moved by its title. Favorites and No group keep their place.
 private struct GroupDrag: ViewModifier {
     let section: ProfileGroup
     @Binding var drag: ListDrag?
@@ -376,9 +376,9 @@ private struct GroupDrag: ViewModifier {
 }
 
 private extension ProfileGroup {
-    var title: String { group.isEmpty ? "Sans groupe" : group }
+    var title: String { group.isEmpty ? String(localized: "No group") : group }
 
-    /// Identifie la section dans les préférences.
+    /// Identifies the section in the preferences, where these values are stored: never translate them.
     var key: String {
         switch id {
         case .favorites:       return ":favoris"
@@ -388,29 +388,29 @@ private extension ProfileGroup {
     }
 }
 
-// MARK: - Actions secondaires
+// MARK: - Secondary actions
 
-/// Communes au menu contextuel de la liste et au menu du détail.
+/// Shared by the context menu of the list and the menu of the detail.
 struct ProfileSecondaryActions: View {
     let profile: NetworkProfile
     let onDelete: () -> Void
     @EnvironmentObject var profileVM: ProfileViewModel
 
     var body: some View {
-        Button("Dupliquer le profil") { profileVM.duplicateProfile(profile) }
-        Button(profile.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris") {
+        Button("Duplicate Profile") { profileVM.duplicateProfile(profile) }
+        Button(profile.isFavorite ? "Remove from Favorites" : "Add to Favorites") {
             profileVM.toggleFavorite(profile)
         }
-        Menu("Déplacer vers un groupe") { MoveToGroupMenu(ids: profileVM.movedIDs(with: profile)) }
-        Button("Exporter le profil…") { profileVM.exportProfile(profile) }
+        Menu("Move to Group") { MoveToGroupMenu(ids: profileVM.movedIDs(with: profile)) }
+        Button("Export Profile…") { profileVM.exportProfile(profile) }
         Divider()
-        Button("Supprimer le profil…", role: .destructive, action: onDelete)
+        Button("Delete Profile…", role: .destructive, action: onDelete)
     }
 }
 
-// MARK: - Icône
+// MARK: - Icon
 
-/// La couleur choisie par l'utilisateur identifie le profil ; le nom l'accompagne toujours.
+/// The color chosen by the user identifies the profile; the name always comes with it.
 struct ProfileIcon: View {
     let icon: String
     let color: ProfileColor
@@ -425,7 +425,7 @@ struct ProfileIcon: View {
     }
 }
 
-// MARK: - Ligne
+// MARK: - Row
 
 private struct ProfileRow: View {
     let profile: NetworkProfile
@@ -441,13 +441,13 @@ private struct ProfileRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            // Vrai bouton : atteignable au clavier et annoncé par VoiceOver.
+            // Real button: reachable with the keyboard and announced by VoiceOver.
             Button(action: onSelect) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     ProfileIcon(icon: profile.icon, color: profile.profileColor)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(profile.isFavorite ? "\(profile.name) ★" : profile.name)
-                            .accessibilityLabel(profile.isFavorite ? "\(profile.name), favori" : profile.name)
+                            .accessibilityLabel(profile.isFavorite ? String(localized: "\(profile.name), favorite") : profile.name)
                         Text("\(profile.summary), \(profile.interfaceDisplayName)")
                             .caption()
                             .monospacedDigit()
@@ -461,16 +461,16 @@ private struct ProfileRow: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
 
             if isActive && !isBusy {
-                StatusLabel(.normal, "Actif")
+                StatusLabel(.normal, String(localized: "Active"))
             } else {
-                // Affiché sur la ligne visée seulement : répété partout, il chargeait la liste.
-                ActionButton("Appliquer", isBusy: isBusy, action: onApply)
+                // Shown on the target row only: repeated everywhere, it cluttered the list.
+                ActionButton(String(localized: "Apply"), isBusy: isBusy, action: onApply)
                     .buttonStyle(.compact)
                     .focused($isApplyFocused)
                     .disabled(operation != nil && !isBusy)
                     .opacity(isHovered || isSelected || isApplyFocused || isBusy ? 1 : 0)
-                    .help("Appliquer le profil « \(profile.name) »")
-                    .accessibilityLabel("Appliquer le profil \(profile.name)")
+                    .help("Apply the profile “\(profile.name)”")
+                    .accessibilityLabel("Apply the profile \(profile.name)")
             }
         }
         .modifier(RowStyle(isSelected: isSelected, isHovered: isHovered, hasRule: false))

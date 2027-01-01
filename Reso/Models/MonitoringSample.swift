@@ -2,18 +2,29 @@ import Foundation
 
 // MARK: - Measure
 
-/// Formats de la charte : virgule décimale, espaces insécables, quelle que soit la langue du Mac.
+/// Number and date formats, in the language of the app and with the regional settings of the Mac.
 enum Measure {
-    /// Valeur absente. Jamais zéro.
+    /// Missing value. Never zero.
     static let absent = "–"
 
-    private static let locale = Locale(identifier: "fr_FR")
+    /// `Locale.current` follows macOS: on a German Mac, it would put German month names in an English app.
+    static let locale = locale(language: Bundle.main.preferredLocalizations.first ?? "en", system: .current)
+
+    static func locale(language: String, system: Locale) -> Locale {
+        if system.language.languageCode?.identifier == language { return system }
+        return Locale(identifier: [language, system.region?.identifier].compactMap { $0 }.joined(separator: "_"))
+    }
 
     static func text(_ value: Double, digits: Int, unit: String) -> String {
         String(format: "%.\(digits)f", locale: locale, value) + "\u{A0}" + unit
     }
 
-    /// « 340 ms », « 41 s », « 5 min 07 s », « 2 h 05 min ».
+    /// "0.5%", and "0,5 %" in French.
+    static func percent(_ value: Double, locale: Locale = locale) -> String {
+        String(format: "%.1f", locale: locale, value) + (isFrench(locale) ? "\u{A0}%" : "%")
+    }
+
+    /// "340 ms", "41 s", "5 min 07 s", "2 h 05 min".
     static func duration(_ seconds: TimeInterval) -> String {
         let total = max(Int(seconds), 0)
         let (hours, minutes) = (total / 3600, total / 60 % 60)
@@ -24,57 +35,77 @@ enum Measure {
 
     // MARK: Dates
 
-    /// « 14 h 02 »
-    static func time(_ date: Date) -> String { format(date, "H'\u{A0}h\u{A0}'mm") }
+    /// "2:02 PM". In French, the style guide asks for "14 h 02".
+    static func time(_ date: Date, locale: Locale = locale) -> String {
+        isFrench(locale) ? format(date, locale) { $0.dateFormat = "H'\u{A0}h\u{A0}'mm" }
+                         : format(date, locale) { $0.timeStyle = .short }
+    }
 
-    /// « 29 décembre 2026 »
-    static func day(_ date: Date) -> String { format(date, "d'\u{A0}'MMMM'\u{A0}'yyyy") }
+    /// "December 29, 2026"
+    static func day(_ date: Date, locale: Locale = locale) -> String {
+        guard isFrench(locale) else { return format(date, locale) { $0.dateStyle = .long } }
+        let day = Calendar(identifier: .gregorian).component(.day, from: date)
+        return format(date, locale) { $0.dateFormat = (day == 1 ? "d'er" : "d'") + "\u{A0}'MMMM'\u{A0}'yyyy" }
+    }
 
-    /// « 29 décembre 2026, 14 h 02 »
-    static func dayAndTime(_ date: Date) -> String { "\(day(date)), \(time(date))" }
+    /// "December 29, 2026 at 2:02 PM"
+    static func dayAndTime(_ date: Date, locale: Locale = locale) -> String {
+        isFrench(locale) ? "\(day(date, locale: locale)), \(time(date, locale: locale))"
+                         : format(date, locale) { $0.dateStyle = .long; $0.timeStyle = .short }
+    }
 
-    /// « 14:02:07 », dans un tableau.
-    static func tableTime(_ date: Date) -> String { format(date, "HH:mm:ss") }
+    /// "2:02:07 PM", in a table.
+    static func tableTime(_ date: Date, locale: Locale = locale) -> String {
+        format(date, locale) { $0.timeStyle = .medium }
+    }
 
-    /// « 29/12/2026 14:02 », dans un tableau.
-    static func tableDate(_ date: Date) -> String { format(date, "dd/MM/yyyy'\u{A0}'HH:mm") }
+    /// "12/29/2026, 2:02 PM", in a table.
+    static func tableDate(_ date: Date, locale: Locale = locale) -> String {
+        format(date, locale) { $0.setLocalizedDateFormatFromTemplate("yyyyMMddjjmm") }
+    }
 
-    /// « 2026-12-29T14:02:07+01:00 », dans un fichier ou un journal.
+    /// "2026-12-29T14:02:07+01:00", in a file or a log.
     static func fileTimestamp(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
         formatter.timeZone = .current
         return formatter.string(from: date)
     }
 
-    /// « 2026-12-29 », en tête d'un nom de fichier.
-    static func fileDate(_ date: Date) -> String { format(date, "yyyy-MM-dd") }
+    /// "2026-12-29", at the start of a file name.
+    static func fileDate(_ date: Date) -> String {
+        format(date, Locale(identifier: "en_US_POSIX")) { $0.dateFormat = "yyyy-MM-dd" }
+    }
 
-    private static func format(_ date: Date, _ pattern: String) -> String {
+    private static func isFrench(_ locale: Locale) -> Bool {
+        locale.language.languageCode?.identifier == "fr"
+    }
+
+    private static func format(_ date: Date, _ locale: Locale, _ style: (DateFormatter) -> Void) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
-        formatter.dateFormat = pattern
+        style(formatter)
         return formatter.string(from: date)
     }
 }
 
 // MARK: - MonitoringSample
-// Point de données pour le monitoring réseau temps réel.
+// Data point for live network monitoring.
 
 struct MonitoringSample: Identifiable {
     let id = UUID()
     let timestamp: Date
-    let bytesIn: UInt64           // cumul depuis le début de la session
+    let bytesIn: UInt64           // total since the start of the session
     let bytesOut: UInt64
     let throughputIn: Double      // bytes/sec
     let throughputOut: Double     // bytes/sec
-    let latency: Double?          // ms (nil si timeout)
-    let jitter: Double?           // ms (variation de latence)
-    let packetLoss: Double        // 0.0 à 1.0
+    let latency: Double?          // ms (nil on timeout)
+    let jitter: Double?           // ms (latency variation)
+    let packetLoss: Double        // 0.0 to 1.0
     let dnsResolutionTime: Double? // ms
-    /// Faux si rien n'a été reçu : ni compteur, ni réponse, ni octet entrant.
+    /// False if nothing was received: no counter, no response, no incoming byte.
     var isReceived = true
 
-    // MARK: - Formatage
+    // MARK: - Formatting
 
     static func formatThroughput(_ bytesPerSec: Double) -> String {
         formatBytes(bytesPerSec) + "/s"
@@ -84,12 +115,12 @@ struct MonitoringSample: Identifiable {
         formatBytes(Double(bytes))
     }
 
-    /// Puissances de 1 000, comme le Finder et les unités Mo et Go.
+    /// Powers of 1,000, like the Finder.
     private static func formatBytes(_ bytes: Double) -> String {
-        if bytes < 1e3 { return Measure.text(bytes, digits: 0, unit: "o") }
-        if bytes < 1e6 { return Measure.text(bytes / 1e3, digits: 1, unit: "ko") }
-        if bytes < 1e9 { return Measure.text(bytes / 1e6, digits: 1, unit: "Mo") }
-        return Measure.text(bytes / 1e9, digits: 2, unit: "Go")
+        if bytes < 1e3 { return Measure.text(bytes, digits: 0, unit: String(localized: "B")) }
+        if bytes < 1e6 { return Measure.text(bytes / 1e3, digits: 1, unit: String(localized: "kB")) }
+        if bytes < 1e9 { return Measure.text(bytes / 1e6, digits: 1, unit: String(localized: "MB")) }
+        return Measure.text(bytes / 1e9, digits: 2, unit: String(localized: "GB"))
     }
 
     static func formatLatency(_ ms: Double?) -> String {
@@ -98,7 +129,7 @@ struct MonitoringSample: Identifiable {
     }
 }
 
-// MARK: - Statistiques agrégées
+// MARK: - Aggregated statistics
 
 struct MonitoringStats {
     let avgLatency: Double?
@@ -115,12 +146,12 @@ struct MonitoringStats {
     let sampleCount: Int
     let duration: TimeInterval
 
-    /// Score de qualité réseau 0-100
+    /// Network quality score, 0-100
     var qualityScore: Int {
         guard sampleCount > 0 else { return 0 }
         var score = 100.0
 
-        // Latence (max -40 points)
+        // Latency (max -40 points)
         if let avg = avgLatency {
             if avg > 200 { score -= 40 }
             else if avg > 100 { score -= 30 }
@@ -145,7 +176,7 @@ struct MonitoringStats {
         return max(0, Int(score))
     }
 
-    /// Volume échangé sur la fenêtre ; 0 si le compteur a reculé.
+    /// Volume exchanged over the window; 0 if the counter went backwards.
     private static func volume(_ samples: [MonitoringSample], _ bytes: KeyPath<MonitoringSample, UInt64>) -> UInt64 {
         guard let first = samples.first?[keyPath: bytes], let last = samples.last?[keyPath: bytes],
               last > first else { return 0 }
@@ -155,7 +186,7 @@ struct MonitoringStats {
     static func compute(from samples: [MonitoringSample]) -> MonitoringStats {
         let latencies = samples.compactMap(\.latency)
         let jitters = samples.compactMap(\.jitter)
-        // Sans réception, un débit nul est une absence de donnée : il ne compte pas dans la moyenne.
+        // Without reception, zero throughput means missing data: it does not count in the average.
         let received = samples.filter(\.isReceived)
 
         return MonitoringStats(

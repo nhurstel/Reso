@@ -1,19 +1,19 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-// MARK: - Glisser-déposer dans la liste des profils
+// MARK: - Drag and drop in the profile list
 
 extension UTType {
-    /// Déclaré dans Info.plist. Propre à Reso : aucune autre app ne le fournit ni ne l'accepte.
+    /// Declared in Info.plist. Specific to Reso: no other app provides or accepts it.
     static let profileListItem = UTType(exportedAs: "com.reso.profile-list-item")
 }
 
-/// Ce qui est en train d'être déplacé.
+/// What is being moved.
 enum ListDrag: Equatable {
     case profiles(Set<UUID>)
     case group(String)
 
-    /// Le contenu reste dans la vue : seul le type voyage, pour reconnaître un glissement de Reso.
+    /// The content stays in the view: only the type travels, to recognize a drag from Reso.
     var provider: NSItemProvider {
         let provider = NSItemProvider()
         provider.registerDataRepresentation(
@@ -27,9 +27,9 @@ enum ListDrag: Equatable {
 }
 
 enum DropPlace: Equatable {
-    /// Dans le groupe visé.
+    /// In the target group.
     case inside
-    /// Avant ou après la ligne visée.
+    /// Before or after the target row.
     case edge(VerticalEdge)
 }
 
@@ -38,12 +38,12 @@ struct DropMark: Equatable {
     let place: DropPlace
 }
 
-/// Zone de dépôt avec son repère : un trait entre deux lignes, un cadre autour d'un groupe.
+/// Drop zone with its marker: a line between two rows, a frame around a group.
 struct DropZone: ViewModifier {
     let target: String
     @Binding var drag: ListDrag?
     @Binding var mark: DropMark?
-    /// Selon la moitié survolée. Nil : dépôt refusé.
+    /// Depends on the hovered half. Nil: drop refused.
     let place: (ListDrag, VerticalEdge) -> DropPlace?
     let onDrop: (ListDrag, DropPlace) -> Void
     @State private var height: CGFloat = 0
@@ -91,7 +91,7 @@ struct DropZone: ViewModifier {
         func dropUpdated(info: DropInfo) -> DropProposal? {
             let place = place(info)
             zone.mark = place.map { DropMark(target: zone.target, place: $0) }
-            // `onDrag` n'autorise que la copie : proposer un déplacement ferait refuser le dépôt par macOS.
+            // `onDrag` only allows copying: proposing a move would make macOS refuse the drop.
             return DropProposal(operation: place == nil ? .forbidden : .copy)
         }
 

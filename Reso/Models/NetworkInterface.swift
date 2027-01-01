@@ -9,18 +9,18 @@ struct NetworkInterface: Identifiable, Hashable {
     let displayName: String         // "Wi-Fi", "Ethernet"…
     let type: InterfaceType
 
-    var isActive: Bool              // a une adresse IP valide
+    var isActive: Bool              // has a valid IP address
     var ipv4Address: String?
     var subnetMask: String?
     var gateway: String?
     var macAddress: String?
     var dns: [String]
-    var ssid: String?               // Wi-Fi seulement
+    var ssid: String?               // Wi-Fi only
     var ipv6Address: String?
-    var isLinkActive = false        // câble branché ou Wi-Fi associé, même sans adresse IP
-    var hasDefaultRoute = false     // reliée à Internet : présélectionnée, jamais présentée à part
-    var ipv4Method: IPv4Method?     // réglage enregistré ; nil si inconnu
-    var configuredDNS: [String] = []  // serveurs saisis, hors DHCP
+    var isLinkActive = false        // cable plugged in or Wi-Fi associated, even without an IP address
+    var hasDefaultRoute = false     // connected to the Internet: preselected, never shown separately
+    var ipv4Method: IPv4Method?     // saved setting; nil if unknown
+    var configuredDNS: [String] = []  // servers entered by hand, excluding DHCP
 
     // MARK: - IPv4Method
 
@@ -30,13 +30,19 @@ struct NetworkInterface: Identifiable, Hashable {
 
     // MARK: - InterfaceType
 
-    enum InterfaceType: String, Hashable {
-        case wifi        = "Wi-Fi"
-        case ethernet    = "Ethernet"
-        case thunderbolt = "Pont Thunderbolt"
-        case vpn         = "VPN"
-        case loopback    = "Boucle locale"
-        case other       = "Autre"
+    enum InterfaceType: Hashable {
+        case wifi, ethernet, thunderbolt, vpn, loopback, other
+
+        var label: String {
+            switch self {
+            case .wifi:        return "Wi-Fi"
+            case .ethernet:    return "Ethernet"
+            case .thunderbolt: return String(localized: "Thunderbolt Bridge")
+            case .vpn:         return "VPN"
+            case .loopback:    return String(localized: "Loopback")
+            case .other:       return String(localized: "Other")
+            }
+        }
 
         var sortOrder: Int {
             switch self {
@@ -71,12 +77,12 @@ struct NetworkInterface: Identifiable, Hashable {
 
     var summary: String {
         if let ip = ipv4Address { return ip }
-        if isActive { return "Actif" }
-        return "Inactif"
+        if isActive { return String(localized: "Active") }
+        return String(localized: "Inactive")
     }
 }
 
-// MARK: - Mock data (pour previews)
+// MARK: - Mock data (for previews)
 
 extension NetworkInterface {
     static let mockWifi = NetworkInterface(

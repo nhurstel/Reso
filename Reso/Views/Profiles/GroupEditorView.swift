@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - GroupEditorView
-// Création et modification d'un groupe : son nom et, si besoin, les profils qu'il contient.
+// Creating and editing a group: its name and, if needed, the profiles it contains.
 
 struct GroupEditorView: View {
     @State var draft: ProfileViewModel.GroupDraft
@@ -13,13 +13,13 @@ struct GroupEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(isNew ? "Nouveau groupe" : "Modifier le groupe")
+            PageHeader(isNew ? String(localized: "New group") : String(localized: "Edit group"))
             Rule()
             TextInput(
-                label: "Nom", text: $draft.name, example: "Tournée",
+                label: String(localized: "Name"), text: $draft.name, example: String(localized: "Workshop"),
                 error: draft.nameError(existing: profileStore.groupNames), autofocus: true, onSubmit: save)
             .padding(DashboardTheme.margin)
-            Text("Profils, facultatif : \(draft.members.count) sur \(profileStore.profiles.count)")
+            Text("Profiles, optional: \(draft.members.count) of \(profileStore.profiles.count)")
                 .bold()
                 .padding(.horizontal, DashboardTheme.margin)
                 .padding(.bottom, 8)
@@ -46,7 +46,7 @@ struct GroupEditorView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(profile.name)
                 if !profile.groupName.isEmpty, profile.groupName != draft.original {
-                    Text("Actuellement dans « \(profile.groupName) »").caption()
+                    Text("Currently in “\(profile.groupName)”").caption()
                 }
             }
             .lineLimit(1)
@@ -57,10 +57,10 @@ struct GroupEditorView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Spacer()
-            Button("Annuler") { profileVM.groupDraft = nil }
+            Button("Cancel") { profileVM.groupDraft = nil }
                 .buttonStyle(.framed)
                 .keyboardShortcut(.cancelAction)
-            Button(isNew ? "Créer le groupe" : "Enregistrer le groupe", action: save)
+            Button(isNew ? "Create Group" : "Save Group", action: save)
                 .buttonStyle(.prominent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!canSave)
@@ -74,9 +74,9 @@ struct GroupEditorView: View {
     }
 }
 
-// MARK: - Déplacer vers un groupe
+// MARK: - Moving to a group
 
-/// Pour un profil ou pour toute la sélection.
+/// For one profile or for the whole selection.
 struct MoveToGroupMenu: View {
     let ids: Set<UUID>
     @EnvironmentObject var profileVM: ProfileViewModel
@@ -92,9 +92,9 @@ struct MoveToGroupMenu: View {
                 .disabled(currentGroups == [name])
         }
         if !profileStore.groupNames.isEmpty { Divider() }
-        Button("Créer un groupe…") { profileVM.createGroup(with: ids) }
+        Button("New Group…") { profileVM.createGroup(with: ids) }
         if currentGroups != [""] {
-            Button("Retirer du groupe") { profileVM.move(ids, to: "") }
+            Button("Remove from Group") { profileVM.move(ids, to: "") }
         }
     }
 }

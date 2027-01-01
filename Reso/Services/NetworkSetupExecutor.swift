@@ -2,22 +2,22 @@ import Foundation
 
 // MARK: - NetworkSetupExecutor
 
-/// Exécution injectable d'un lot de commandes privilégiées.
+/// Injectable execution of a batch of privileged commands.
 protocol NetworkSetupExecutor: Sendable {
-    /// Exécute les commandes dans l'ordre et s'arrête à la première erreur.
-    /// En cas d'échec, `rollback` est exécuté, puis l'erreur d'origine est propagée.
+    /// Runs the commands in order and stops at the first error.
+    /// On failure, `rollback` is run, then the original error is rethrown.
     func execute(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand]) async throws
 }
 
 // MARK: - RealNetworkSetupExecutor
-// macOS laisse un administrateur changer les réglages réseau sans mot de passe, sauf si
-// l'option « Exiger un mot de passe d’administrateur… » est activée. `networksetup` en juge
-// lui-même : le lot est essayé tel quel. S'il refuse, le service prend le relais quand
-// l'utilisateur l'a installé ; sinon, une invite apparaît.
+// macOS lets an administrator change network settings without a password, unless the
+// "Require an administrator password…" option is on. `networksetup` decides
+// by itself: the batch is tried as is. If it refuses, the service takes over when
+// the user has installed it; otherwise, a prompt appears.
 
 struct RealNetworkSetupExecutor: NetworkSetupExecutor {
 
-    /// « Command requires admin privileges. » : refus prononcé avant toute modification.
+    /// "Command requires admin privileges.": refused before any change.
     static let refusedStatus: Int32 = 14
 
     private struct Refused: Error {}
@@ -34,11 +34,11 @@ struct RealNetworkSetupExecutor: NetworkSetupExecutor {
         if await service.status() == .active {
             return try await runEach(commands, rollback: rollback, with: service.run)
         }
-        // Un seul script, donc une seule invite, retour arrière compris.
+        // A single script, hence a single prompt, rollback included.
         try await runAsAdministrator(Self.script(commands, rollback: rollback))
     }
 
-    /// Demande à macOS, sans rien changer : le service nommé n'existe pas.
+    /// Asks macOS without changing anything: the named service does not exist.
     static func isPasswordRequired() async -> Bool {
         let probe = PrivilegedCommand.networksetup("-setdnsservers", ["Reso-Service-Inexistant", "192.0.2.1"])
         return (try? await runDirectly(probe))?.status == refusedStatus
@@ -48,7 +48,7 @@ struct RealNetworkSetupExecutor: NetworkSetupExecutor {
 
     private static let runDirectly: Runner = { try await ProcessRunner.run($0.executable, $0.arguments) }
 
-    /// - Throws: `Refused` si macOS exige un mot de passe ; aucun réglage n'a alors changé.
+    /// - Throws: `Refused` if macOS requires a password; no setting has changed in that case.
     private func runEach(
         _ commands: [PrivilegedCommand], rollback: [PrivilegedCommand], with runner: Runner
     ) async throws {
@@ -79,12 +79,12 @@ struct RealNetworkSetupExecutor: NetworkSetupExecutor {
         do {
             try await run(command, with: runner)
         } catch {
-            ResoLogger.apply.error("Retour arrière incomplet (\(command.subcommand)) : \(error.localizedDescription)")
+            ResoLogger.apply.error("Incomplete rollback (\(command.subcommand)): \(error.localizedDescription)")
         }
     }
 
-    /// `do shell script` ne remonte que stderr, alors que `networksetup` écrit ses erreurs
-    /// sur stdout : la sortie est redirigée, et celle du retour arrière ignorée.
+    /// `do shell script` only reports stderr, whereas `networksetup` writes its errors
+    /// to stdout: the output is redirected, and that of the rollback ignored.
     static func script(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand]) -> String {
         func line(_ command: PrivilegedCommand) -> String {
             ([command.executable] + command.arguments).map(ShellQuoting.posix).joined(separator: " ")

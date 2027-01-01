@@ -40,18 +40,18 @@ final class SpeedTestViewModel: ObservableObject {
         reset()
 
         testTask = Task {
-            // Phase 1 — Latence
+            // Phase 1: latency
             phase = .measuringLatency
             latencyMs = await SpeedTestService.measureLatency()
             guard !Task.isCancelled else { return }
 
             if latencyMs == nil {
-                errorMessage = "Test impossible : serveur Cloudflare inaccessible. Vérifier la connexion à Internet, puis recommencer."
+                errorMessage = String(localized: "Test not possible: Cloudflare server unreachable. Check the Internet connection, then try again.")
                 phase = .idle
                 return
             }
 
-            // Phase 2 — Débit descendant
+            // Phase 2: download
             phase = .measuringDownload
             liveDownloadMbps = 0
             downloadMbps = await SpeedTestService.measureDownload { [weak self] mbps in
@@ -62,18 +62,18 @@ final class SpeedTestViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
 
             if downloadMbps == nil {
-                errorMessage = "Mesure du débit descendant impossible : connexion instable ou délai dépassé. Lancer de nouveau le test."
+                errorMessage = String(localized: "Download measurement failed: unstable connection or timeout. Run the test again.")
                 phase = .idle
                 return
             }
 
-            // Phase 3 — Débit montant
+            // Phase 3: upload
             phase = .measuringUpload
             uploadMbps = await SpeedTestService.measureUpload()
             guard !Task.isCancelled else { return }
 
             if uploadMbps == nil {
-                errorMessage = "Mesure du débit montant impossible : aucune réponse du serveur. Lancer de nouveau le test."
+                errorMessage = String(localized: "Upload measurement failed: no response from the server. Run the test again.")
             }
             finishedAt = Date()
             phase = .done
@@ -97,7 +97,7 @@ final class SpeedTestViewModel: ObservableObject {
         phase = .idle
     }
 
-    /// Valeur à afficher dans la jauge selon la phase courante.
+    /// Value to show in the gauge for the current phase.
     var gaugeValue: Double {
         switch phase {
         case .measuringDownload: return liveDownloadMbps

@@ -2,8 +2,8 @@ import AppKit
 import CoreLocation
 
 // MARK: - LocationPermissionService
-// Depuis macOS 14, le nom du réseau Wi-Fi n'est lisible qu'avec l'autorisation de localisation.
-// Reso ne lit jamais la position : seule l'autorisation compte pour AutoSwitch.
+// Since macOS 14, the Wi-Fi network name can only be read with location access.
+// Reso never reads the location: only the permission matters to AutoSwitch.
 
 @MainActor
 final class LocationPermissionService: NSObject, ObservableObject {
@@ -14,7 +14,7 @@ final class LocationPermissionService: NSObject, ObservableObject {
 
     @Published private(set) var status: Status = .notDetermined
 
-    /// Appelé quand l'autorisation est accordée, pour relire le nom du réseau.
+    /// Called when access is granted, to read the network name again.
     var onAuthorized: (() -> Void)?
 
     private let manager = CLLocationManager()
@@ -25,7 +25,7 @@ final class LocationPermissionService: NSObject, ObservableObject {
         manager.delegate = self
     }
 
-    /// Affiche la demande système, ou ouvre les Réglages si l'utilisateur a déjà refusé.
+    /// Shows the system prompt, or opens System Settings if the user has already refused.
     func request() {
         switch status {
         case .authorized:

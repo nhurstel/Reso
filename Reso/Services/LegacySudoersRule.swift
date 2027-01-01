@@ -1,10 +1,10 @@
 import Foundation
 
 // MARK: - LegacySudoersRule
-// Jusqu'à la Beta 1.5, Reso pouvait installer une règle sudoers pour éviter le mot de passe.
-// Elle ne sert plus et valait pour toutes les apps du compte : il reste à la supprimer.
+// Until Beta 1.5, Reso could install a sudoers rule to avoid the password.
+// It is no longer used and applied to every app of the account: it remains to be removed.
 
-/// Client injectable : les tests ne touchent jamais /etc/sudoers.d.
+/// Injectable client: tests never touch /etc/sudoers.d.
 struct LegacySudoersRule: Sendable {
     var isInstalled: @Sendable () -> Bool
     var remove: @Sendable () async throws -> Void
@@ -22,6 +22,6 @@ struct LegacySudoersRule: Sendable {
         }
     )
 
-    /// Aucune règle (aperçus et tests).
+    /// No rule (previews and tests).
     static let absent = LegacySudoersRule(isInstalled: { false }, remove: {})
 }

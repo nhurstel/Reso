@@ -4,7 +4,7 @@ import SwiftUI
 // MARK: - Surface
 
 extension View {
-    /// Police, encre et fond de la charte. À poser à la racine de chaque fenêtre et de chaque feuille.
+    /// Font, ink and background of the style guide. To set at the root of each window and sheet.
     func appSurface() -> some View {
         self
             .font(DashboardTheme.bodyFont)
@@ -14,7 +14,7 @@ extension View {
             .background(DashboardTheme.background.ignoresSafeArea())
     }
 
-    /// Fond d'un bloc. Les composants placés dessus prennent l'encre correspondante.
+    /// Background of a block. The components placed on it take the matching ink.
     func onSupport(_ support: Support, radius: CGFloat = DashboardTheme.radius) -> some View {
         self
             .foregroundStyle(support.ink)
@@ -22,7 +22,7 @@ extension View {
             .environment(\.support, support)
     }
 
-    /// Légende, note ou donnée périmée.
+    /// Caption, note or outdated data.
     func caption() -> some View {
         self
             .font(DashboardTheme.captionFont)
@@ -30,9 +30,9 @@ extension View {
     }
 }
 
-// MARK: - Filet
+// MARK: - Rule
 
-/// Filet de séparation, adouci. À partir de 2 px, il porte une information et prend la couleur de l'encre.
+/// Softened separator. From 2 px, it carries information and takes the ink color.
 struct Rule: View {
     var thickness: CGFloat = DashboardTheme.Stroke.normal
     var axis: Axis = .horizontal
@@ -45,11 +45,11 @@ struct Rule: View {
     }
 }
 
-// MARK: - Graduations
+// MARK: - Tick marks
 
-/// Traits de 1 px tous les 6 px, épaissis à 4 px jusqu'à la valeur atteinte.
+/// 1 px strokes every 6 px, thickened to 4 px up to the value reached.
 struct Graduations: View {
-    /// Nombre de traits épaissis.
+    /// Number of thickened strokes.
     let filled: Int
     @Environment(\.support) private var support
 
@@ -73,7 +73,7 @@ struct Graduations: View {
     }
 }
 
-/// Avancement d'une action. Toujours accompagné d'un texte.
+/// Progress of an action. Always accompanied by a text.
 struct ProgressLine: View {
     let label: String
     let value: Double
@@ -90,7 +90,7 @@ struct ProgressLine: View {
     }
 }
 
-// MARK: - Action en cours
+// MARK: - Action in progress
 
 private struct BusyKey: EnvironmentKey {
     static let defaultValue = false
@@ -103,8 +103,8 @@ extension EnvironmentValues {
     }
 }
 
-/// Bouton d'une action qui dure. Pendant l'action, cinq graduations remplacent le texte,
-/// la largeur ne change pas et un second appui est sans effet, à la souris comme au clavier.
+/// Button of an action that takes time. During the action, five tick marks replace the text,
+/// the width does not change and a second press has no effect, with the mouse or the keyboard.
 struct ActionButton: View {
     let title: String
     let isBusy: Bool
@@ -119,7 +119,7 @@ struct ActionButton: View {
     var body: some View {
         Button(title, action: press)
             .environment(\.isBusy, isBusy)
-            .accessibilityValue(isBusy ? "Action en cours" : "")
+            .accessibilityValue(isBusy ? "In progress" : "")
     }
 
     func press() {
@@ -131,7 +131,7 @@ struct ActionButton: View {
 struct BusyGraduations: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Un passage dure 600 ms, en six pas. Fixe si le système réduit les animations.
+    /// One pass takes 600 ms, in six steps. Still if the system reduces motion.
     static let interval = 0.1
 
     var body: some View {
@@ -148,10 +148,10 @@ struct BusyGraduations: View {
     }
 }
 
-// MARK: - Boutons
+// MARK: - Buttons
 
-/// Cadre de 1 px, rempli au survol. `isProminent` : bouton principal, cadre de 2 px et texte en gras,
-/// un seul par écran. `isCompact` : action placée dans une ligne ou un en-tête.
+/// 1 px frame, filled on hover. `isProminent`: main button, 2 px frame and bold text,
+/// only one per screen. `isCompact`: action placed in a row or a header.
 struct FramedButtonStyle: ButtonStyle {
     var isProminent = false
     var isCompact = false
@@ -196,7 +196,7 @@ struct FramedButtonStyle: ButtonStyle {
     }
 }
 
-/// Lien vers un autre écran : souligné de 1 px, 2 px au survol.
+/// Link to another screen: 1 px underline, 2 px on hover.
 struct TextLinkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         LinkButton(configuration: configuration)
@@ -215,7 +215,7 @@ struct TextLinkButtonStyle: ButtonStyle {
                 .fixedSize()
                 .padding(.bottom, 3)
                 .overlay(alignment: .bottom) {
-                    // Le haut du trait est fixe : le survol l'épaissit vers le bas.
+                    // The top of the stroke is fixed: hovering thickens it downwards.
                     Rectangle()
                         .fill(support.ink)
                         .frame(height: isStrong ? DashboardTheme.Stroke.focus : DashboardTheme.Stroke.normal)
@@ -238,11 +238,11 @@ extension ButtonStyle where Self == TextLinkButtonStyle {
     static var textLink: TextLinkButtonStyle { TextLinkButtonStyle() }
 }
 
-// MARK: - Barre d'icônes
+// MARK: - Icon bar
 
 struct IconAction: Identifiable {
     let title: String
-    /// Symbole SF.
+    /// SF Symbol.
     let symbol: String
     let shortcut: String
     var isDisabled = false
@@ -251,7 +251,7 @@ struct IconAction: Identifiable {
     var id: String { title }
 }
 
-/// Le nom de l'action survolée s'affiche aussitôt à côté : l'infobulle de macOS met plus d'une seconde.
+/// The name of the hovered action appears next to it at once: the macOS tooltip takes over a second.
 struct IconToolbar: View {
     let actions: [IconAction]
     @State private var hovered: String?
@@ -289,14 +289,14 @@ struct IconToolbar: View {
             }
             Spacer(minLength: 0)
         }
-        // Hauteur fixe : le texte au survol ne déplace pas la liste.
+        // Fixed height: the hover text does not move the list.
         .frame(height: 32)
     }
 }
 
-// MARK: - Onglets
+// MARK: - Tabs
 
-/// L'onglet actif est en gras et souligné de 3 px. Un filet adouci signale le survol des autres.
+/// The active tab is bold with a 3 px underline. A softened rule shows the hover of the others.
 struct TabLinks<Value: Hashable>: View {
     let label: String
     let options: [Value]
@@ -322,7 +322,7 @@ private struct TabLink: View {
 
     var body: some View {
         Button(action: action) {
-            // Le texte gras masqué réserve la largeur : les onglets ne bougent pas.
+            // The hidden bold text reserves the width: the tabs do not move.
             ZStack(alignment: .leading) {
                 Text(title).bold().hidden()
                 Text(title).bold(isSelected)
@@ -344,9 +344,9 @@ private struct TabLink: View {
     }
 }
 
-// MARK: - Champs
+// MARK: - Fields
 
-/// Libellé au-dessus, erreur ou précision en dessous.
+/// Label above, error or detail below.
 struct Field<Content: View>: View {
     let label: String
     var error: String?
@@ -368,7 +368,7 @@ struct Field<Content: View>: View {
     }
 }
 
-/// Erreur placée sous un champ ou un résultat.
+/// Error placed under a field or a result.
 struct ErrorText: View {
     let message: String
 
@@ -381,7 +381,7 @@ struct ErrorText: View {
     }
 }
 
-/// Ligne sous le texte : 1 px, 2 px au survol, 4 px pendant la saisie, 3 px critiques en erreur.
+/// Line under the text: 1 px, 2 px on hover, 4 px while typing, 3 px critical on error.
 struct FieldLine: ViewModifier {
     let isFocused: Bool
     var hasError = false
@@ -410,7 +410,7 @@ struct FieldLine: ViewModifier {
     }
 }
 
-/// Aligne un bouton sur la ligne des champs voisins, même si une erreur s'affiche en dessous.
+/// Aligns a button with the line of the neighboring fields, even if an error appears below.
 extension VerticalAlignment {
     private enum FieldLineAlignment: AlignmentID {
         static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.bottom] }
@@ -425,7 +425,7 @@ struct TextInput: View {
     var example = ""
     var error: String?
     var hint: String?
-    /// Adresse, port ou autre donnée technique : police à chasse fixe.
+    /// Address, port or other technical data: monospaced font.
     var isData = false
     var autofocus = false
     var onSubmit: () -> Void = {}
@@ -446,7 +446,7 @@ struct TextInput: View {
     }
 }
 
-/// Nombre saisi au clavier ou réglé avec les flèches.
+/// Number typed with the keyboard or set with the arrows.
 struct NumberInput: View {
     let label: String
     @Binding var value: Int
@@ -472,7 +472,7 @@ struct NumberInput: View {
         .onAppear { text = String(value) }
         .onDisappear(perform: commit)
         .onChange(of: value) { text = String($0) }
-        // Enregistré en fin de saisie : « 150 » passe par « 1 » puis « 15 ».
+        // Saved at the end of typing: "150" goes through "1" then "15".
         .onChange(of: isFocused) { if !$0 { commit() } }
     }
 
@@ -481,7 +481,7 @@ struct NumberInput: View {
         text = String(value)
     }
 
-    /// Ramené aux limites. Nil si le texte n'est pas un nombre entier.
+    /// Clamped to the limits. Nil if the text is not a whole number.
     static func value(from text: String, in range: ClosedRange<Int>) -> Int? {
         guard let number = Int(text.trimmingCharacters(in: .whitespaces)) else { return nil }
         return min(max(number, range.lowerBound), range.upperBound)
@@ -490,7 +490,7 @@ struct NumberInput: View {
 
 struct SearchField: View {
     let label: String
-    /// Données parcourues par la recherche.
+    /// Data covered by the search.
     let hint: String
     @Binding var text: String
     @FocusState private var isFocused: Bool
@@ -504,7 +504,7 @@ struct SearchField: View {
                     .focused($isFocused)
                     .onExitCommand { text = "" }
                 if !text.isEmpty {
-                    Button("Effacer la recherche") { text = "" }.buttonStyle(.compact)
+                    Button("Clear Search") { text = "" }.buttonStyle(.compact)
                 }
             }
             .modifier(FieldLine(isFocused: isFocused))
@@ -512,7 +512,7 @@ struct SearchField: View {
     }
 }
 
-/// Menu déroulant natif, présenté comme un champ : libellé, valeur sur une ligne et chevron.
+/// Native pop-up menu, presented as a field: label, value on a line and chevron.
 struct SelectMenu<Value: Hashable>: View {
     let label: String
     let options: [Value]
@@ -549,9 +549,9 @@ private struct SelectButtonStyle: ButtonStyle {
     }
 }
 
-// MARK: - Choix
+// MARK: - Choices
 
-/// Carré ou cercle de 1 px, 2 px au survol, plein une fois retenu.
+/// 1 px square or circle, 2 px on hover, filled once selected.
 private struct ChoiceMark: View {
     let isOn: Bool
     let isRound: Bool
@@ -612,7 +612,7 @@ extension ToggleStyle where Self == CheckboxStyle {
     static var square: CheckboxStyle { CheckboxStyle() }
 }
 
-/// Choix exclusif entre deux ou trois valeurs.
+/// Exclusive choice between two or three values.
 struct RadioGroup<Value: Hashable>: View {
     let label: String
     let options: [Value]
@@ -645,7 +645,7 @@ struct RadioGroup<Value: Hashable>: View {
     }
 }
 
-// MARK: - Titres
+// MARK: - Titles
 
 struct PageHeader<Actions: View>: View {
     let title: String
@@ -687,7 +687,7 @@ struct SectionTitle: View {
     }
 }
 
-/// Liste vide : un constat, puis l'action possible.
+/// Empty list: a statement, then the possible action.
 struct EmptyState: View {
     let message: String
     var detail: String?
@@ -705,11 +705,11 @@ struct EmptyState: View {
     }
 }
 
-// MARK: - Bandeau
+// MARK: - Notice
 
-/// Message en haut de l'écran. Fond rouge : état critique. Fond neutre plein : connexion perdue.
+/// Message at the top of the screen. Red background: critical state. Solid neutral background: connection lost.
 struct NoticeBar<Actions: View>: View {
-    /// Nil : information sans état, donc sans symbole.
+    /// Nil: information without a state, hence without a symbol.
     let level: StatusLevel?
     let title: String
     var message: String?
@@ -743,7 +743,7 @@ struct NoticeBar<Actions: View>: View {
     }
 }
 
-// MARK: - Données
+// MARK: - Data
 
 struct MonoText: View {
     let text: String
@@ -757,9 +757,9 @@ struct MonoText: View {
     }
 }
 
-/// Intitulé et valeur. La copie est proposée au survol, au clavier, dans le menu contextuel
-/// et dans les actions de VoiceOver. Avec `onEdit`, la valeur est soulignée comme un champ
-/// et s'ouvre à la modification.
+/// Label and value. Copying is offered on hover, with the keyboard, in the context menu
+/// and in the VoiceOver actions. With `onEdit`, the value is underlined like a field
+/// and opens for editing.
 struct DataRow: View {
     let label: String
     let value: String
@@ -792,7 +792,7 @@ struct DataRow: View {
                         .modifier(FieldLine(isFocused: false))
                 }
                 .buttonStyle(.plain)
-                .help("Modifier : \(label.lowercased())")
+                .help("Edit: \(label)")
             } else {
                 Text(value)
                     .font(isData ? DashboardTheme.dataFont : DashboardTheme.bodyFont)
@@ -802,10 +802,10 @@ struct DataRow: View {
             Spacer(minLength: 0)
         }
         .frame(minHeight: 26)
-        // Posé sur la ligne : invisible, le bouton ne réduit pas la place de la valeur.
+        // Laid over the row: while invisible, the button does not take space from the value.
         .overlay(alignment: .trailing) {
             if isCopyable {
-                Button("Copier la valeur") { value.copyToPasteboard() }
+                Button("Copy Value") { value.copyToPasteboard() }
                     .buttonStyle(.compact)
                     .background(support.fill)
                     .focused($isCopyFocused)
@@ -815,19 +815,19 @@ struct DataRow: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .contextMenu {
-            if let onEdit { Button("Modifier la valeur", action: onEdit) }
-            if isCopyable { Button("Copier la valeur") { value.copyToPasteboard() } }
+            if let onEdit { Button("Edit Value", action: onEdit) }
+            if isCopyable { Button("Copy Value") { value.copyToPasteboard() } }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(value)
         .accessibilityAddTraits(onEdit == nil ? [] : .isButton)
         .accessibilityAction { onEdit?() }
-        .accessibilityAction(named: "Copier la valeur") { if isCopyable { value.copyToPasteboard() } }
+        .accessibilityAction(named: "Copy Value") { if isCopyable { value.copyToPasteboard() } }
     }
 }
 
-/// Carte de valeurs, une par sujet, sous un intertitre.
+/// Card of values, one per subject, under a subheading.
 struct DataSection<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
@@ -850,9 +850,9 @@ struct DataSection<Content: View>: View {
     }
 }
 
-// MARK: - Sections d'une liste
+// MARK: - List sections
 
-/// Intitulé d'une section, avec son nombre d'éléments.
+/// Title of a section, with its number of items.
 struct ListSectionTitle: View {
     let title: String
     let count: Int
@@ -870,7 +870,7 @@ struct ListSectionTitle: View {
     }
 }
 
-/// Flèche d'un contenu repliable.
+/// Arrow of collapsible content.
 struct DisclosureMark: View {
     let isExpanded: Bool
 
@@ -881,7 +881,7 @@ struct DisclosureMark: View {
     }
 }
 
-/// Groupe de réglages sous un intertitre.
+/// Group of settings under a subheading.
 struct FormSection<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
@@ -903,11 +903,11 @@ struct FormSection<Content: View>: View {
     }
 }
 
-// MARK: - Tableaux
+// MARK: - Tables
 
-/// Largeur et alignement d'une colonne, communs à l'en-tête et aux lignes.
+/// Width and alignment of a column, shared by the header and the rows.
 struct Column {
-    /// Nil : la colonne occupe la place restante.
+    /// Nil: the column takes the remaining space.
     var width: CGFloat?
     var alignment: Alignment = .leading
 }
@@ -923,7 +923,7 @@ extension View {
     }
 }
 
-/// En-tête de tableau, souligné de 3 px.
+/// Table header, with a 3 px underline.
 struct TableHeader<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -938,7 +938,7 @@ struct TableHeader<Content: View>: View {
     }
 }
 
-/// Titre de colonne qui trie le tableau. Une flèche indique le sens du tri actif.
+/// Column title that sorts the table. An arrow shows the direction of the active sort.
 struct SortHeader: View {
     let title: String
     let isActive: Bool
@@ -954,13 +954,13 @@ struct SortHeader: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .accessibilityLabel("Trier par \(title.lowercased())")
+        .accessibilityLabel("Sort by \(title)")
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }
 
-/// Ligne de tableau ou de liste, séparée par un filet adouci. Sélection : surface teintée,
-/// barre de 5 px et gras. État critique : ligne entière sur fond rouge.
+/// Table or list row, separated by a softened rule. Selection: tinted surface,
+/// 5 px bar and bold. Critical state: whole row on a red background.
 struct RowStyle: ViewModifier {
     var isSelected = false
     var isHovered = false
@@ -994,7 +994,7 @@ struct RowStyle: ViewModifier {
     }
 }
 
-/// Ligne sélectionnable. `hasRule` : filet sous la ligne, inutile dans une liste déjà coupée en sections.
+/// Selectable row. `hasRule`: rule under the row, useless in a list already split into sections.
 struct RowButtonStyle: ButtonStyle {
     let isSelected: Bool
     var hasRule = true
@@ -1018,10 +1018,10 @@ struct RowButtonStyle: ButtonStyle {
     }
 }
 
-// MARK: - Sélection au clavier
+// MARK: - Keyboard selection
 
 extension View {
-    /// Flèches haut et bas dans une liste. `move` reçoit -1 ou +1.
+    /// Up and down arrows in a list. `move` receives -1 or +1.
     func arrowSelection(isFocused: FocusState<Bool>.Binding, move: @escaping (Int) -> Void) -> some View {
         modifier(ArrowSelection(isFocused: isFocused, move: move))
     }
@@ -1042,7 +1042,7 @@ private struct ArrowSelection: ViewModifier {
                 default:    break
                 }
             }
-        // La barre de sélection indique déjà la position.
+        // The selection bar already shows the position.
         if #available(macOS 14.0, *) {
             list.focusEffectDisabled()
         } else {
@@ -1052,17 +1052,17 @@ private struct ArrowSelection: ViewModifier {
 }
 
 extension Array where Element: Equatable {
-    /// Élément voisin de `current`, sans dépasser les extrémités.
+    /// Neighbor of `current`, without going past the ends.
     func neighbor(of current: Element?, offset: Int) -> Element? {
         guard let current, let index = firstIndex(of: current) else { return first }
         return self[Swift.min(Swift.max(index + offset, 0), count - 1)]
     }
 }
 
-// MARK: - Presse-papiers
+// MARK: - Pasteboard
 
 extension String {
-    /// Copie cette chaîne dans le presse-papiers système.
+    /// Copies this string to the system pasteboard.
     func copyToPasteboard() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(self, forType: .string)
@@ -1072,7 +1072,7 @@ extension String {
 // MARK: - VoiceOver
 
 enum Announcement {
-    /// Annonce un message affiché hors du focus de VoiceOver.
+    /// Announces a message displayed outside the VoiceOver focus.
     static func post(_ message: String) {
         guard !message.isEmpty else { return }
         NSAccessibility.post(

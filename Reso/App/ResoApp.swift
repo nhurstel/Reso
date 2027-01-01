@@ -9,14 +9,14 @@ struct ResoApp: App {
     @StateObject private var updater = UpdaterService()
     @AppStorage(AppSettings.appearanceModeKey) private var appearanceRaw: String = AppearanceMode.auto.rawValue
 
-    /// @State (pas @AppStorage) pour éviter le hang XCTest :
-    /// @AppStorage enregistre un observer KVO UserDefaults que SwiftUI
-    /// évalue au moment de la création de la scène — ce qui bloque
-    /// dans le contexte XCTest avant l'établissement de la connexion.
+    /// @State (not @AppStorage) to avoid an XCTest hang:
+    /// @AppStorage registers a UserDefaults KVO observer that SwiftUI
+    /// evaluates when the scene is created, which blocks
+    /// in the XCTest context before the connection is established.
     @State private var menuBarEnabled: Bool
 
     init() {
-        // Pendant les tests : pas de MenuBarExtra
+        // During tests: no MenuBarExtra
         let enabled = !AppEnvironment.isRunningTests && AppSettings.isMenuBarEnabled()
         _menuBarEnabled = State(initialValue: enabled)
     }
@@ -34,7 +34,7 @@ struct ResoApp: App {
     }
 
     var body: some Scene {
-        // Fenêtre principale
+        // Main window
         Window("Reso", id: "main") {
             MainView()
                 .environmentObject(viewModel)
@@ -57,21 +57,21 @@ struct ResoApp: App {
                     NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
                         .receive(on: RunLoop.main)
                 ) { _ in
-                    // Sync le @State menuBarEnabled avec les changements
-                    // écrits par SettingsView (@AppStorage) dans UserDefaults.
+                    // Keep the menuBarEnabled @State in sync with the changes
+                    // SettingsView writes (@AppStorage) to UserDefaults.
                     guard !AppEnvironment.isRunningTests else { return }
                     let enabled = AppSettings.isMenuBarEnabled()
                     if menuBarEnabled != enabled { menuBarEnabled = enabled }
                 }
         }
-        // Le fond de la fenêtre va jusqu'en haut, sans barre grise.
+        // The window background goes all the way up, without a gray bar.
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1040, height: 680)
         .commands {
             ResoCommands(viewModel: viewModel, debugConsole: debugConsole, updater: updater)
         }
 
-        // Fenêtre des réglages (⌘,)
+        // Settings window (⌘,)
         Settings {
             SettingsView()
                 .environmentObject(viewModel)
@@ -86,15 +86,15 @@ struct ResoApp: App {
                 .preferredColorScheme(colorScheme)
         }
 
-        Window("À propos de Reso", id: AboutView.windowID) {
+        Window("About Reso", id: AboutView.windowID) {
             AboutView().preferredColorScheme(colorScheme)
         }
         .windowResizability(.contentSize)
-        // Ouverte par le menu Reso ; absente du menu Fenêtre.
+        // Opened from the Reso menu; absent from the Window menu.
         .commandsRemoved()
 
-        // Barre des menus
-        // @State (pas @AppStorage) évite le hang XCTest. Effet immédiat.
+        // Menu bar
+        // @State (not @AppStorage) avoids the XCTest hang. Immediate effect.
         MenuBarExtra(isInserted: $menuBarEnabled) {
             MenuBarView()
                 .environmentObject(viewModel)
@@ -121,12 +121,12 @@ struct ResoCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("À propos de Reso") { openWindow(id: AboutView.windowID) }
-            Button("Rechercher une mise à jour…") { updater.checkForUpdates() }
+            Button("About Reso") { openWindow(id: AboutView.windowID) }
+            Button("Check for Updates…") { updater.checkForUpdates() }
                 .disabled(!updater.canCheckForUpdates)
         }
 
-        // Menu Présentation : ⌘1 à ⌘7, dans l'ordre de la barre latérale
+        // View menu: ⌘1 to ⌘7, in sidebar order
         CommandGroup(before: .sidebar) {
             ForEach(Array(SidebarItem.allCases.enumerated()), id: \.element) { index, item in
                 Button(item.title) { viewModel.selectedSidebarItem = item }
@@ -136,18 +136,18 @@ struct ResoCommands: Commands {
         }
 
         CommandGroup(after: .newItem) {
-            Button("Créer un profil") {
+            Button("New Profile") {
                 viewModel.profileVM.addProfile()
             }
             .keyboardShortcut("n", modifiers: [.command])
 
-            Button("Créer un groupe…") {
+            Button("New Group…") {
                 viewModel.selectedSidebarItem = .profiles
                 viewModel.profileVM.createGroup(with: viewModel.profileVM.selectedProfiles)
             }
             .keyboardShortcut("n", modifiers: [.command, .shift])
 
-            Button("Enregistrer sous profil") {
+            Button("Save as Profile") {
                 viewModel.profileVM.saveAsProfile(viewModel.selectedInterface)
                 viewModel.selectedSidebarItem = .profiles
             }
@@ -155,44 +155,44 @@ struct ResoCommands: Commands {
 
             Divider()
 
-            Button("Importer des profils…") {
+            Button("Import Profiles…") {
                 viewModel.profileVM.importProfiles()
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
 
-            Button("Exporter les profils…") {
+            Button("Export Profiles…") {
                 viewModel.profileVM.exportAllProfiles()
             }
             .keyboardShortcut("e", modifiers: [.command, .shift])
 
             Divider()
 
-            Button("Actualiser les interfaces") {
+            Button("Refresh Interfaces") {
                 viewModel.networkService.refresh()
             }
             .keyboardShortcut("r", modifiers: [.command])
 
-            Button("Vider le cache DNS") {
+            Button("Flush DNS Cache") {
                 viewModel.profileVM.flushDNS()
             }
         }
 
-        // Menu Aide — remplace le groupe Help par défaut d'Apple
+        // Help menu: replaces Apple's default Help group
         CommandGroup(replacing: .help) {
-            Button("Bug report") {
+            Button("Bug Report") {
                 viewModel.profileVM.exportReport(logs: debugConsole.entries)
             }
             .keyboardShortcut("b", modifiers: [.command, .shift])
 
             Divider()
 
-            Button("Code source sur GitHub") {
+            Button("Source Code on GitHub") {
                 if let url = URL(string: "https://github.com/nhurstel/Reso") {
                     NSWorkspace.shared.open(url)
                 }
             }
 
-            Button("Signaler un bug sur GitHub") {
+            Button("Report a Bug on GitHub") {
                 if let url = URL(string: "https://github.com/nhurstel/Reso/issues/new") {
                     NSWorkspace.shared.open(url)
                 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - AboutView
-// Fenêtre « À propos de Reso ». Le logo y identifie l'auteur, comme la charte le prévoit.
+// "About Reso" window. Its logo identifies the author, as the style guide provides.
 
 struct AboutView: View {
     static let windowID = "about"
@@ -21,11 +21,11 @@ struct AboutView: View {
                 Text("Reso")
                     .font(DashboardTheme.titleFont)
                     .accessibilityAddTraits(.isHeader)
-                Text("Gestion des profils réseau sur Mac")
+                Text("Network profiles for Mac")
                 Text("Version \(info("CFBundleShortVersionString")), build \(info("CFBundleVersion"))").caption()
             }
             Rule()
-            // « signature-petite » : hauteur de 36 à 95 px.
+            // "signature-small": height from 36 to 95 px.
             Image("Signature")
                 .resizable()
                 .scaledToFit()

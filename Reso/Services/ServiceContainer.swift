@@ -2,9 +2,9 @@ import AppKit
 import Combine
 
 // MARK: - ServiceContainer
-// Conteneur de dépendances : crée et possède tous les services.
-// MainViewModel délègue la propriété des services ici, ce qui permet
-// de les injecter facilement dans les tests.
+// Dependency container: creates and owns all the services.
+// MainViewModel delegates the ownership of the services here, which makes
+// them easy to inject in tests.
 
 @MainActor
 final class ServiceContainer: ObservableObject {
@@ -23,14 +23,14 @@ final class ServiceContainer: ObservableObject {
 
     // MARK: - Private
 
-    /// Nil pendant les tests : le widget réel ne doit pas afficher leurs données.
+    /// Nil during tests: the real widget must not show their data.
     private var widgetPublisher: WidgetPublisher?
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Init
 
-    /// - Parameter storage: dossier de production, ou temporaire pendant les tests
-    ///   (l'app hôte des tests ne doit jamais ouvrir les vrais profils).
+    /// - Parameter storage: production folder, or a temporary one during tests
+    ///   (the host app of the tests must never open the real profiles).
     init(
         storage: StorageLocation = AppEnvironment.isRunningTests ? .ephemeral() : .production,
         networkService: NetworkService? = nil,
@@ -59,7 +59,7 @@ final class ServiceContainer: ObservableObject {
         }
         locationPermission.onAuthorized = { [weak ns] in ns?.refresh() }
 
-        // Les écritures sont asynchrones : attendre la dernière avant de quitter.
+        // Writes are asynchronous: wait for the last one before quitting.
         NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
@@ -70,7 +70,7 @@ final class ServiceContainer: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // Configuration différée pour éviter "Publishing changes from within view updates"
+        // Deferred setup to avoid "Publishing changes from within view updates"
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.autoSwitchService.configure(applier: na, historyStore: hs)

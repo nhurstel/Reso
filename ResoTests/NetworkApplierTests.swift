@@ -2,25 +2,25 @@ import XCTest
 @testable import Reso
 
 // MARK: - ShellQuoting Tests
-// Vérifié par un aller-retour dans un vrai /bin/sh : c'est l'argument reçu qui compte,
-// pas la forme de l'échappement.
+// Checked with a round trip through a real /bin/sh: what matters is the argument received,
+// not the form of the escaping.
 
 final class ShellQuotingTests: XCTestCase {
 
     func testArgumentsSurviveARealShell() async throws {
         for argument in [
             "hello", "hello world", "it's", "a'b'c", "", "$HOME", "`id`", "$(id)", "a;b|c&d", "<x>", "*",
-            "USB 10/100/1000 LAN (2)", "Réseau-Café", "日本語", "\"guillemets\"", "\\",
+            "USB 10/100/1000 LAN (2)", "Réseau-Café", "日本語", "\"quotes\"", "\\",
         ] {
             let output = try await ProcessRunner.run("/bin/sh", ["-c", "printf '%s' \(ShellQuoting.posix(argument))"])
             XCTAssertEqual(output.stdout, argument)
         }
     }
 
-    /// Un accent combinant se colle au caractère précédent : Swift voit alors un autre
-    /// caractère que `'`, mais le shell et AppleScript y voient toujours un délimiteur.
+    /// A combining accent sticks to the previous character: Swift then sees a character other
+    /// than `'`, but the shell and AppleScript still see a delimiter.
     private let disguisedDelimiters = [
-        "'\u{301}", "'\u{301};echo INJECTE;'\u{301}", "\"\u{301}", "\"\u{301} & \"x", "\\\u{301}", "\\\u{301}\"",
+        "'\u{301}", "'\u{301};echo INJECTED;'\u{301}", "\"\u{301}", "\"\u{301} & \"x", "\\\u{301}", "\\\u{301}\"",
     ]
 
     func testDisguisedDelimitersSurviveARealShell() async throws {

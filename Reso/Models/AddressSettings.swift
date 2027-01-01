@@ -1,7 +1,7 @@
 import Foundation
 
 // MARK: - AddressSettings
-// Adresse, masque et passerelle modifiés directement dans l'écran Interfaces.
+// Address, subnet mask and gateway edited directly in the Interfaces screen.
 
 struct AddressSettings: Equatable, Sendable {
     var address: String
@@ -14,7 +14,7 @@ struct AddressSettings: Equatable, Sendable {
         self.gateway = gateway
     }
 
-    /// Valeurs en cours de l'interface.
+    /// Current values of the interface.
     init(_ interface: NetworkInterface) {
         self.init(
             address: interface.ipv4Address ?? "",
@@ -27,24 +27,24 @@ struct AddressSettings: Equatable, Sendable {
     }
 
     // MARK: - Validation
-    // Sous les champs : une saisie vide n'est pas « fausse », mais elle bloque l'application.
+    // Under the fields: an empty entry is not "wrong", but it prevents applying.
 
     var addressError: String? {
         address.trimmed.isEmpty || IPValidator.isValidIPv4(address.trimmed)
-            ? nil : "Adresse IP invalide. Saisir quatre valeurs de 0 à 255."
+            ? nil : String(localized: "Invalid IP address. Enter four values from 0 to 255.")
     }
 
     var maskError: String? {
         mask.trimmed.isEmpty || IPValidator.isValidSubnetMask(mask.trimmed)
-            ? nil : "Masque invalide. Exemple : 255.255.255.0."
+            ? nil : String(localized: "Invalid subnet mask. Example: 255.255.255.0.")
     }
 
     var gatewayError: String? {
         gateway.trimmed.isEmpty || IPValidator.isValidIPv4(gateway.trimmed)
-            ? nil : "Passerelle invalide. Saisir quatre valeurs de 0 à 255."
+            ? nil : String(localized: "Invalid gateway. Enter four values from 0 to 255.")
     }
 
-    /// Mêmes règles que pour un profil.
+    /// Same rules as for a profile.
     var problems: [String] {
         let values = trimmed
         var profile = NetworkProfile(name: "", interfaceName: "", interfaceDisplayName: "")
@@ -57,8 +57,8 @@ struct AddressSettings: Equatable, Sendable {
 
     var isValid: Bool { problems.isEmpty }
 
-    /// Fréquent quand l'adresse change de réseau et que l'ancienne passerelle est restée.
-    /// Permis par macOS : signalé, pas refusé.
+    /// Common when the address moves to another network and the old gateway is left in place.
+    /// Allowed by macOS: reported, not refused.
     var isGatewayOutsideSubnet: Bool {
         let values = trimmed
         return isValid && !values.gateway.isEmpty
@@ -67,7 +67,7 @@ struct AddressSettings: Equatable, Sendable {
 }
 
 extension NetworkInterface {
-    /// L'adresse d'un VPN est donnée par son serveur. Sans réglage enregistré, il n'y a rien à modifier.
+    /// The address of a VPN is given by its server. Without a saved setting, there is nothing to edit.
     var canEditAddress: Bool {
         ipv4Method != nil && type != .vpn && type != .loopback
     }

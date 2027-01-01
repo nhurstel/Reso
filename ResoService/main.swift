@@ -1,8 +1,8 @@
 import Foundation
 
-// MARK: - Service système de Reso
-// Lancé en root par launchd, à la demande. Arguments, fixés à l'installation dans un fichier
-// que seul root peut modifier : identifiant du compte, puis empreinte de l'app autorisée.
+// MARK: - Reso system service
+// Launched as root by launchd, on demand. Arguments, set at installation in a file
+// only root can change: account identifier, then hash of the authorized app.
 
 let arguments = CommandLine.arguments
 guard arguments.count == 3,

@@ -1,7 +1,7 @@
 import Foundation
 
 // MARK: - LegacyRuleViewModel
-// Signale la règle sudoers d'une version précédente jusqu'à sa suppression.
+// Reports the sudoers rule of an earlier version until it is removed.
 
 @MainActor
 final class LegacyRuleViewModel: ObservableObject {
@@ -17,7 +17,7 @@ final class LegacyRuleViewModel: ObservableObject {
         isInstalled = rule.isInstalled()
     }
 
-    /// L'installation du service supprime aussi l'ancienne règle.
+    /// Installing the service also removes the old rule.
     func refresh() {
         isInstalled = rule.isInstalled()
     }
@@ -28,9 +28,9 @@ final class LegacyRuleViewModel: ObservableObject {
         errorMessage = nil
         do {
             try await rule.remove()
-            ResoLogger.privilege.info("Ancienne règle sudoers supprimée")
+            ResoLogger.privilege.info("Old sudoers rule removed")
         } catch AppError.privilegeRequired {
-            // Invite annulée par l'utilisateur
+            // Prompt cancelled by the user
         } catch {
             errorMessage = error.localizedDescription
             ResoLogger.privilege.error(error.localizedDescription)

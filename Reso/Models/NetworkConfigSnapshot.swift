@@ -1,7 +1,7 @@
 import Foundation
 
 // MARK: - NetworkConfigSnapshot
-// Enregistre un événement d'application de configuration réseau (succès ou échec).
+// Records a network configuration event (success or failure).
 
 struct NetworkConfigSnapshot: Identifiable, Codable {
     let id: UUID
@@ -19,7 +19,7 @@ struct NetworkConfigSnapshot: Identifiable, Codable {
     let success: Bool
     let errorMessage: String?
 
-    /// Crée un snapshot à partir d'un profil appliqué.
+    /// Creates a snapshot from an applied profile.
     init(profile: NetworkProfile, success: Bool, errorMessage: String? = nil) {
         self.id = UUID()
         self.timestamp = Date()
@@ -38,10 +38,10 @@ struct NetworkConfigSnapshot: Identifiable, Codable {
     }
 
     // MARK: - Codable
-    // L'encodeur est synthétique (auto-généré par le compilateur Swift).
-    // Le décodeur est custom pour gérer la migration des versions antérieures
-    // (ex: profileColor absent dans les snapshots créés avant 2026-03-22).
-    // Ne pas ajouter d'encodeur custom sans nécessité — cela complexifie les migrations futures.
+    // The encoder is synthesized by the Swift compiler.
+    // The decoder is custom, to migrate earlier versions
+    // (e.g. profileColor missing in snapshots created before 2026-03-22).
+    // Do not add a custom encoder without need: it would complicate future migrations.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - DebugConsoleView
-// Journal des commandes, en bas de la fenêtre principale.
+// Command log, at the bottom of the main window.
 
 struct DebugConsoleView: View {
     @EnvironmentObject var console: DebugConsoleService
@@ -17,39 +17,39 @@ struct DebugConsoleView: View {
         }
     }
 
-    // MARK: - Barre
+    // MARK: - Bar
 
     private var toolbar: some View {
         HStack(alignment: .fieldLine, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
-                SectionTitle("Console")
-                Text("Messages : \(console.filteredEntries.count) sur \(console.entries.count)").monospacedDigit()
+                SectionTitle(String(localized: "Console"))
+                Text("Messages: \(console.filteredEntries.count) of \(console.entries.count)").monospacedDigit()
             }
             .padding(.bottom, 7)
             Spacer()
             if !isCollapsed {
                 SelectMenu(
-                    label: "Catégorie",
+                    label: String(localized: "Category"),
                     options: [nil] + console.availableCategories.map(Optional.some),
                     selection: $console.filterCategory,
-                    title: { $0 ?? "Toutes les catégories" })
+                    title: { $0 ?? String(localized: "All categories") })
                 SelectMenu(
-                    label: "Niveau",
+                    label: String(localized: "Level"),
                     options: [nil] + DebugConsoleService.LogLevel.allCases.map(Optional.some),
                     selection: $console.filterLevel,
-                    title: { $0?.title ?? "Tous les niveaux" })
-                Button("Vider le journal") { console.clear() }
+                    title: { $0?.title ?? String(localized: "All levels") })
+                Button("Clear Log") { console.clear() }
                     .buttonStyle(.compact)
                     .disabled(console.entries.isEmpty)
             }
-            Button(isCollapsed ? "Déplier la console" : "Replier la console") { isCollapsed.toggle() }
+            Button(isCollapsed ? "Expand Console" : "Collapse Console") { isCollapsed.toggle() }
                 .buttonStyle(.compact)
         }
         .padding(.horizontal, DashboardTheme.margin)
         .padding(.vertical, 8)
     }
 
-    // MARK: - Journal
+    // MARK: - Log
 
     private var journal: some View {
         ScrollViewReader { proxy in
@@ -80,7 +80,7 @@ private struct ConsoleLogRow: View {
         return formatter
     }()
 
-    /// Seuls les niveaux qui demandent une vérification portent un symbole.
+    /// Only the levels that need checking have a symbol.
     private var status: StatusLevel? {
         switch entry.level {
         case .error:        return .critical
@@ -117,10 +117,10 @@ private struct ConsoleLogRow: View {
     DebugConsoleView()
         .environmentObject({
             let console = DebugConsoleService()
-            console.log("Application démarrée", category: "ui", level: .info)
+            console.log("Application started", category: "ui", level: .info)
             console.log("networksetup -setdhcp Wi-Fi", category: "apply", level: .debug)
-            console.log("Validation sudoers échouée", category: "apply", level: .warning)
-            console.log("Erreur réseau : délai dépassé", category: "network", level: .error)
+            console.log("Sudoers validation failed", category: "apply", level: .warning)
+            console.log("Network error: timeout", category: "network", level: .error)
             return console
         }())
         .appSurface()

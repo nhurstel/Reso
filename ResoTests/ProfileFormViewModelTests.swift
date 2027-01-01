@@ -2,66 +2,66 @@ import XCTest
 @testable import Reso
 
 // MARK: - ProfileFormViewModelTests
-// Tests synchrones purs — pas d'appels réseau, pas de fichiers.
+// Purely synchronous tests: no network calls, no files.
 
 @MainActor
 final class ProfileFormViewModelTests: XCTestCase {
 
-    // MARK: - buildProfile() — trim espaces sur name
+    // MARK: - buildProfile(): trims spaces in the name
 
     func test_buildProfile_trimsWhitespaceFromName() {
         let vm = ProfileFormViewModel()
-        vm.name = "  Bureau  "
+        vm.name = "  Office  "
         vm.selectedInterfaceName = "en0"
         vm.selectedInterfaceDisplayName = "Wi-Fi"
 
         let profile = vm.buildProfile()
 
-        XCTAssertEqual(profile.name, "Bureau", "buildProfile() doit trimmer les espaces du nom")
+        XCTAssertEqual(profile.name, "Office", "buildProfile() must trim the spaces of the name")
     }
 
     func test_buildProfile_preservesInternalSpacesInName() {
         let vm = ProfileFormViewModel()
-        vm.name = "Mon Réseau Bureau"
+        vm.name = "My Office Network"
         vm.selectedInterfaceName = "en0"
         vm.selectedInterfaceDisplayName = "Wi-Fi"
 
         let profile = vm.buildProfile()
 
-        XCTAssertEqual(profile.name, "Mon Réseau Bureau")
+        XCTAssertEqual(profile.name, "My Office Network")
     }
 
-    // MARK: - buildProfile() — preservation de existingId
+    // MARK: - buildProfile(): keeps existingId
 
     func test_buildProfile_newProfile_generatesNewId() {
         let vm = ProfileFormViewModel(editing: nil)
-        vm.name = "Nouveau"
+        vm.name = "New"
         vm.selectedInterfaceName = "en0"
         vm.selectedInterfaceDisplayName = "Wi-Fi"
 
         let profile = vm.buildProfile()
 
-        XCTAssertNil(vm.existingId, "Pas d'existingId pour un nouveau profil")
+        XCTAssertNil(vm.existingId, "No existingId for a new profile")
         XCTAssertNotNil(profile.id)
     }
 
     func test_buildProfile_editingProfile_preservesExistingId() {
-        var existing = NetworkProfile(name: "Existant", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        var existing = NetworkProfile(name: "Existing", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         existing.id = UUID()
         let originalId = existing.id
 
         let vm = ProfileFormViewModel(editing: existing)
-        vm.name = "Existant modifié"
+        vm.name = "Existing, edited"
 
         let profile = vm.buildProfile()
 
         XCTAssertEqual(vm.existingId, originalId,
-                       "existingId doit correspondre à l'ID du profil édité")
+                       "existingId must match the ID of the edited profile")
         XCTAssertEqual(profile.id, originalId,
-                       "buildProfile() doit réutiliser l'ID existant")
+                       "buildProfile() must reuse the existing ID")
     }
 
-    // MARK: - buildProfile() — champs interface
+    // MARK: - buildProfile(): interface fields
 
     func test_buildProfile_copiesInterfaceFields() {
         let vm = ProfileFormViewModel()
@@ -77,7 +77,7 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertEqual(profile.ipMode, .dhcp)
     }
 
-    // MARK: - buildProfile() — DNS list construction
+    // MARK: - buildProfile(): DNS list construction
 
     func test_buildProfile_dns1OnlyFilledCorrectly() {
         let vm = ProfileFormViewModel()
@@ -105,7 +105,7 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertEqual(profile.dnsServers, ["8.8.8.8", "8.8.4.4"])
     }
 
-    /// Un serveur mal saisi était retiré sans prévenir : il doit bloquer l'enregistrement.
+    /// A mistyped server used to be removed without warning: it must prevent saving.
     func test_invalidDNSIsReported() {
         let vm = ProfileFormViewModel()
         vm.name = "DNS Test"
@@ -118,7 +118,7 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertNil(vm.dnsError(at: 1))
     }
 
-    // MARK: - buildProfile() — searchDomains
+    // MARK: - buildProfile(): searchDomains
 
     func test_buildProfile_searchDomainsAreSplitAndTrimmed() {
         let vm = ProfileFormViewModel()
@@ -132,7 +132,7 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertEqual(profile.searchDomains, ["corp.local", "example.com"])
     }
 
-    // MARK: - buildProfile() — autoSwitchSSIDs
+    // MARK: - buildProfile(): autoSwitchSSIDs
 
     func test_buildProfile_autoSwitchSSIDsAreSplitAndTrimmed() {
         let vm = ProfileFormViewModel()
@@ -140,12 +140,12 @@ final class ProfileFormViewModelTests: XCTestCase {
         vm.selectedInterfaceName = "en0"
         vm.selectedInterfaceDisplayName = "Wi-Fi"
         vm.isAutoSwitchEnabled = true
-        vm.autoSwitchSSIDsText = "MonWifi , CaféWifi , "
+        vm.autoSwitchSSIDsText = "MyWifi , CaféWifi , "
 
         let profile = vm.buildProfile()
 
         XCTAssertTrue(profile.isAutoSwitchEnabled)
-        XCTAssertEqual(profile.autoSwitchSSIDs, ["MonWifi", "CaféWifi"])
+        XCTAssertEqual(profile.autoSwitchSSIDs, ["MyWifi", "CaféWifi"])
     }
 
     // MARK: - populate(from: NetworkInterface)
@@ -159,7 +159,7 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertEqual(vm.selectedInterfaceName, "en0")
         XCTAssertEqual(vm.selectedInterfaceDisplayName, "Wi-Fi")
         XCTAssertEqual(vm.ipMode, .staticIP,
-                       "Interface active avec IP → mode statique")
+                       "Active interface with an IP address → static mode")
         XCTAssertEqual(vm.ipAddress, "192.168.1.42")
         XCTAssertEqual(vm.subnetMask, "255.255.255.0")
         XCTAssertEqual(vm.gateway, "192.168.1.1")
@@ -183,9 +183,9 @@ final class ProfileFormViewModelTests: XCTestCase {
 
         XCTAssertEqual(vm.selectedInterfaceName, "en1")
         XCTAssertEqual(vm.selectedInterfaceDisplayName, "Ethernet")
-        // Pas d'IP → le mode ne passe pas en staticIP
+        // No IP address → the mode does not switch to staticIP
         XCTAssertEqual(vm.ipMode, .dhcp,
-                       "Interface inactive sans IP → mode DHCP conservé")
+                       "Inactive interface without an IP address → DHCP mode kept")
         XCTAssertTrue(vm.ipAddress.isEmpty)
     }
 
@@ -202,7 +202,7 @@ final class ProfileFormViewModelTests: XCTestCase {
     func test_populate_fromInterface_singleDNS_onlyFillsDNS1() {
         let vm = ProfileFormViewModel()
         let iface = NetworkInterface.mockWifi
-        // Recréer avec un seul DNS
+        // Create again with a single DNS server
         let singleDNSIface = NetworkInterface(
             bsdName: iface.bsdName,
             displayName: iface.displayName,
@@ -218,21 +218,21 @@ final class ProfileFormViewModelTests: XCTestCase {
         vm.populate(from: singleDNSIface)
 
         XCTAssertEqual(vm.dns1, "9.9.9.9")
-        XCTAssertTrue(vm.dns2.isEmpty, "dns2 doit rester vide s'il n'y a qu'un seul serveur DNS")
+        XCTAssertTrue(vm.dns2.isEmpty, "dns2 must stay empty if there is a single DNS server")
     }
 
-    // MARK: - isValid après populate
+    // MARK: - isValid after populate
 
     func test_isValid_afterPopulateFromActiveInterface() {
         let vm = ProfileFormViewModel()
         vm.populate(from: NetworkInterface.mockWifi)
-        vm.name = "Profil Wi-Fi"
+        vm.name = "Wi-Fi profile"
 
         XCTAssertTrue(vm.isValid,
-                      "Après populate() depuis une interface active + nom rempli, le formulaire doit être valide")
+                      "After populate() from an active interface and a name, the form must be valid")
     }
 
-    // MARK: - Proxy trim dans buildProfile
+    // MARK: - Proxy trimming in buildProfile
 
     func test_buildProfile_proxyFieldsAreTrimmed() {
         let vm = ProfileFormViewModel()
@@ -249,10 +249,10 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertEqual(profile.proxy.httpPort, "8080")
     }
 
-    // MARK: - Modification sans perte
+    // MARK: - Editing without loss
 
     private func fullProfile() -> NetworkProfile {
-        var profile = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        var profile = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         profile.isFavorite = true
         profile.autoSwitchPriority = 7
         profile.createdAt = Date(timeIntervalSince1970: 1_000)
@@ -263,10 +263,10 @@ final class ProfileFormViewModelTests: XCTestCase {
     func test_editingKeepsEverythingTheFormDoesNotShow() {
         let original = fullProfile()
         let vm = ProfileFormViewModel(editing: original)
-        vm.name = "Bureau 2"
+        vm.name = "Office 2"
 
         var expected = original
-        expected.name = "Bureau 2"
+        expected.name = "Office 2"
         var built = vm.buildProfile()
         built.updatedAt = expected.updatedAt
         XCTAssertEqual(built, expected)
@@ -282,11 +282,11 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertEqual(vm.buildProfile().dnsServers, ["2606:4700:4700::1111", "9.9.9.9", "8.8.8.8"])
     }
 
-    // MARK: - Validation immédiate
+    // MARK: - Immediate validation
 
     private func staticForm(ip: String) -> ProfileFormViewModel {
         let vm = ProfileFormViewModel()
-        vm.name = "Fixe"
+        vm.name = "Fixed"
         vm.selectedInterfaceName = "en0"
         vm.ipMode = .staticIP
         vm.ipAddress = ip
@@ -296,13 +296,13 @@ final class ProfileFormViewModelTests: XCTestCase {
     func test_staticModeRequiresAnAddress() {
         let vm = staticForm(ip: "")
         XCTAssertFalse(vm.isValid)
-        XCTAssertNil(vm.ipError, "champ vide : pas d'erreur rouge avant la saisie")
+        XCTAssertNil(vm.ipError, "empty field: no red error before typing")
         XCTAssertFalse(vm.problems.isEmpty)
         vm.ipAddress = "10.0.0.5"
         XCTAssertTrue(vm.isValid)
     }
 
-    /// L'erreur n'apparaissait qu'après 300 ms : un clic rapide enregistrait une adresse fausse.
+    /// The error used to appear after 300 ms only: a quick click saved a wrong address.
     func test_invalidAddressIsRefusedImmediately() {
         let vm = staticForm(ip: "10.0.0.999")
         XCTAssertNotNil(vm.ipError)
@@ -316,9 +316,9 @@ final class ProfileFormViewModelTests: XCTestCase {
         XCTAssertFalse(vm.isValid)
     }
 
-    // MARK: - Interface en DHCP
+    // MARK: - DHCP interface
 
-    /// Reprendre une interface en DHCP figeait l'adresse du bail en IP fixe.
+    /// Copying a DHCP interface used to freeze the leased address as a fixed one.
     func test_populateFromDHCPInterfaceStaysDHCP() {
         var iface = NetworkInterface.mockWifi
         iface.ipv4Method = .dhcp

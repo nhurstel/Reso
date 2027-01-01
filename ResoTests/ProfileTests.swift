@@ -28,7 +28,7 @@ final class ProfileTests: XCTestCase {
 
     func testProfileIsValid() {
         var profile = NetworkProfile(name: "Valid", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        XCTAssertTrue(profile.isValid) // DHCP valide
+        XCTAssertTrue(profile.isValid) // Valid DHCP
 
         profile.ipMode = .staticIP
         profile.ipAddress = "192.168.1.10"
@@ -94,9 +94,9 @@ final class ProfileTests: XCTestCase {
         store.add(p)
         XCTAssertEqual(store.profiles.count, 1)
 
-        p.name = "Test modifié"
+        p.name = "Test edited"
         store.update(p)
-        XCTAssertEqual(store.profiles.first(where: { $0.id == p.id })?.name, "Test modifié")
+        XCTAssertEqual(store.profiles.first(where: { $0.id == p.id })?.name, "Test edited")
 
         store.delete(p)
         XCTAssertEqual(store.profiles.count, 0)
@@ -113,7 +113,7 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(store.profiles.count, 2)
         let copy = store.profiles.last!
         XCTAssertNotEqual(copy.id, p.id)
-        XCTAssertTrue(copy.name.contains("copie"))
+        XCTAssertTrue(copy.name.contains("copy"))
     }
 
     // MARK: - toggleFavorite
@@ -122,14 +122,14 @@ final class ProfileTests: XCTestCase {
     func test_toggleFavorite_setsFavoriteWhenFalse() async {
         let store = ProfileStore(storage: .ephemeral())
 
-        let p = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        let p = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(p)
         XCTAssertFalse(store.profiles.first(where: { $0.id == p.id })?.isFavorite ?? true)
 
         store.toggleFavorite(p)
 
         XCTAssertTrue(store.profiles.first(where: { $0.id == p.id })?.isFavorite ?? false,
-                      "isFavorite doit être true après un premier toggle")
+                      "isFavorite must be true after a first toggle")
         XCTAssertEqual(store.favoriteProfiles.count, 1)
     }
 
@@ -137,7 +137,7 @@ final class ProfileTests: XCTestCase {
     func test_toggleFavorite_clearsFavoriteWhenTrue() async {
         let store = ProfileStore(storage: .ephemeral())
 
-        var p = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        var p = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         p.isFavorite = true
         store.add(p)
         XCTAssertEqual(store.favoriteProfiles.count, 1)
@@ -145,7 +145,7 @@ final class ProfileTests: XCTestCase {
         store.toggleFavorite(p)
 
         XCTAssertFalse(store.profiles.first(where: { $0.id == p.id })?.isFavorite ?? true,
-                       "isFavorite doit être false après le deuxième toggle")
+                       "isFavorite must be false after the second toggle")
         XCTAssertTrue(store.favoriteProfiles.isEmpty)
     }
 
@@ -170,7 +170,7 @@ final class ProfileTests: XCTestCase {
 final class EncryptionServiceTests: XCTestCase {
 
     func testEncryptDecryptRoundTrip() throws {
-        let plaintext = "Hello, Reso! Ceci est un test de chiffrement.".data(using: .utf8)!
+        let plaintext = "Hello, Reso! This is an encryption test.".data(using: .utf8)!
         let key = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
 
         let encrypted = try EncryptionService.encrypt(plaintext, key: key)
@@ -212,7 +212,7 @@ final class EncryptionServiceTests: XCTestCase {
     }
 
     func testDecryptWithTruncatedDataFails() throws {
-        let shortData = Data([0x52, 0x45, 0x53, 0x4F, 0x00, 0x01]) // Magic + version, pas assez
+        let shortData = Data([0x52, 0x45, 0x53, 0x4F, 0x00, 0x01]) // Magic + version, not enough
         let key = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
 
         XCTAssertThrowsError(try EncryptionService.decrypt(shortData, key: key))
@@ -243,8 +243,8 @@ final class ProfileExportTests: XCTestCase {
 
     func testExportWrapperEncodeDecode() throws {
         let profiles = [
-            NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
-            NetworkProfile(name: "Maison", interfaceName: "en1", interfaceDisplayName: "Ethernet"),
+            NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
+            NetworkProfile(name: "Home", interfaceName: "en1", interfaceDisplayName: "Ethernet"),
         ]
 
         let wrapper = ProfileExportWrapper(profiles: profiles)
@@ -259,8 +259,8 @@ final class ProfileExportTests: XCTestCase {
 
         XCTAssertEqual(decoded.version, "1.0")
         XCTAssertEqual(decoded.profiles.count, 2)
-        XCTAssertEqual(decoded.profiles[0].name, "Bureau")
-        XCTAssertEqual(decoded.profiles[1].name, "Maison")
+        XCTAssertEqual(decoded.profiles[0].name, "Office")
+        XCTAssertEqual(decoded.profiles[1].name, "Home")
     }
 
     func testExportWrapperContainsMetadata() throws {
@@ -323,17 +323,17 @@ final class HistoryTests: XCTestCase {
 
         let profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
 
-        // Enregistrer 25 entrées (max = 20)
+        // Record 25 entries (max = 20)
         for i in 0..<25 {
             var p = profile
             p.name = "Profile \(i)"
             store.record(profile: p, success: i % 2 == 0)
         }
 
-        // Vérifier le trim à 20
+        // Check that 20 are kept
         XCTAssertEqual(store.snapshots.count, 20)
 
-        // Le plus récent est en premier
+        // The most recent comes first
         XCTAssertEqual(store.snapshots.first?.profileName, "Profile 24")
     }
 
@@ -375,24 +375,24 @@ final class AutoSwitchTests: XCTestCase {
         let profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         XCTAssertFalse(profile.isAutoSwitchEnabled)
         XCTAssertTrue(profile.autoSwitchSSIDs.isEmpty)
-        XCTAssertEqual(profile.autoSwitchDisplay, "Inactif")
+        XCTAssertEqual(profile.autoSwitchDisplay, "Inactive")
     }
 
     func testProfileAutoSwitchDisplay() {
         var profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        XCTAssertEqual(profile.autoSwitchDisplay, "Inactif")
+        XCTAssertEqual(profile.autoSwitchDisplay, "Inactive")
 
         profile.isAutoSwitchEnabled = true
         profile.autoSwitchSSIDs = ["HomeWiFi", "OfficeNet"]
         XCTAssertEqual(profile.autoSwitchDisplay, "HomeWiFi, OfficeNet")
 
-        // Enabled mais vide → Inactif
+        // Enabled but empty → inactive
         profile.autoSwitchSSIDs = []
-        XCTAssertEqual(profile.autoSwitchDisplay, "Inactif")
+        XCTAssertEqual(profile.autoSwitchDisplay, "Inactive")
     }
 
     func testProfileAutoSwitchCodableBackwardCompat() throws {
-        // Simule un JSON ancien format sans champs AutoSwitch
+        // Simulates old JSON without AutoSwitch fields
         let json = """
         {
             "id": "12345678-1234-1234-1234-123456789012",
@@ -497,13 +497,13 @@ final class ProfileViewModelTests: XCTestCase {
         let profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(profile)
 
-        // Simple click — sélectionne
+        // Simple click: selects
         profileVM.toggleProfileSelection(profile, extend: false)
         XCTAssertEqual(profileVM.selectedProfiles.count, 1)
         XCTAssertTrue(profileVM.selectedProfiles.contains(profile.id))
         XCTAssertEqual(profileVM.selectedProfile?.id, profile.id)
 
-        // Cmd+click — désélectionne
+        // Cmd-click: deselects
         profileVM.toggleProfileSelection(profile, extend: true)
         XCTAssertTrue(profileVM.selectedProfiles.isEmpty)
     }
@@ -538,9 +538,9 @@ final class ProfileViewModelTests: XCTestCase {
         let iface = NetworkInterface.mockWifi
         profileVM.saveAsProfile(iface)
 
-        XCTAssertEqual(profileVM.selectedProfile?.interfaceName, iface.bsdName, "le nouveau profil est affiché")
-        XCTAssertNotNil(profileVM.applySuccess, "saveAsProfile doit déclencher applySuccess")
-        XCTAssertTrue(profileVM.applySuccess?.contains("Wi-Fi") == true, "Le message doit inclure le nom de l'interface")
+        XCTAssertEqual(profileVM.selectedProfile?.interfaceName, iface.bsdName, "the new profile is shown")
+        XCTAssertNotNil(profileVM.applySuccess, "saveAsProfile must trigger applySuccess")
+        XCTAssertTrue(profileVM.applySuccess?.contains("Wi-Fi") == true, "The message must include the name of the interface")
     }
 
     // MARK: - filteredProfiles
@@ -550,8 +550,8 @@ final class ProfileViewModelTests: XCTestCase {
         let store = ProfileStore(storage: .ephemeral())
         let history = HistoryStore(storage: .ephemeral())
 
-        let p1 = NetworkProfile(name: "Bureau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        let p2 = NetworkProfile(name: "Maison", interfaceName: "en1", interfaceDisplayName: "Ethernet")
+        let p1 = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        let p2 = NetworkProfile(name: "Home", interfaceName: "en1", interfaceDisplayName: "Ethernet")
         store.add(p1)
         store.add(p2)
 
@@ -559,10 +559,10 @@ final class ProfileViewModelTests: XCTestCase {
         let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
-        // Laisser le pipeline Combine émettre
+        // Let the Combine pipeline emit
         try? await Task.sleep(for: .milliseconds(50))
 
-        XCTAssertEqual(vm.filteredProfiles.count, 2, "searchText vide → tous les profils")
+        XCTAssertEqual(vm.filteredProfiles.count, 2, "empty searchText → all profiles")
     }
 
     @MainActor
@@ -570,8 +570,8 @@ final class ProfileViewModelTests: XCTestCase {
         let store = ProfileStore(storage: .ephemeral())
         let history = HistoryStore(storage: .ephemeral())
 
-        let p1 = NetworkProfile(name: "Bureau Alpha", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        let p2 = NetworkProfile(name: "Maison Beta", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        let p1 = NetworkProfile(name: "Office Alpha", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        let p2 = NetworkProfile(name: "Home Beta", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(p1)
         store.add(p2)
 
@@ -580,11 +580,11 @@ final class ProfileViewModelTests: XCTestCase {
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
         try? await Task.sleep(for: .milliseconds(50))
 
-        vm.searchText = "Bureau"
+        vm.searchText = "Office"
         try? await Task.sleep(for: .milliseconds(50))
 
         XCTAssertEqual(vm.filteredProfiles.count, 1)
-        XCTAssertEqual(vm.filteredProfiles.first?.name, "Bureau Alpha")
+        XCTAssertEqual(vm.filteredProfiles.first?.name, "Office Alpha")
     }
 
     @MainActor
@@ -618,9 +618,9 @@ final class ProfileViewModelTests: XCTestCase {
         let store = ProfileStore(storage: .ephemeral())
         let history = HistoryStore(storage: .ephemeral())
 
-        var fav = NetworkProfile(name: "Favori", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        var fav = NetworkProfile(name: "Favorite", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         fav.isFavorite = true
-        let regular = NetworkProfile(name: "Ordinaire", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        let regular = NetworkProfile(name: "Ordinary", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         store.add(fav)
         store.add(regular)
 
@@ -630,11 +630,11 @@ final class ProfileViewModelTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(50))
 
         let groups = vm.groupedProfiles
-        XCTAssertTrue(groups.contains(where: { $0.group == "Favoris" }),
-                      "Un groupe 'Favoris' doit exister quand il y a des favoris")
-        let favGroup = groups.first(where: { $0.group == "Favoris" })
+        XCTAssertTrue(groups.contains(where: { $0.group == "Favorites" }),
+                      "A Favorites group must exist when there are favorites")
+        let favGroup = groups.first(where: { $0.group == "Favorites" })
         XCTAssertEqual(favGroup?.profiles.count, 1)
-        XCTAssertEqual(favGroup?.profiles.first?.name, "Favori")
+        XCTAssertEqual(favGroup?.profiles.first?.name, "Favorite")
     }
 
     // MARK: - saveProfile
@@ -648,12 +648,12 @@ final class ProfileViewModelTests: XCTestCase {
         let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
-        let newProfile = NetworkProfile(name: "Nouveau", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        // ID absent du store → branche création
+        let newProfile = NetworkProfile(name: "New", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        // ID not in the store → creation branch
         vm.saveProfile(newProfile)
 
         XCTAssertEqual(store.profiles.count, 1)
-        XCTAssertEqual(store.profiles.first?.name, "Nouveau")
+        XCTAssertEqual(store.profiles.first?.name, "New")
         XCTAssertFalse(vm.showProfileForm)
         XCTAssertEqual(vm.selectedProfile?.id, newProfile.id)
     }
@@ -670,12 +670,12 @@ final class ProfileViewModelTests: XCTestCase {
         let ns = NetworkService.simulated()
         let vm = ProfileViewModel(profileStore: store, historyStore: history, applier: applier, networkService: ns)
 
-        existing.name = "Modifié"
-        // ID présent dans le store → branche mise à jour
+        existing.name = "Edited"
+        // ID in the store → update branch
         vm.saveProfile(existing)
 
-        XCTAssertEqual(store.profiles.count, 1, "Pas de doublon après mise à jour")
-        XCTAssertEqual(store.profiles.first?.name, "Modifié")
+        XCTAssertEqual(store.profiles.count, 1, "No duplicate after the update")
+        XCTAssertEqual(store.profiles.first?.name, "Edited")
         XCTAssertFalse(vm.showProfileForm)
     }
 }
@@ -694,9 +694,9 @@ final class MainViewModelCoordinatorTests: XCTestCase {
     @MainActor
     func testMainViewModelSubVMsExist() {
         let vm = MainViewModel()
-        // Vérifie que les sub-VMs sont bien créés
+        // Checks that the sub-view models are created
         XCTAssertNotNil(vm.profileVM)
-        XCTAssertFalse(vm.legacyRuleVM.isInstalled, "Les tests ne lisent pas /etc/sudoers.d")
+        XCTAssertFalse(vm.legacyRuleVM.isInstalled, "Tests do not read /etc/sudoers.d")
         XCTAssertNotNil(vm.networkService)
         XCTAssertNotNil(vm.autoSwitchService)
     }
@@ -738,7 +738,7 @@ final class ProxyConfigTests: XCTestCase {
 
     func testProxyDisplay() {
         var profile = NetworkProfile(name: "Test", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
-        XCTAssertEqual(profile.proxyDisplay, "Inactif")
+        XCTAssertEqual(profile.proxyDisplay, "Inactive")
 
         profile.proxy.isEnabled = true
         profile.proxy.httpHost = "proxy.local"
@@ -792,7 +792,7 @@ final class ProxyConfigTests: XCTestCase {
     }
 
     func testProxyCodableBackwardCompat() throws {
-        // Ancien JSON sans champs proxy ni ipv6Address
+        // Old JSON without proxy or ipv6Address fields
         let json = """
         {
             "id": "12345678-1234-1234-1234-123456789012",
@@ -816,11 +816,11 @@ final class ProxyConfigTests: XCTestCase {
         decoder.dateDecodingStrategy = .iso8601
         let profile = try decoder.decode(NetworkProfile.self, from: json)
 
-        // Proxy défaut OK
+        // Default proxy OK
         XCTAssertFalse(profile.proxy.isEnabled)
         XCTAssertTrue(profile.proxy.httpHost.isEmpty)
 
-        // IPv6 défaut OK
+        // Default IPv6 OK
         XCTAssertTrue(profile.ipv6Address.isEmpty)
         XCTAssertEqual(profile.ipv6PrefixLength, "64")
     }
@@ -854,7 +854,7 @@ final class IPv6ManualTests: XCTestCase {
     func testProfileIPv6AutomaticDoesNotValidateAddress() {
         var profile = NetworkProfile(name: "IPv6 Auto", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
         profile.ipv6Mode = .automatic
-        profile.ipv6Address = "" // Vide, pas de problème en mode auto
+        profile.ipv6Address = "" // Empty, not a problem in automatic mode
         XCTAssertTrue(profile.isValid)
     }
 
@@ -893,7 +893,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testSettingsKeys() {
-        // Vérifier que les clés sont bien préfixées
+        // Check that the keys have the prefix
         XCTAssertTrue(AppSettings.launchAtLoginKey.hasPrefix("com.reso."))
         XCTAssertTrue(AppSettings.autoSwitchCooldownKey.hasPrefix("com.reso."))
         XCTAssertTrue(AppSettings.historyMaxEntriesKey.hasPrefix("com.reso."))
@@ -907,9 +907,9 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testAppearanceModeLabel() {
-        XCTAssertEqual(AppearanceMode.auto.label, "Automatique")
-        XCTAssertEqual(AppearanceMode.light.label, "Clair")
-        XCTAssertEqual(AppearanceMode.dark.label, "Sombre")
+        XCTAssertEqual(AppearanceMode.auto.label, "Automatic")
+        XCTAssertEqual(AppearanceMode.light.label, "Light")
+        XCTAssertEqual(AppearanceMode.dark.label, "Dark")
     }
 
     func testAppearanceModeRawValueRoundTrip() {
@@ -924,11 +924,11 @@ final class AppSettingsTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        // Pas de valeur → integer retourne 0
+        // No value → integer returns 0
         let val = defaults.integer(forKey: AppSettings.autoSwitchCooldownKey)
-        XCTAssertEqual(val, 0) // Fallback attendu vers defaultCooldown
+        XCTAssertEqual(val, 0) // Falls back to defaultCooldown
 
-        // Écrire une valeur custom
+        // Write a custom value
         defaults.set(15, forKey: AppSettings.autoSwitchCooldownKey)
         XCTAssertEqual(defaults.integer(forKey: AppSettings.autoSwitchCooldownKey), 15)
     }
@@ -938,10 +938,10 @@ final class AppSettingsTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        // Pas de valeur → 0, fallback attendu vers defaultMaxEntries
+        // No value → 0, falls back to defaultMaxEntries
         XCTAssertEqual(defaults.integer(forKey: AppSettings.historyMaxEntriesKey), 0)
 
-        // Écrire une valeur custom
+        // Write a custom value
         defaults.set(50, forKey: AppSettings.historyMaxEntriesKey)
         XCTAssertEqual(defaults.integer(forKey: AppSettings.historyMaxEntriesKey), 50)
     }
@@ -978,7 +978,7 @@ final class ProfileColorTests: XCTestCase {
     }
 
     func testColorCodableBackwardCompat() throws {
-        // JSON ancien format sans champ "color"
+        // Old JSON format without a "color" field
         let json = """
         {
             "id": "12345678-1234-1234-1234-123456789012",
@@ -1068,7 +1068,7 @@ final class NetworkInterfaceTests: XCTestCase {
 final class HistoryStoreEncryptionTests: XCTestCase {
 
     func testEncryptionServiceRoundTripWithHistoryData() throws {
-        // Simule le même pattern que HistoryStore utilise
+        // Same pattern as the one HistoryStore uses
         let snapshot = NetworkConfigSnapshot(
             profile: NetworkProfile(name: "TestEnc", interfaceName: "en0", interfaceDisplayName: "Wi-Fi"),
             success: true,
@@ -1096,9 +1096,9 @@ final class HistoryStoreEncryptionTests: XCTestCase {
 }
 
 // MARK: - Anti-Injection Validation Tests
-// Note: Les tests de validation de caractères interdits via validateArgument() sont dans
+// Note: the tests of forbidden characters through validateArgument() are in
 // NetworkApplierTests (testAllForbiddenCharsRejected, testValidateArgumentRejects*).
-// Ce fichier ne contient que les tests spécifiques à ProfileFormViewModel.
+// This file only contains the tests specific to ProfileFormViewModel.
 
 final class AntiInjectionTests: XCTestCase {
 
@@ -1113,7 +1113,7 @@ final class AntiInjectionTests: XCTestCase {
         vm.proxyEnabled = true
         vm.proxyHTTPHost = "proxy.example.com"
         vm.proxyHTTPPort = ""
-        XCTAssertFalse(vm.isValid, "Un hôte proxy sans port ne doit pas être valide")
+        XCTAssertFalse(vm.isValid, "A proxy host without a port must not be valid")
     }
 
     @MainActor
@@ -1126,7 +1126,7 @@ final class AntiInjectionTests: XCTestCase {
         vm.proxyHTTPHost = "proxy.example.com"
         vm.proxyHTTPPort = "8080"
         try await Task.sleep(for: .milliseconds(400))
-        XCTAssertTrue(vm.isValid, "Un hôte proxy avec port valide doit être valide")
+        XCTAssertTrue(vm.isValid, "A proxy host with a valid port must be valid")
     }
 
     @MainActor
@@ -1138,7 +1138,7 @@ final class AntiInjectionTests: XCTestCase {
         vm.proxyEnabled = true
         vm.proxySOCKSHost = "socks.example.com"
         vm.proxySOCKSPort = ""
-        XCTAssertFalse(vm.isValid, "Un hôte SOCKS sans port ne doit pas être valide")
+        XCTAssertFalse(vm.isValid, "A SOCKS host without a port must not be valid")
     }
 
     @MainActor
@@ -1150,6 +1150,6 @@ final class AntiInjectionTests: XCTestCase {
         vm.proxyEnabled = false
         vm.proxyHTTPHost = "proxy.example.com"
         vm.proxyHTTPPort = ""
-        XCTAssertTrue(vm.isValid, "Proxy désactivé — les champs port ne doivent pas bloquer")
+        XCTAssertTrue(vm.isValid, "Proxy disabled: the port fields must not block")
     }
 }

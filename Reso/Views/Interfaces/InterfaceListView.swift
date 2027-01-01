@@ -13,7 +13,7 @@ struct InterfaceListView: View {
         showsInactive ? networkService.interfaces.filter { !$0.isActive } : []
     }
 
-    /// Dans l'ordre affiché.
+    /// In display order.
     private var interfaces: [NetworkInterface] { active + inactive }
 
     private var displayed: NetworkInterface? {
@@ -29,8 +29,8 @@ struct InterfaceListView: View {
                     InterfaceDetailView(interface: interface).id(interface.id)
                 } else {
                     EmptyState(
-                        message: "Aucune interface détectée",
-                        detail: "Connecter un adaptateur réseau, puis actualiser les interfaces.")
+                        message: String(localized: "No interface detected"),
+                        detail: String(localized: "Connect a network adapter, then refresh the interfaces."))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -39,8 +39,8 @@ struct InterfaceListView: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            PageHeader("Interfaces")
-            Toggle("Afficher interfaces inactives", isOn: $showsInactive)
+            PageHeader(String(localized: "Interfaces"))
+            Toggle("Show inactive interfaces", isOn: $showsInactive)
                 .toggleStyle(.square)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, DashboardTheme.margin)
@@ -48,8 +48,8 @@ struct InterfaceListView: View {
             Rule()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    section("Actives", active)
-                    section("Inactives", inactive)
+                    section(String(localized: "Active interfaces"), active)
+                    section(String(localized: "Inactive interfaces"), inactive)
                 }
                 .padding(.bottom, DashboardTheme.margin)
             }
@@ -81,9 +81,9 @@ struct InterfaceListView: View {
     }
 }
 
-// MARK: - Ligne
+// MARK: - Row
 
-/// La section indique déjà si l'interface est active : la ligne ne le répète pas.
+/// The section already tells whether the interface is active: the row does not repeat it.
 private struct InterfaceRow: View {
     let interface: NetworkInterface
 
@@ -99,7 +99,7 @@ private struct InterfaceRow: View {
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(interface.isActive
-            ? "\(interface.displayName), active, \(interface.ipv4Address ?? "sans adresse IPv4")"
+            ? "\(interface.displayName), active, \(interface.ipv4Address ?? String(localized: "no IPv4 address"))"
             : "\(interface.displayName), inactive")
     }
 }

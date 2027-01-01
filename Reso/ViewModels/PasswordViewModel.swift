@@ -1,13 +1,13 @@
 import Foundation
 
 // MARK: - PasswordViewModel
-// Choix de l'utilisateur : saisir le mot de passe quand macOS l'exige, ou installer le service.
+// Choice of the user: enter the password when macOS requires it, or install the service.
 
 @MainActor
 final class PasswordViewModel: ObservableObject {
 
     @Published private(set) var status = PrivilegedServiceStatus.notInstalled
-    /// Vrai si macOS exige un mot de passe pour changer un réglage réseau sur ce compte.
+    /// True if macOS requires a password to change a network setting on this account.
     @Published private(set) var isPasswordRequired = false
     @Published private(set) var isWorking = false
     @Published private(set) var errorMessage: String?
@@ -43,7 +43,7 @@ final class PasswordViewModel: ObservableObject {
         do {
             try await action()
         } catch AppError.privilegeRequired {
-            // Invite annulée par l'utilisateur
+            // Prompt cancelled by the user
         } catch {
             errorMessage = error.localizedDescription
             ResoLogger.privilege.error(error.localizedDescription)

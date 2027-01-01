@@ -1,30 +1,30 @@
-# Contribution
+# Contributing
 
-Reso est développé par une seule personne. Les signalements et les corrections sont les bienvenus.
+Reso is developed by one person. Reports and fixes are welcome.
 
-## Signaler un défaut ou proposer une idée
+## Reporting a bug or suggesting an idea
 
-Ouvrir un [signalement](https://github.com/nhurstel/Reso/issues/new/choose). Une faille de sécurité se signale en privé : voir [SECURITY.md](SECURITY.md).
+Open an [issue](https://github.com/nhurstel/Reso/issues/new/choose). Security vulnerabilities are reported privately: see [SECURITY.md](SECURITY.md).
 
-## Proposer une modification
+## Submitting a change
 
-Pour une nouvelle fonction, ouvrir d’abord un signalement. L’accord sur le principe évite un travail perdu.
+For a new feature, open an issue first. Agreeing on the principle avoids wasted work.
 
-1. Dupliquer le dépôt, puis créer une branche à partir de `main`.
-2. Préparer le projet : voir [Compilation](docs/developpement.md#compilation).
-3. Ajouter un test pour chaque correction, puis lancer [toute la suite](docs/developpement.md#tests).
-4. Ajouter la modification à la partie « À venir » de [CHANGELOG.md](CHANGELOG.md), si elle est visible par l’utilisateur.
-5. Ouvrir une pull request.
+1. Fork the repository, then create a branch from `main`.
+2. Set up the project: see [Building](docs/development.md#building).
+3. Add a test for each fix, then run [the whole suite](docs/development.md#tests).
+4. Add the change to the “Unreleased” section of [CHANGELOG.md](CHANGELOG.md), if users can see it.
+5. Open a pull request.
 
 ## Conventions
 
-| Sujet | Règle |
+| Topic | Rule |
 |---|---|
-| Langue | Textes de l’application, commentaires et messages de commit en français. Noms du code en anglais |
-| Message de commit | Verbe à l’infinitif, effet du changement : « Corriger l’import d’un profil sans DNS » |
-| Textes de l’application | Impersonnels, 20 mots au maximum. Bouton : verbe à l’infinitif |
-| Interface | Composants de `Reso/Theme/`. Couleur réservée aux états, toujours avec un symbole et un texte |
-| Commandes système | Arguments échappés, jamais assemblés directement dans une commande |
-| Projet Xcode | Modifier `project.yml`, puis lancer `xcodegen generate` |
+| Language | English everywhere. Each text of the app also has a French translation: see [Translations](docs/development.md#translations) |
+| Commit message | Imperative verb, effect of the change: “Fix the import of a profile without DNS” |
+| App texts | Impersonal, 20 words at most. Button: verb |
+| Interface | Components from `Reso/Theme/`. Color reserved for states, always with a symbol and a text |
+| System commands | Escaped arguments, never assembled directly into a command |
+| Xcode project | Edit `project.yml`, then run `xcodegen generate` |
 
-Une contribution est publiée sous la [licence MIT](LICENSE) du projet.
+Contributions are published under the [MIT License](LICENSE) of the project.

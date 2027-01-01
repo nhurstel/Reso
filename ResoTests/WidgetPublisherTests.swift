@@ -18,10 +18,10 @@ final class WidgetPublisherTests: XCTestCase {
         for _ in 0..<300 where !condition() {
             try? await Task.sleep(for: .milliseconds(10))
         }
-        XCTAssertTrue(condition(), "condition jamais atteinte")
+        XCTAssertTrue(condition(), "condition never met")
     }
 
-    // MARK: - Contenu
+    // MARK: - Content
 
     func testContentCombinesInterfaceFavoritesAndThroughput() {
         let sample = MonitoringSample(
@@ -29,7 +29,7 @@ final class WidgetPublisherTests: XCTestCase {
             latency: nil, jitter: nil, packetLoss: 0, dnsResolutionTime: nil)
         let data = WidgetPublisher.content(
             interface: .mockWifi,
-            favorites: [favorite("Bureau", ip: "10.0.0.5"), favorite("Maison")],
+            favorites: [favorite("Office", ip: "10.0.0.5"), favorite("Home")],
             samples: [sample], date: Date())
         XCTAssertTrue(data.isConnected)
         XCTAssertEqual(data.activeIP, "192.168.1.42")
@@ -45,14 +45,14 @@ final class WidgetPublisherTests: XCTestCase {
         XCTAssertNil(data.activeIP)
     }
 
-    // MARK: - Publication
+    // MARK: - Publishing
 
-    /// Chaque service réécrivait tout l'enregistrement et effaçait les favoris de l'autre.
+    /// Each service used to rewrite the whole record and erase the favorites of the other.
     @MainActor
     func testNetworkRefreshKeepsFavorites() async {
         let network = NetworkService.simulated { [.mockWifi] }
         let store = ProfileStore(storage: .ephemeral())
-        store.add(favorite("Bureau"))
+        store.add(favorite("Office"))
         var published: [WidgetData] = []
         let publisher = WidgetPublisher(
             networkService: network, profileStore: store, monitoringService: MonitoringService(),
@@ -60,15 +60,15 @@ final class WidgetPublisherTests: XCTestCase {
 
         await network.reload()
         await waitUntil { published.last?.isConnected == true }
-        XCTAssertEqual(published.last?.favoriteProfiles?.map(\.name), ["Bureau"])
+        XCTAssertEqual(published.last?.favoriteProfiles?.map(\.name), ["Office"])
 
-        store.add(favorite("Maison"))
+        store.add(favorite("Home"))
         await waitUntil { published.last?.favoriteProfiles?.count == 2 }
         XCTAssertEqual(published.last?.activeIP, "192.168.1.42")
         withExtendedLifetime(publisher) {}
     }
 
-    /// Sans cette confirmation, le widget signalerait comme périmées des données toujours exactes.
+    /// Without this confirmation, the widget would report accurate data as outdated.
     @MainActor
     func testUnchangedContentIsConfirmedRegularly() async {
         let network = NetworkService.simulated { [.mockWifi] }
@@ -89,7 +89,7 @@ final class WidgetPublisherTests: XCTestCase {
         XCTAssertEqual(data.staleDate, date.addingTimeInterval(45 * 60))
     }
 
-    /// WidgetKit limite le nombre de rechargements : ne rien envoyer si rien n'a changé.
+    /// WidgetKit limits the number of reloads: send nothing if nothing has changed.
     @MainActor
     func testUnchangedContentIsNotPublishedAgain() async {
         let network = NetworkService.simulated { [.mockWifi] }

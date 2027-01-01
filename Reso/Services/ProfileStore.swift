@@ -2,21 +2,21 @@ import Combine
 import Foundation
 
 // MARK: - ProfileStore
-// Profils réseau, persistés chiffrés dans profiles.resodb.
+// Network profiles, stored encrypted in profiles.resodb.
 
 @MainActor
 final class ProfileStore: EncryptedStore<NetworkProfile> {
 
     var profiles: [NetworkProfile] { items }
 
-    /// Noms des groupes, dans l'ordre choisi, vides compris (groups.resodb).
+    /// Group names, in the chosen order, empty ones included (groups.resodb).
     let groupStore: EncryptedStore<String>
     private var groupChanges: AnyCancellable?
 
     init(storage: StorageLocation) {
         groupStore = EncryptedStore(name: "groups", storage: storage)
         super.init(name: "profiles", storage: storage)
-        // Les vues n'observent que ce magasin.
+        // Views only observe this store.
         groupChanges = groupStore.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
 
@@ -41,18 +41,18 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
                 return copy
             }
         }
-        ResoLogger.profiles.info("Ajouté : \(newProfiles.map(\.name).joined(separator: ", "))")
+        ResoLogger.profiles.info("Added: \(newProfiles.map(\.name).joined(separator: ", "))")
     }
 
     func update(_ profile: NetworkProfile) {
         guard let index = profiles.firstIndex(where: { $0.id == profile.id }) else {
-            ResoLogger.profiles.error("Profil introuvable : \(profile.id)")
+            ResoLogger.profiles.error("Profile not found: \(profile.id)")
             return
         }
         var copy = profile
         copy.updatedAt = Date()
         mutate { $0[index] = copy }
-        ResoLogger.profiles.info("Profil mis à jour : \(copy.name)")
+        ResoLogger.profiles.info("Profile updated: \(copy.name)")
     }
 
     func delete(_ profile: NetworkProfile) {
@@ -63,13 +63,13 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         let names = profiles.filter { ids.contains($0.id) }.map(\.name)
         guard !names.isEmpty else { return }
         mutate { $0.removeAll { ids.contains($0.id) } }
-        ResoLogger.profiles.info("Supprimé : \(names.joined(separator: ", "))")
+        ResoLogger.profiles.info("Deleted: \(names.joined(separator: ", "))")
     }
 
     func duplicate(_ profile: NetworkProfile) {
         var copy = profile
         copy.id = UUID()
-        copy.name = "\(profile.name) (copie)"
+        copy.name = String(localized: "\(profile.name) (copy)")
         copy.createdAt = Date()
         add(copy)
     }
@@ -79,19 +79,19 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         mutate { $0[index].isFavorite.toggle() }
     }
 
-    // MARK: - Groupes
-    // Chaque profil porte le nom de son groupe. `groupStore` y ajoute l'ordre et les groupes vides :
-    // sans ce fichier, aucun profil n'est perdu ni déplacé.
+    // MARK: - Groups
+    // Each profile carries the name of its group. `groupStore` adds the order and the empty groups:
+    // without this file, no profile is lost or moved.
 
     var groupNames: [String] { Self.groupNames(stored: groupStore.items, profiles: profiles) }
 
-    /// Groupes enregistrés, puis ceux que seuls des profils mentionnent (import, ancienne version), triés.
+    /// Saved groups, then those only mentioned by profiles (import, earlier version), sorted.
     nonisolated static func groupNames(stored: [String], profiles: [NetworkProfile]) -> [String] {
         stored + Set(profiles.map(\.groupName)).subtracting(stored + [""])
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
-    /// Un groupe est enregistré avant de perdre son dernier profil : il reste alors, vide.
+    /// A group is saved before losing its last profile: it then remains, empty.
     override func mutate(_ change: (inout [NetworkProfile]) -> Void) {
         setGroups(groupNames)
         super.mutate(change)
@@ -108,7 +108,7 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         setGroups(groupNames + [name])
     }
 
-    /// Les profils du groupe sont conservés, sans groupe.
+    /// The profiles of the group are kept, without a group.
     func deleteGroup(_ name: String) {
         if !profiles(for: name).isEmpty {
             mutate { profiles in
@@ -118,7 +118,7 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         setGroups(groupNames.filter { $0 != name })
     }
 
-    /// Donne au groupe `name` son nouveau nom, à la même place, et exactement les profils `members`.
+    /// Gives the group `name` its new name, in the same place, and exactly the profiles `members`.
     func replaceGroup(_ name: String, with newName: String, members: Set<UUID>) {
         let names = groupNames.map { $0 == name ? newName : $0 }
         mutate { profiles in
@@ -133,7 +133,7 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         setGroups(names)
     }
 
-    /// Place le groupe `name` avant ou après `target`.
+    /// Places the group `name` before or after `target`.
     func moveGroup(_ name: String, near target: String, after: Bool) {
         var names = groupNames
         guard name != target, let from = names.firstIndex(of: name) else { return }
@@ -143,10 +143,10 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         setGroups(names)
     }
 
-    /// Range les profils `ids` dans `group`. Un nom vide les sort de leur groupe.
+    /// Puts the profiles `ids` in `group`. An empty name takes them out of their group.
     /// - Parameters:
-    ///   - isFavorite: nil pour ne pas y toucher.
-    ///   - target: profil voisin ; nil pour les placer à la fin.
+    ///   - isFavorite: nil to leave it unchanged.
+    ///   - target: neighboring profile; nil to place them at the end.
     func move(
         _ ids: Set<UUID>, to group: String, isFavorite: Bool? = nil, near target: UUID? = nil, after: Bool = false
     ) {
@@ -164,7 +164,7 @@ final class ProfileStore: EncryptedStore<NetworkProfile> {
         }
     }
 
-    // MARK: - Lecture
+    // MARK: - Reading
 
     func profile(id: UUID?) -> NetworkProfile? {
         profiles.first { $0.id == id }

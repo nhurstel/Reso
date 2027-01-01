@@ -2,11 +2,11 @@ import XCTest
 @testable import Reso
 
 // MARK: - NetworkState
-// Dictionnaires au format réel de SCDynamicStore, avec des adresses fictives.
+// Dictionaries in the real SCDynamicStore format, with fictional addresses.
 
 final class NetworkStateTests: XCTestCase {
 
-    /// Wi-Fi en DHCP (primaire), Ethernet en IP fixe avec DNS manuel, adaptateur débranché.
+    /// Wi-Fi with DHCP (primary), Ethernet with a fixed IP address and manual DNS, unplugged adapter.
     private let store: [String: Any] = [
         "Setup:/Network/Service/WIFI/Interface": ["DeviceName": "en0", "UserDefinedName": "Wi-Fi"],
         "Setup:/Network/Service/WIFI/IPv4": ["ConfigMethod": "DHCP"],
@@ -28,7 +28,7 @@ final class NetworkStateTests: XCTestCase {
         "State:/Network/Global/DNS": ["ServerAddresses": ["192.168.1.1"]],
     ]
 
-    /// La passerelle était cherchée sous `Interface/en0/IPv4`, où elle n'est jamais publiée.
+    /// The gateway used to be looked up under `Interface/en0/IPv4`, where it is never published.
     func testGatewayComesFromTheNetworkService() {
         let state = NetworkState(store: store)
         XCTAssertEqual(state.details(for: "en0").gateway, "192.168.1.1")
@@ -49,7 +49,7 @@ final class NetworkStateTests: XCTestCase {
         XCTAssertEqual(details.configuredDNS, [])
     }
 
-    /// Le DNS global est celui de l'interface primaire : l'afficher ailleurs serait faux.
+    /// The global DNS is that of the primary interface: showing it elsewhere would be wrong.
     func testGlobalDNSIsOnlyUsedForThePrimaryInterface() {
         var modified = store
         modified["State:/Network/Service/WIFI/DNS"] = nil
@@ -75,10 +75,10 @@ final class NetworkStateTests: XCTestCase {
         XCTAssertFalse(state.details(for: "en5").hasDefaultRoute)
     }
 
-    /// Deux services sur la même carte : celui qui porte l'adresse décrit l'interface.
+    /// Two services on the same card: the one with the address describes the interface.
     func testActiveServiceWinsWhenAnInterfaceHasSeveral() {
         var modified = store
-        modified["Setup:/Network/Service/AAA/Interface"] = ["DeviceName": "en5", "UserDefinedName": "Ancien"]
+        modified["Setup:/Network/Service/AAA/Interface"] = ["DeviceName": "en5", "UserDefinedName": "Old"]
         modified["Setup:/Network/Service/AAA/IPv4"] = ["ConfigMethod": "DHCP"]
         let details = NetworkState(store: modified).details(for: "en5")
         XCTAssertEqual(details.ipv4Method, .manual)
@@ -117,7 +117,7 @@ final class NetworkServiceTests: XCTestCase {
 }
 
 extension NetworkService {
-    /// Service sans lecture de la machine ni observation du système.
+    /// Service that neither reads the machine nor observes the system.
     @MainActor
     static func simulated(_ read: @escaping @Sendable () -> [NetworkInterface] = { [] }) -> NetworkService {
         NetworkService(observesSystem: false, read: read)

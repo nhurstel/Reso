@@ -1,7 +1,7 @@
 import Foundation
 
 // MARK: - WoLDevice
-// Appareil sauvegardé pour Wake-on-LAN.
+// Device saved for Wake-on-LAN.
 
 struct WoLDevice: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
@@ -17,6 +17,6 @@ struct WoLDevice: Identifiable, Codable, Hashable {
     }
 
     var lastWakeDisplay: String {
-        lastWakeAt.map(Measure.tableDate) ?? Measure.absent
+        lastWakeAt.map { Measure.tableDate($0) } ?? Measure.absent
     }
 }

@@ -9,7 +9,7 @@ struct InterfaceDetailView: View {
     @EnvironmentObject var profileStore: ProfileStore
 
     @State private var confirmsDHCP = false
-    /// Champ sélectionné : l'adresse est en cours de modification.
+    /// Selected field: the address is being edited.
     @State private var editedField: AddressEditor.Field?
 
     private var usesManualAddress: Bool { interface.ipv4Method == .manual }
@@ -30,21 +30,21 @@ struct InterfaceDetailView: View {
         }
     }
 
-    // MARK: - En-tête
+    // MARK: - Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(interface.displayName) {
-                if interface.isActive { StatusLabel(.normal, "Active") } else { Text("Inactive") }
+                if interface.isActive { StatusLabel(.normal, String(localized: "Connected")) } else { Text("Not connected") }
             }
             HStack(spacing: 10) {
-                Button("Enregistrer sous profil") {
+                Button("Save as Profile") {
                     profileVM.saveAsProfile(interface)
                     vm.selectedSidebarItem = .profiles
                 }
-                // Pendant la modification, l'action principale est « Appliquer l’adresse ».
+                // While editing, the main action is "Apply Address".
                 .buttonStyle(editedField == nil ? .prominent : .framed)
-                .help("Créer un profil avec les réglages de cette interface (⇧⌘S)")
+                .help("Create a profile with the settings of this interface (⇧⌘S)")
 
                 if interface.isActive { dhcpButton }
             }
@@ -55,37 +55,37 @@ struct InterfaceDetailView: View {
 
     private var dhcpButton: some View {
         let isBusy = profileVM.operation == .renewDHCP(interface: interface.bsdName)
-        return ActionButton(usesManualAddress ? "Passer en DHCP…" : "Renouveler le bail DHCP", isBusy: isBusy) {
+        return ActionButton(usesManualAddress ? String(localized: "Switch to DHCP…") : String(localized: "Renew DHCP Lease"), isBusy: isBusy) {
             if usesManualAddress { confirmsDHCP = true } else { profileVM.renewDHCP(interface: interface) }
         }
         .buttonStyle(.framed)
         .disabled(profileVM.isApplying && !isBusy)
         .help(usesManualAddress
-            ? "Remplacer l’adresse fixe par une adresse automatique"
-            : "Demander une nouvelle adresse au serveur DHCP")
+            ? "Replace the fixed address with an automatic address"
+            : "Request a new address from the DHCP server")
         .confirmationDialog(
-            "Passer \(interface.displayName) en DHCP ?", isPresented: $confirmsDHCP, titleVisibility: .visible
+            "Switch \(interface.displayName) to DHCP?", isPresented: $confirmsDHCP, titleVisibility: .visible
         ) {
-            Button("Passer en DHCP", role: .destructive) { profileVM.renewDHCP(interface: interface) }
-            Button("Conserver l’adresse fixe", role: .cancel) {}
+            Button("Switch to DHCP", role: .destructive) { profileVM.renewDHCP(interface: interface) }
+            Button("Keep Fixed Address", role: .cancel) {}
         } message: {
-            Text("L’adresse fixe \(interface.ipDisplay) sera remplacée. Pour la réutiliser, l’enregistrer d’abord sous un profil.")
+            Text("The fixed address \(interface.ipDisplay) will be replaced. To reuse it, save it as a profile first.")
         }
     }
 
-    // MARK: - Adresse
+    // MARK: - Address
 
     private var address: some View {
-        DataSection("Adresse") {
-            if let method = methodLabel { DataRow("Mode", method, isData: false, isCopyable: false) }
+        DataSection(String(localized: "Address")) {
+            if let method = methodLabel { DataRow(String(localized: "Mode"), method, isData: false, isCopyable: false) }
             if let editedField {
                 AddressEditor(interface: interface, initialField: editedField) { self.editedField = nil }
             } else {
-                editableRow("Adresse IP", interface.ipv4Address, .address)
-                editableRow("Masque", interface.subnetMask == nil ? nil : interface.subnetDisplay, .mask)
-                editableRow("Passerelle", interface.gateway, .gateway)
+                editableRow(String(localized: "IP address"), interface.ipv4Address, .address)
+                editableRow(String(localized: "Subnet mask"), interface.subnetMask == nil ? nil : interface.subnetDisplay, .mask)
+                editableRow(String(localized: "Gateway"), interface.gateway, .gateway)
             }
-            if let ipv6 = interface.ipv6Address { DataRow("Adresse IPv6", ipv6) }
+            if let ipv6 = interface.ipv6Address { DataRow(String(localized: "IPv6 address"), ipv6) }
         }
     }
 
@@ -96,42 +96,42 @@ struct InterfaceDetailView: View {
     }
 
     private func edit(_ field: AddressEditor.Field) {
-        // L'interface perd son adresse un instant pendant le changement : sans sélection
-        // explicite, l'écran passerait à une autre interface et la saisie serait perdue.
+        // The interface loses its address for a moment during the change: without an explicit
+        // selection, the screen would move to another interface and the entry would be lost.
         vm.selectedInterface = interface
         editedField = field
     }
 
     private var methodLabel: String? {
         switch interface.ipv4Method {
-        case .dhcp:   return "Automatique (DHCP)"
-        case .manual: return "Manuel"
-        case .other:  return "Autre"
+        case .dhcp:   return String(localized: "Automatic (DHCP)")
+        case .manual: return String(localized: "Manual")
+        case .other:  return String(localized: "Other")
         case nil:     return nil
         }
     }
 
-    // MARK: - DNS et matériel
+    // MARK: - DNS and hardware
 
     private var dns: some View {
         DataSection("DNS") {
-            if interface.dns.isEmpty { row("Serveurs", nil) }
+            if interface.dns.isEmpty { row(String(localized: "Servers"), nil) }
             ForEach(Array(interface.dns.enumerated()), id: \.offset) { index, server in
-                DataRow(index == 0 ? "DNS primaire" : "DNS secondaire \(index)", server)
+                DataRow(index == 0 ? String(localized: "Primary DNS") : String(localized: "Secondary DNS \(index)"), server)
             }
         }
     }
 
     private var hardware: some View {
-        DataSection("Matériel") {
-            if interface.type == .wifi { row("Réseau Wi-Fi (SSID)", interface.ssid, isData: false) }
-            DataRow("Type", interface.type.rawValue, isData: false, isCopyable: false)
-            DataRow("Nom BSD", interface.bsdName)
-            row("Adresse MAC", interface.macAddress?.lowercased())
+        DataSection(String(localized: "Hardware")) {
+            if interface.type == .wifi { row(String(localized: "Wi-Fi network (SSID)"), interface.ssid, isData: false) }
+            DataRow(String(localized: "Type"), interface.type.label, isData: false, isCopyable: false)
+            DataRow(String(localized: "BSD name"), interface.bsdName)
+            row(String(localized: "MAC address"), interface.macAddress?.lowercased())
         }
     }
 
-    /// Une valeur absente est indiquée par un tiret, sans action de copie.
+    /// A missing value is shown as a dash, without a copy action.
     private func row(_ label: String, _ value: String?, isData: Bool = true) -> some View {
         DataRow(label, value ?? Measure.absent, isData: isData, isCopyable: value != nil)
     }
@@ -140,7 +140,7 @@ struct InterfaceDetailView: View {
     private var relatedProfiles: some View {
         let profiles = profileStore.profilesForInterface(interface.bsdName)
         if !profiles.isEmpty {
-            DataSection("Profils associés : \(profiles.count)") {
+            DataSection(String(localized: "Associated profiles: \(profiles.count)")) {
                 ForEach(profiles) { profile in
                     Button(profile.name) {
                         profileVM.toggleProfileSelection(profile, extend: false)
@@ -148,16 +148,16 @@ struct InterfaceDetailView: View {
                     }
                     .buttonStyle(.textLink)
                     .frame(minHeight: 26)
-                    .accessibilityHint("Affiche le profil")
+                    .accessibilityHint("Shows the profile")
                 }
             }
         }
     }
 }
 
-// MARK: - Modification de l'adresse
+// MARK: - Editing the address
 
-/// Entrée applique, Échap annule. Reste ouvert si l'application échoue : la saisie n'est pas perdue.
+/// Return applies, Escape cancels. Stays open if applying fails: the entry is not lost.
 struct AddressEditor: View {
     enum Field { case address, mask, gateway }
 
@@ -176,7 +176,7 @@ struct AddressEditor: View {
 
     private var isBusy: Bool { profileVM.operation == .setAddress(interface: interface.bsdName) }
 
-    /// Sans changement, macOS demanderait un mot de passe pour rien.
+    /// Without a change, macOS would ask for a password for nothing.
     private var canApply: Bool {
         settings.isValid && !profileVM.isApplying
             && (interface.ipv4Method != .manual || settings.trimmed != AddressSettings(interface))
@@ -185,28 +185,28 @@ struct AddressEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 14) {
-                input("Adresse IP", $settings.address, "192.168.1.100", settings.addressError, .address)
-                input("Masque", $settings.mask, "255.255.255.0", settings.maskError, .mask)
-                input("Passerelle", $settings.gateway, "Facultative", settings.gatewayError, .gateway)
+                input(String(localized: "IP address"), $settings.address, "192.168.1.100", settings.addressError, .address)
+                input(String(localized: "Subnet mask"), $settings.mask, "255.255.255.0", settings.maskError, .mask)
+                input(String(localized: "Gateway"), $settings.gateway, String(localized: "Optional"), settings.gatewayError, .gateway)
             }
             if settings.isGatewayOutsideSubnet {
-                StatusLabel(.alert, "Passerelle hors du sous-réseau")
+                StatusLabel(.alert, String(localized: "Gateway outside the subnet"))
                     .padding(.leading, 3)
             }
             if interface.ipv4Method != .manual {
-                Text("L’interface passera en mode manuel. Les serveurs DNS actuels seront conservés.")
+                Text("The interface will switch to manual mode. The current DNS servers will be kept.")
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
-                ActionButton("Appliquer l’adresse", isBusy: isBusy, action: apply)
+                ActionButton(String(localized: "Apply Address"), isBusy: isBusy, action: apply)
                     .buttonStyle(.prominent)
                     .disabled(!canApply && !isBusy)
-                    .help("Appliquer à l’interface \(interface.displayName) (↩)")
-                Button("Annuler", action: onClose)
+                    .help("Apply to the interface \(interface.displayName) (↩)")
+                Button("Cancel", action: onClose)
                     .buttonStyle(.framed)
                     .disabled(isBusy)
-                    .help("Revenir aux valeurs actuelles (échap)")
+                    .help("Revert to the current values (esc)")
             }
         }
         .padding(.vertical, 8)

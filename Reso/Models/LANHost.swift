@@ -1,38 +1,38 @@
 import Foundation
 
 // MARK: - LANHost
-// Représente un hôte découvert sur le réseau local.
+// A host discovered on the local network.
 
 struct LANHost: Identifiable {
-    // id: UUID() est uniquement pour Identifiable (SwiftUI) — l'égalité sémantique est basée sur ipAddress
+    // id: UUID() is only for Identifiable (SwiftUI); semantic equality is based on ipAddress
     let id = UUID()
     let ipAddress: String
     var hostname: String?
     var macAddress: String?
-    var responseTime: Double?       // millisecondes, nil si non joignable
+    var responseTime: Double?       // milliseconds, nil if unreachable
     var isReachable: Bool
-    var bonjourServices: [String]   // ex: ["_http._tcp", "_ssh._tcp"]
+    var bonjourServices: [String]   // e.g. ["_http._tcp", "_ssh._tcp"]
     let discoveredAt: Date
 
     // MARK: - Computed
 
-    /// Nom affiché : hostname si disponible, sinon IP.
+    /// Displayed name: host name if available, otherwise the IP address.
     var displayName: String {
         hostname ?? ipAddress
     }
 
-    /// Temps de réponse formaté.
+    /// Formatted response time.
     var responseTimeDisplay: String {
         guard let ms = responseTime else { return Measure.absent }
         return Measure.text(ms, digits: 1, unit: "ms")
     }
 
-    /// Adresse MAC formatée.
+    /// Formatted MAC address.
     var macDisplay: String {
         macAddress?.lowercased() ?? Measure.absent
     }
 
-    /// Services Bonjour listés.
+    /// Listed Bonjour services.
     var servicesDisplay: String {
         bonjourServices.isEmpty ? Measure.absent : bonjourServices.joined(separator: ", ")
     }
@@ -49,7 +49,7 @@ extension LANHost: Hashable {
     }
 }
 
-// MARK: - Mock data (pour previews)
+// MARK: - Mock data (for previews)
 
 extension LANHost {
     static let mockReachable = LANHost(

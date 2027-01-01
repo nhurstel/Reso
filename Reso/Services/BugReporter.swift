@@ -3,25 +3,25 @@ import Foundation
 import UniformTypeIdentifiers
 
 // MARK: - BugReporter
-// Bug report : informations système et derniers messages du journal, dans un fichier .log.
-// Aucun envoi réseau.
+// Bug report: system information and latest log messages, in a .log file.
+// Nothing is sent over the network.
 
 enum BugReporter {
 
-    // MARK: - Contenu
+    // MARK: - Content
 
-    /// Les 150 derniers messages : la taille du fichier reste limitée.
+    /// The latest 150 messages: the file size stays limited.
     static let maxEntries = 150
 
     static func generateReport(logs: [DebugConsoleService.LogEntry], date: Date = Date()) -> String {
         let entries = logs.suffix(maxEntries)
         let header = [
-            "Bug report de Reso",
-            "Date : \(Measure.fileTimestamp(date))",
-            "macOS : \(ProcessInfo.processInfo.operatingSystemVersionString)",
-            "Modèle : \(machineModel())",
-            "Version : \(appVersion())",
-            "Messages : \(entries.count) sur \(logs.count)",
+            "Reso bug report",
+            "Date: \(Measure.fileTimestamp(date))",
+            "macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)",
+            "Model: \(machineModel())",
+            "Version: \(appVersion())",
+            "Messages: \(entries.count) of \(logs.count)",
             "",
         ]
         return (header + entries.map { entry in
@@ -33,13 +33,13 @@ enum BugReporter {
 
     // MARK: - Export
 
-    /// - Returns: `false` si l'utilisateur a annulé.
+    /// - Returns: `false` if the user cancelled.
     @MainActor
     static func export(logs: [DebugConsoleService.LogEntry]) throws -> Bool {
         let report = generateReport(logs: logs)
 
         let panel = NSSavePanel()
-        panel.title = "Bug report"
+        panel.title = String(localized: "Bug Report")
         panel.nameFieldStringValue = fileName()
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true
@@ -47,11 +47,11 @@ enum BugReporter {
         guard panel.runModal() == .OK, let url = panel.url else { return false }
 
         try report.write(to: url, atomically: true, encoding: .utf8)
-        ResoLogger.ui.info("Bug report exporté : \(url.lastPathComponent)")
+        ResoLogger.ui.info("Bug report exported: \(url.lastPathComponent)")
         return true
     }
 
-    // MARK: - Système
+    // MARK: - System
 
     private static func appVersion() -> String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -62,7 +62,7 @@ enum BugReporter {
     private static func machineModel() -> String {
         var size = 0
         sysctlbyname("hw.model", nil, &size, nil, 0)
-        guard size > 0 else { return "inconnu" }
+        guard size > 0 else { return "unknown" }
         var model = [CChar](repeating: 0, count: size)
         sysctlbyname("hw.model", &model, &size, nil, 0)
         return String(cString: model)

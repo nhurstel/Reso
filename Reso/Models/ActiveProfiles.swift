@@ -2,10 +2,10 @@ import Foundation
 
 // MARK: - ActiveProfiles
 
-/// Déduit quel profil correspond à la configuration actuelle de chaque interface.
+/// Infers which profile matches the current configuration of each interface.
 enum ActiveProfiles {
 
-    /// - Parameter history: du plus récent au plus ancien.
+    /// - Parameter history: most recent first.
     static func ids(
         profiles: [NetworkProfile],
         interfaces: [NetworkInterface],
@@ -15,7 +15,7 @@ enum ActiveProfiles {
             let candidates = profiles.filter { matches($0, interface) }
             let lastApplied = history.first { $0.success && $0.interfaceName == interface.bsdName }?.profileId
             if candidates.contains(where: { $0.id == lastApplied }) { return lastApplied }
-            // Tous les profils DHCP se ressemblent : sans trace d'application, impossible de choisir.
+            // All DHCP profiles look alike: without a trace of an application, there is no way to choose.
             return candidates.first { $0.ipMode == .staticIP }?.id
         })
     }

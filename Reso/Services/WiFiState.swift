@@ -5,11 +5,11 @@ import Foundation
 enum WiFiState: Equatable {
     case disconnected
     case connected(String)
-    /// Connecté, mais macOS masque le nom du réseau sans l'autorisation de localisation.
+    /// Connected, but macOS hides the network name without location access.
     case hidden
 
-    /// Nil tant qu'aucune interface Wi-Fi n'est connue.
-    /// Se base sur le lien radio : l'adresse IP disparaît brièvement quand un profil est appliqué.
+    /// Nil as long as no Wi-Fi interface is known.
+    /// Based on the radio link: the IP address disappears briefly when a profile is applied.
     init?(interfaces: [NetworkInterface]) {
         guard let wifi = interfaces.first(where: { $0.type == .wifi }) else { return nil }
         if let ssid = wifi.ssid, !ssid.isEmpty {
@@ -22,7 +22,7 @@ enum WiFiState: Equatable {
 
 // MARK: - WiFiTransitionDetector
 
-/// Ne signale que les vrais changements de réseau : ni l'état au lancement, ni une information manquante.
+/// Only reports real network changes: neither the state at launch nor missing information.
 struct WiFiTransitionDetector {
     private(set) var current: WiFiState?
 

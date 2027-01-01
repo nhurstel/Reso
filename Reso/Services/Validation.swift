@@ -18,7 +18,7 @@ enum IPValidator {
         isValidIPv4(string) || isValidIPv6(string)
     }
 
-    /// Un masque est une suite de 1 puis de 0 : 255.0.255.0 est une adresse, pas un masque.
+    /// A mask is a run of 1s followed by 0s: 255.0.255.0 is an address, not a mask.
     static func isValidSubnetMask(_ string: String) -> Bool {
         guard isValidIPv4(string), let mask = numericIPv4(string), mask != 0 else { return false }
         return (~mask & (~mask &+ 1)) == 0
@@ -49,63 +49,63 @@ enum IPValidator {
 }
 
 // MARK: - ProfileValidator
-// Source unique de validation, partagée par le formulaire, l'import et l'application.
+// Single source of validation, shared by the form, the import and the application.
 
 enum ProfileValidator {
 
-    /// - Throws: `AppError.invalidProfile` décrivant le premier champ invalide.
+    /// - Throws: `AppError.invalidProfile` describing the first invalid field.
     static func validate(_ profile: NetworkProfile) throws {
         if let problem = problems(in: profile).first {
             throw AppError.invalidProfile(problem)
         }
     }
 
-    /// Tous les problèmes empêchant d'appliquer ce profil.
+    /// All the problems that prevent applying this profile.
     static func problems(in profile: NetworkProfile) -> [String] {
         var problems: [String] = []
 
         if profile.ipMode == .staticIP {
             if profile.ipAddress.isEmpty {
-                problems.append("Adresse IP requise en mode manuel")
+                problems.append(String(localized: "IP address required in manual mode"))
             } else if !IPValidator.isValidIPv4(profile.ipAddress) {
-                problems.append("Adresse IP invalide : \(profile.ipAddress)")
+                problems.append(String(localized: "Invalid IP address: \(profile.ipAddress)"))
             }
             if !IPValidator.isValidSubnetMask(profile.subnetMask) {
-                problems.append("Masque de sous-réseau invalide : \(profile.subnetMask)")
+                problems.append(String(localized: "Invalid subnet mask: \(profile.subnetMask)"))
             }
             if !profile.gateway.isEmpty, !IPValidator.isValidIPv4(profile.gateway) {
-                problems.append("Passerelle invalide : \(profile.gateway)")
+                problems.append(String(localized: "Invalid gateway: \(profile.gateway)"))
             }
         }
 
         for server in profile.dnsServers where !IPValidator.isValidIP(server) {
-            problems.append("Serveur DNS invalide : \(server)")
+            problems.append(String(localized: "Invalid DNS server: \(server)"))
         }
         for domain in profile.searchDomains where !isValidDomain(domain) {
-            problems.append("Domaine de recherche invalide : \(domain)")
+            problems.append(String(localized: "Invalid search domain: \(domain)"))
         }
 
         if profile.ipv6Mode == .manual {
             if !IPValidator.isValidIPv6(profile.ipv6Address) {
-                problems.append("Adresse IPv6 invalide : \(profile.ipv6Address)")
+                problems.append(String(localized: "Invalid IPv6 address: \(profile.ipv6Address)"))
             }
             if !IPValidator.isValidPrefixLength(profile.ipv6PrefixLength) {
-                problems.append("Longueur de préfixe IPv6 invalide : \(profile.ipv6PrefixLength)")
+                problems.append(String(localized: "Invalid IPv6 prefix length: \(profile.ipv6PrefixLength)"))
             }
         }
 
         return problems + self.problems(in: profile.proxy)
     }
 
-    /// Un proxy désactivé n'est jamais envoyé au système : ses champs ne bloquent rien.
+    /// A disabled proxy is never sent to the system: its fields block nothing.
     static func problems(in proxy: ProxyConfig) -> [String] {
         guard proxy.isEnabled else { return [] }
         var problems: [String] = []
 
         func check(_ label: String, _ host: String, _ port: String) {
-            if !isValidHost(host) { problems.append("Hôte du proxy \(label) invalide : \(host)") }
+            if !isValidHost(host) { problems.append(String(localized: "Invalid \(label) proxy host: \(host)")) }
             if !IPValidator.isValidPort(port.trimmingCharacters(in: .whitespaces)) {
-                problems.append("Port du proxy \(label) requis, de 1 à 65535")
+                problems.append(String(localized: "\(label) proxy port required, from 1 to 65535"))
             }
         }
         if proxy.hasHTTP { check("HTTP", proxy.httpHost, proxy.httpPort) }
@@ -113,17 +113,17 @@ enum ProfileValidator {
         if proxy.hasSOCKS { check("SOCKS", proxy.socksHost, proxy.socksPort) }
 
         if proxy.hasPAC, !isValidPACURL(proxy.pacURL) {
-            problems.append("URL PAC invalide. Format requis : adresse http ou https, sans espace, accent ni guillemet.")
+            problems.append(String(localized: "Invalid PAC URL. Required format: http or https address, without spaces, accents or quotation marks."))
         }
         for domain in proxy.bypassList where !isValidBypassDomain(domain) {
-            problems.append("Domaine de contournement invalide : \(domain)")
+            problems.append(String(localized: "Invalid bypass domain: \(domain)"))
         }
         return problems
     }
 
-    // MARK: - Règles élémentaires
+    // MARK: - Basic rules
 
-    /// Label DNS : lettres, chiffres, tirets internes, 63 caractères au plus.
+    /// DNS label: letters, digits, inner hyphens, 63 characters at most.
     private static let label = "[a-zA-Z0-9]([a-zA-Z0-9\\-]{0,61}[a-zA-Z0-9])?"
     private static let domain = "\(label)(\\.\(label))*"
 
@@ -136,13 +136,13 @@ enum ProfileValidator {
         return isValidDomain(host) || IPValidator.isValidIPv6(host)
     }
 
-    /// Domaine simple, CIDR, ou joker de premier niveau (`*.example.com`).
+    /// Plain domain, CIDR, or first-level wildcard (`*.example.com`).
     static func isValidBypassDomain(_ value: String) -> Bool {
         matches(value, "\\*\\.\(domain)|\(domain)/[0-9]{1,3}|\(domain)") || IPValidator.isValidIPv6(value)
     }
 
-    /// Depuis macOS 14, `URL(string:)` accepte presque tout en l'encodant, alors que c'est
-    /// le texte d'origine qui est transmis au système : ses caractères sont donc vérifiés aussi.
+    /// Since macOS 14, `URL(string:)` accepts almost anything by encoding it, whereas the original
+    /// text is what reaches the system: its characters are therefore checked too.
     static func isValidPACURL(_ value: String) -> Bool {
         let text = value.trimmingCharacters(in: .whitespaces)
         let isPlain = text.unicodeScalars.allSatisfy { ("!"..."~").contains($0) && !"'\"\\`".unicodeScalars.contains($0) }

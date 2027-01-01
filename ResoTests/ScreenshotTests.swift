@@ -3,8 +3,8 @@ import XCTest
 @testable import Reso
 
 // MARK: - ScreenshotTests
-// Images du README et du site, avec des données d'exemple. Ignoré sans RESO_CAPTURES, le dossier
-// où déposer les images de la démonstration. Lancé par scripts/make-images.sh.
+// Images of the README and the site, with sample data. Skipped without RESO_CAPTURES, the folder
+// where the demo images are written. Run by scripts/make-images.sh.
 
 @MainActor
 final class ScreenshotTests: XCTestCase {
@@ -19,7 +19,7 @@ final class ScreenshotTests: XCTestCase {
 
     override func setUp() async throws {
         guard let folder = ProcessInfo.processInfo.environment["RESO_CAPTURES"] else {
-            throw XCTSkip("Captures non demandées")
+            throw XCTSkip("Images not requested")
         }
         demoFolder = URL(fileURLWithPath: folder)
         suite = "ResoTests-\(UUID().uuidString)"
@@ -31,7 +31,7 @@ final class ScreenshotTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
     }
 
-    // MARK: - Écrans
+    // MARK: - Screens
 
     func testProfiles() async throws {
         let scene = await Scene()
@@ -41,23 +41,23 @@ final class ScreenshotTests: XCTestCase {
         await scene.network.reload()
         let images = try await save(window(scene), size: Self.windowSize, as: "reso")
 
-        // Réglages du dépôt, « Social preview » : 1 280 × 640 px.
+        // Repository settings, "Social preview": 1,280 × 640 px.
         let screenshot = NSImage(size: Self.windowSize)
         screenshot.addRepresentation(images.light)
         let preview = SocialPreview(screenshot: screenshot).environment(\.colorScheme, .light)
         try write(
             try await bitmap(preview, size: NSSize(width: 1280, height: 640), scale: 1, .light),
-            to: Self.docs.appendingPathComponent("apercu-social.png"))
+            to: Self.docs.appendingPathComponent("social-preview.png"))
     }
 
-    /// Une minute de mesures simulées, prises à la cadence réelle : l'axe des temps est celui de l'application.
+    /// One minute of simulated measurements, taken at the real pace: the time axis is that of the app.
     func testMonitoring() async throws {
         let scene = await Scene()
         scene.model.monitoringService.start(interface: "en0", gateway: "192.168.1.1")
         try await Task.sleep(for: .seconds(62))
-        // Hauteur complète, puis coupe sous la première courbe : aucune barre de défilement dans l'image.
+        // Full height, then cut under the first chart: no scroll bar in the image.
         let dashboard = MonitoringDashboardView().frame(height: 1100)
-        try await save(panel(dashboard, scene), size: NSSize(width: 860, height: 544), as: "supervision")
+        try await save(panel(dashboard, scene), size: NSSize(width: 860, height: 544), as: "monitoring")
         scene.model.monitoringService.stop()
     }
 
@@ -68,12 +68,12 @@ final class ScreenshotTests: XCTestCase {
         viewModel.tracerouteHost = "example.com"
         viewModel.tracerouteHops = Example.hops
         try await save(
-            panel(DiagnosticView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 544), as: "diagnostic")
+            panel(DiagnosticView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 544), as: "diagnostics")
     }
 
-    // MARK: - Démonstration
+    // MARK: - Demo
 
-    /// Deux profils appliqués l'un après l'autre. Le dernier état est le premier : la boucle est continue.
+    /// Two profiles applied one after the other. The last state is the first one: the loop is continuous.
     func testDemo() async throws {
         let scene = await Scene()
         let profileVM = scene.model.profileVM
@@ -83,7 +83,7 @@ final class ScreenshotTests: XCTestCase {
 
         profileVM.toggleProfileSelection(lab, extend: false)
         var states = [try await state(scene, pointer: [rest], hold: 1.2)]
-        for (profile, row) in [(main, CGPoint(x: 330, y: 288)), (lab, CGPoint(x: 330, y: 382))] {
+        for (profile, row) in [(main, CGPoint(x: 330, y: 421)), (lab, CGPoint(x: 330, y: 515))] {
             let start = states.last?.pointer.last ?? rest
             states[states.count - 1].pointer += path(from: start, to: row)
             profileVM.toggleProfileSelection(profile, extend: false)
@@ -93,13 +93,13 @@ final class ScreenshotTests: XCTestCase {
             profileVM.applyProfile(profile)
             states.append(try await state(scene, pointer: [apply], hold: 0.6))
             while profileVM.isApplying { try await Task.sleep(for: .milliseconds(50)) }
-            // L'application relit les interfaces après l'application du profil.
+            // The app reads the interfaces again after applying the profile.
             scene.address.value = profile.ipAddress
             await scene.network.reload()
             states.append(try await state(scene, pointer: [apply, rest], hold: 1.8))
         }
 
-        for (theme, name) in [(Theme.light, "clair"), (.dark, "sombre")] {
+        for (theme, name) in [(Theme.light, "light"), (.dark, "dark")] {
             var list = "", index = 0, last = ""
             for state in states {
                 for (step, pointer) in state.pointer.enumerated() {
@@ -110,7 +110,7 @@ final class ScreenshotTests: XCTestCase {
                     index += 1
                 }
             }
-            // ffmpeg ignore la durée de la dernière image si elle n'est pas répétée.
+            // ffmpeg ignores the duration of the last image unless it is repeated.
             try (list + "file '\(last)'\n").write(
                 to: demoFolder.appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
         }
@@ -118,7 +118,7 @@ final class ScreenshotTests: XCTestCase {
 
     private struct DemoState {
         let light, dark: NSBitmapImageRep
-        /// Positions successives du pointeur : la première est tenue pendant `hold`.
+        /// Successive positions of the pointer: the first is held for `hold`.
         var pointer: [CGPoint]
         let hold: Double
     }
@@ -130,7 +130,7 @@ final class ScreenshotTests: XCTestCase {
             pointer: pointer, hold: hold)
     }
 
-    /// Déplacement du pointeur, ralenti au départ et à l'arrivée.
+    /// Movement of the pointer, slower at the start and at the end.
     private func path(from start: CGPoint, to end: CGPoint) -> [CGPoint] {
         (1...9).map { step in
             let progress = (1 - cos(Double(step) / 9 * .pi)) / 2
@@ -138,7 +138,7 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// Le GIF n'a pas de transparence partielle : les coins prennent la couleur de la page de GitHub.
+    /// GIF has no partial transparency: the corners take the color of the GitHub page.
     private func composite(_ image: NSBitmapImageRep, pointer: CGPoint, _ theme: Theme) throws -> NSBitmapImageRep {
         let result = try canvas(Self.windowSize, scale: 2)
         NSGraphicsContext.saveGraphicsState()
@@ -165,7 +165,7 @@ final class ScreenshotTests: XCTestCase {
         return result
     }
 
-    // MARK: - Rendu
+    // MARK: - Rendering
 
     private enum Theme {
         case light, dark
@@ -173,15 +173,15 @@ final class ScreenshotTests: XCTestCase {
         var appearance: NSAppearance? { NSAppearance(named: self == .light ? .aqua : .darkAqua) }
     }
 
-    /// Fenêtre complète, avec la barre latérale.
+    /// Full window, with the sidebar.
     private func window(_ scene: Scene) -> some View { framed(environment(MainView(), scene)) }
 
-    /// Un écran seul, sans la barre latérale : son contenu reste lisible à la largeur d'un README.
+    /// A single screen, without the sidebar: its content stays readable at the width of a README.
     private func panel(_ view: some View, _ scene: Scene) -> some View {
         framed(environment(view.frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top).appSurface(), scene))
     }
 
-    /// Cadre dans l'image : GitHub n'en ajoute pas, et l'écran se confondrait avec la page.
+    /// Frame inside the image: GitHub adds none, and the screen would blend into the page.
     private func framed(_ view: some View) -> some View {
         view
             .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -214,8 +214,8 @@ final class ScreenshotTests: XCTestCase {
     ) async throws -> (light: NSBitmapImageRep, dark: NSBitmapImageRep) {
         let light = try await bitmap(themed(view, .light), size: size, .light)
         let dark = try await bitmap(themed(view, .dark), size: size, .dark)
-        try write(light, to: Self.docs.appendingPathComponent("\(name)-clair.png"))
-        try write(dark, to: Self.docs.appendingPathComponent("\(name)-sombre.png"))
+        try write(light, to: Self.docs.appendingPathComponent("\(name)-light.png"))
+        try write(dark, to: Self.docs.appendingPathComponent("\(name)-dark.png"))
         return (light, dark)
     }
 
@@ -227,12 +227,12 @@ final class ScreenshotTests: XCTestCase {
         window.isReleasedWhenClosed = false
         window.appearance = theme.appearance
         let host = NSHostingView(rootView: view)
-        // La taille vient du test : sans cela, une vue haute agrandit la fenêtre et sort de l'image.
+        // The size comes from the test: otherwise a tall view enlarges the window and leaves the image.
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
         defer { window.close() }
-        // Laisse SwiftUI terminer sa mise en page.
+        // Lets SwiftUI finish its layout.
         try await Task.sleep(for: .milliseconds(700))
         host.layoutSubtreeIfNeeded()
 
@@ -257,24 +257,24 @@ final class ScreenshotTests: XCTestCase {
 
 // MARK: - Scene
 
-/// Application complète sur des données d'exemple : ni réseau réel, ni trousseau, ni profils enregistrés.
+/// Full app on sample data: no real network, Keychain or saved profiles.
 @MainActor
 private final class Scene {
     let model: MainViewModel
     let network: NetworkService
-    /// Adresse de l'adaptateur Ethernet, modifiée par la démonstration.
+    /// Address of the Ethernet adapter, changed by the demo.
     let address = Box(Example.lab.ipAddress)
 
     init() async {
         let executor = MockNetworkSetupExecutor()
-        // Le temps de prendre l'image « application en cours » dans les deux thèmes.
+        // Long enough to take the "applying" image in both themes.
         executor.delay = .seconds(3)
         network = .simulated { [address] in Example.interfaces(wired: address.value) }
         model = MainViewModel(services: ServiceContainer(
             storage: .ephemeral(), networkService: network, networkApplier: .test(executor),
             monitoringService: MonitoringService(probe: Example.probe())))
         model.profileVM.profileStore.add(contentsOf: Example.profiles)
-        // Un profil DHCP n'est reconnu actif que s'il figure dans l'historique.
+        // A DHCP profile is only recognized as active if it appears in the history.
         model.profileVM.historyStore.record(profile: Example.home, success: true)
         await network.reload()
     }
@@ -290,7 +290,7 @@ private final class Scene {
     }
 }
 
-// MARK: - Données d'exemple
+// MARK: - Sample data
 
 private enum Example {
 
@@ -301,7 +301,7 @@ private enum Example {
             interface("en0", "Wi-Fi", .wifi, ip: "192.168.1.42", method: .dhcp),
             interface("en7", "USB 10/100/1000 LAN", .ethernet, ip: address, method: .manual),
             interface("en8", "USB-C LAN", .ethernet, ip: "172.16.0.9", method: .manual),
-            interface("bridge0", "Pont Thunderbolt", .thunderbolt),
+            interface("bridge0", "Thunderbolt Bridge", .thunderbolt),
             interface("en5", "Ethernet", .ethernet)
         ]
     }
@@ -317,25 +317,25 @@ private enum Example {
         return interface
     }
 
-    // MARK: Profils
+    // MARK: Profiles
 
-    static let home = profile("Maison", "house", "indigo", isFavorite: true)
+    static let home = profile("Home", "house", "indigo", isFavorite: true)
     static let main = profile(
-        "Réseau principal", "network", "blue", group: "Atelier",
+        "Main network", "network", "blue", group: "Workshop",
         ip: "10.0.0.20", gateway: "10.0.0.1", dns: ["1.1.1.1"], wired: true, isFavorite: true)
     static let lab = profile(
-        "Réseau de test", "network", "purple", group: "Atelier",
+        "Test network", "network", "purple", group: "Workshop",
         ip: "172.16.20.5", gateway: "172.16.20.1", dns: ["172.16.20.1"], wired: true)
 
     static let profiles = [
         home,
-        profile("Poste fixe", "building.2", "blue", group: "Bureau", ip: "192.168.10.5", wired: true),
-        profile("Wi-Fi du bureau", "building.2", "blue", group: "Bureau"),
+        profile("Desktop", "building.2", "blue", group: "Office", ip: "192.168.10.5", wired: true),
+        profile("Office Wi-Fi", "building.2", "blue", group: "Office"),
         main,
-        profile("Réseau de secours", "network", "blue", group: "Atelier", ip: "10.0.1.20", wired: true),
+        profile("Backup network", "network", "blue", group: "Workshop", ip: "10.0.1.20", wired: true),
         lab,
-        profile("Invités", "globe", "teal"),
-        profile("Serveur", "globe", "teal", ip: "192.168.50.2", wired: true)
+        profile("Guests", "globe", "teal"),
+        profile("Server", "globe", "teal", ip: "192.168.50.2", wired: true)
     ]
 
     private static func profile(
@@ -360,41 +360,46 @@ private enum Example {
 
     // MARK: Traceroute
 
-    /// Adresses réservées à la documentation (RFC 5737), sauf la première, privée.
+    /// Addresses reserved for documentation (RFC 5737), except the first one, private.
     static let hops = [
-        TracerouteHop(number: 1, hostname: "box.local", ip: "192.168.1.1", latencies: [1.8]),
-        TracerouteHop(number: 2, hostname: "acces.example.net", ip: "198.51.100.1", latencies: [6.2]),
+        TracerouteHop(number: 1, hostname: "router.local", ip: "192.168.1.1", latencies: [1.8]),
+        TracerouteHop(number: 2, hostname: "access.example.net", ip: "198.51.100.1", latencies: [6.2]),
         TracerouteHop(number: 3),
         TracerouteHop(number: 4, hostname: "paris.example.net", ip: "198.51.100.17", latencies: [9.4]),
         TracerouteHop(number: 5, hostname: "amsterdam.example.net", ip: "203.0.113.9", latencies: [18.7]),
-        TracerouteHop(number: 6, hostname: "francfort.example.net", ip: "203.0.113.24", latencies: [24.1]),
+        TracerouteHop(number: 6, hostname: "frankfurt.example.net", ip: "203.0.113.24", latencies: [24.1]),
         TracerouteHop(number: 7, hostname: "example.com", ip: "203.0.113.80", latencies: [24.8])
     ]
 
-    // MARK: Supervision
+    // MARK: Monitoring
 
-    /// Trafic d'un téléchargement : débit et latence montent ensemble, puis reviennent au repos.
+    /// Traffic of a download: throughput and latency rise together, then return to rest.
     static func probe() -> MonitoringProbe {
         let start = Date()
         let second: @Sendable () -> Int = { Int(Date().timeIntervalSince(start).rounded()) }
         return MonitoringProbe(
             counters: { _ in
-                let elapsed = 0..<max(second(), 0)
-                return InterfaceCounters(
-                    bytesIn: elapsed.reduce(0) { $0 &+ UInt32((0.8 + 9 * load($1) + 1.2 * noise($1)) * 1e6) },
-                    bytesOut: elapsed.reduce(0) { $0 &+ UInt32((0.2 + 1.6 * load($1) + 0.4 * noise($1 + 500)) * 1e6) })
+                var total = InterfaceCounters(bytesIn: 0, bytesOut: 0)
+                for elapsed in 0..<max(second(), 0) {
+                    let received: Double = 0.8 + 9 * load(elapsed) + 1.2 * noise(elapsed)
+                    let sent: Double = 0.2 + 1.6 * load(elapsed) + 0.4 * noise(elapsed + 500)
+                    total = InterfaceCounters(
+                        bytesIn: total.bytesIn &+ UInt32(received * 1e6),
+                        bytesOut: total.bytesOut &+ UInt32(sent * 1e6))
+                }
+                return total
             },
             latency: { _ in 3.5 + 17 * load(second()) + 2 * noise(second() + 900) },
             dnsTime: { 11 + 4 * noise(second() + 1300) })
     }
 
-    /// Charge de 0 à 1 : montée, palier, descente.
+    /// Load from 0 to 1: rise, plateau, fall.
     private static func load(_ second: Int) -> Double {
         let time = Double(second)
         return 1 / (1 + exp(-(time - 22) / 1.6)) - 1 / (1 + exp(-(time - 42) / 2.2))
     }
 
-    /// Variation de 0 à 1, toujours la même pour une seconde donnée.
+    /// Variation from 0 to 1, always the same for a given second.
     private static func noise(_ seed: Int) -> Double {
         let value = sin(Double(seed) * 12.9898) * 43758.5453
         return value - value.rounded(.down)
@@ -403,7 +408,7 @@ private enum Example {
 
 // MARK: - SocialPreview
 
-/// Nom et descriptif à gauche, écran coupé par le bord droit : lisible en vignette.
+/// Name and tagline on the left, screen cut by the right edge: readable as a thumbnail.
 private struct SocialPreview: View {
     let screenshot: NSImage
 
@@ -415,7 +420,7 @@ private struct SocialPreview: View {
                     .frame(width: 168, height: 168)
                     .padding(.leading, -20)
                 Text("Reso").font(.custom("Helvetica Neue", size: 84).bold())
-                Text("Gestion des profils\nréseau sur Mac").font(.custom("Helvetica Neue", size: 38))
+                Text("Network profiles\nfor Mac").font(.custom("Helvetica Neue", size: 38))
             }
             .foregroundColor(DashboardTheme.ink)
             .padding(.leading, 80)

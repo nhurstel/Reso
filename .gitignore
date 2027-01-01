@@ -9,7 +9,7 @@ DerivedData/
 # Build
 build/
 
-# Sparkle tools (binaires locaux, non versionnés)
+# Sparkle tools (local binaries, not versioned)
 sparkle-tools/
 
 # macOS
@@ -21,12 +21,12 @@ sparkle-tools/
 .build/
 .swiftpm/
 
-# Clés privées — ne JAMAIS commiter
+# Private keys: NEVER commit
 *.pem
 *.p12
 *.key
 
-# Notes de travail et fichiers de mesure (locaux)
+# Work notes and measurement files (local)
 .claude/
 tasks/
 .superpowers/

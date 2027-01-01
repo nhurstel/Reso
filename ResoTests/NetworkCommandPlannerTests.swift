@@ -9,7 +9,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
         try NetworkCommandPlanner.commands(for: profile, service: "Wi-Fi").map(\.arguments)
     }
 
-    // MARK: - Remise à zéro de ce que le profil ne définit pas
+    // MARK: - Resetting what the profile does not define
 
     func testDHCPProfileClearsEverythingLeftByThePreviousOne() throws {
         XCTAssertEqual(try plan(.testDHCP()), [
@@ -33,7 +33,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
 
     // MARK: - Arguments
 
-    /// Le dernier argument est « authentifié » : « on » exigerait un identifiant et un mot de passe.
+    /// The last argument is "authenticated": "on" would require a user name and a password.
     func testProxiesAreNotDeclaredAuthenticated() throws {
         var profile = NetworkProfile.testDHCP()
         profile.proxy = ProxyConfig(
@@ -57,7 +57,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
             ["-setdnsservers", "Wi-Fi", "1.1.1.1", "2606:4700:4700::1111", "9.9.9.9"]))
     }
 
-    // MARK: - Tout ou rien
+    // MARK: - All or nothing
 
     private func assertRejected(
         _ message: String, file: StaticString = #filePath, line: UInt = #line, _ change: (inout NetworkProfile) -> Void
@@ -66,23 +66,23 @@ final class NetworkCommandPlannerTests: XCTestCase {
         change(&profile)
         XCTAssertThrowsError(try plan(profile), message, file: file, line: line) { error in
             guard case AppError.invalidProfile = error else {
-                return XCTFail("Attendu invalidProfile, reçu \(error)", file: file, line: line)
+                return XCTFail("Expected invalidProfile, got \(error)", file: file, line: line)
             }
         }
     }
 
-    /// Une valeur fausse doit être signalée, jamais ignorée en silence.
+    /// A wrong value must be reported, never silently ignored.
     func testInvalidValuesRejectTheWholeProfile() {
-        assertRejected("IP vide") { $0.ipAddress = "" }
+        assertRejected("empty IP address") { $0.ipAddress = "" }
         assertRejected("IP") { $0.ipAddress = "10.0.0" }
-        assertRejected("masque non contigu") { $0.subnetMask = "255.0.255.0" }
-        assertRejected("masque nul") { $0.subnetMask = "0.0.0.0" }
-        assertRejected("passerelle") { $0.gateway = "192.168.1.999" }
-        assertRejected("DNS") { $0.dnsServers = ["1.1.1.1", "pas-une-ip"] }
-        assertRejected("domaine") { $0.searchDomains = ["../etc"] }
+        assertRejected("non-contiguous subnet mask") { $0.subnetMask = "255.0.255.0" }
+        assertRejected("zero subnet mask") { $0.subnetMask = "0.0.0.0" }
+        assertRejected("gateway") { $0.gateway = "192.168.1.999" }
+        assertRejected("DNS") { $0.dnsServers = ["1.1.1.1", "not-an-ip"] }
+        assertRejected("domain") { $0.searchDomains = ["../etc"] }
         assertRejected("IPv6") { $0.ipv6Mode = .manual; $0.ipv6Address = "zz::1" }
-        assertRejected("port proxy") { $0.proxy = ProxyConfig(isEnabled: true, httpHost: "a.b", httpPort: "99999") }
-        assertRejected("hôte proxy") { $0.proxy = ProxyConfig(isEnabled: true, httpHost: "a b", httpPort: "80") }
+        assertRejected("proxy port") { $0.proxy = ProxyConfig(isEnabled: true, httpHost: "a.b", httpPort: "99999") }
+        assertRejected("proxy host") { $0.proxy = ProxyConfig(isEnabled: true, httpHost: "a b", httpPort: "80") }
         assertRejected("PAC") { $0.proxy = ProxyConfig(isEnabled: true, pacURL: "file:///etc/passwd") }
         assertRejected("bypass") { $0.proxy = ProxyConfig(isEnabled: true, bypassDomains: "**") }
     }
@@ -93,7 +93,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
         XCTAssertNoThrow(try plan(profile))
     }
 
-    // MARK: - Retour arrière
+    // MARK: - Rollback
 
     private let office = ServiceConfiguration(
         ipv4: .manual(address: "10.0.0.5", mask: "255.255.255.0", router: "10.0.0.1"),
@@ -113,7 +113,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
             ["-setdnsservers", "Wi-Fi", "10.0.0.2"],
             ["-setsearchdomains", "Wi-Fi", "corp.local"],
             ["-setv6off", "Wi-Fi"],
-            // L'hôte n'a pas été modifié : le réactiver conserve aussi l'authentification.
+            // The host was not changed: turning it back on also keeps the authentication.
             ["-setwebproxystate", "Wi-Fi", "on"],
             ["-setsecurewebproxystate", "Wi-Fi", "off"],
             ["-setsocksfirewallproxystate", "Wi-Fi", "off"],
@@ -123,7 +123,7 @@ final class NetworkCommandPlannerTests: XCTestCase {
 
     func testRollbackRestoresAReplacedProxyHost() throws {
         var profile = NetworkProfile.testDHCP()
-        profile.proxy = ProxyConfig(isEnabled: true, httpHost: "autre.local", httpPort: "8080")
+        profile.proxy = ProxyConfig(isEnabled: true, httpHost: "other.local", httpPort: "8080")
         let applied = try NetworkCommandPlanner.commands(for: profile, service: "Wi-Fi")
         let commands = NetworkCommandPlanner
             .commands(restoring: office, service: "Wi-Fi", undoing: applied).map(\.arguments)
@@ -157,7 +157,7 @@ final class ServiceConfigurationTests: XCTestCase {
             dns: ["ServerAddresses": ["10.0.0.2"], "SearchDomains": ["corp.local"]],
             proxies: [
                 "HTTPEnable": 1, "HTTPProxy": "proxy.corp", "HTTPPort": 3128,
-                "HTTPSEnable": 0, "HTTPSProxy": "ancien.corp", "HTTPSPort": 1,
+                "HTTPSEnable": 0, "HTTPSProxy": "old.corp", "HTTPSPort": 1,
                 "ProxyAutoConfigEnable": 1, "ProxyAutoConfigURLString": "http://corp/proxy.pac",
                 "ExceptionsList": ["*.local"],
             ])
@@ -165,7 +165,7 @@ final class ServiceConfigurationTests: XCTestCase {
         XCTAssertEqual(config.ipv6, .off)
         XCTAssertEqual(config.dnsServers, ["10.0.0.2"])
         XCTAssertEqual(config.webProxy, .init(host: "proxy.corp", port: 3128))
-        XCTAssertNil(config.secureWebProxy, "Un proxy désactivé n'est pas actif")
+        XCTAssertNil(config.secureWebProxy, "A disabled proxy is not active")
         XCTAssertEqual(config.pacURL, "http://corp/proxy.pac")
         XCTAssertEqual(config.bypassDomains, ["*.local"])
     }
