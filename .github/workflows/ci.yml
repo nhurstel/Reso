@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   test:
+    # GitHub Actions est gratuit pour un dépôt public. Dépôt privé : tâche ignorée, à lancer sur le Mac.
+    if: ${{ !github.event.repository.private }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:

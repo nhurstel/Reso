@@ -33,11 +33,11 @@
       <p>Gestion des profils réseau sur Mac</p>
       <p class="introduction">Reso est une application macOS qui enregistre et applique des profils réseau. Un profil contient les adresses IP, les serveurs DNS et les réglages de proxy d’une interface.</p>
       <p class="actions">
-        <a class="bouton principal" href="https://github.com/nhurstel/Reso/releases/latest">Télécharger Reso</a>
+        <a class="bouton principal" href="https://github.com/nhurstel/Reso/releases">Télécharger Reso</a>
         <a href="https://github.com/nhurstel/Reso#readme">Documentation</a>
         <a href="https://github.com/nhurstel/Reso">Code source</a>
       </p>
-      <p class="petit secondaire">macOS 13 ou version ultérieure, Intel ou Apple Silicon. Version bêta, gratuite.</p>
+      <p class="petit secondaire">macOS 13 ou version ultérieure, Intel ou Apple Silicon. Version bêta, gratuite et libre.</p>
     </header>
     <main>
       <figure>
@@ -68,7 +68,7 @@
       <section class="texte">
         <h2>Installation</h2>
         <ol>
-          <li>Télécharger le fichier <code>.dmg</code> depuis la <a href="https://github.com/nhurstel/Reso/releases/latest">page de la dernière version</a>.</li>
+          <li>Télécharger le fichier <code>.dmg</code> depuis la <a href="https://github.com/nhurstel/Reso/releases">page des versions</a>.</li>
           <li>Ouvrir le fichier <code>.dmg</code>.</li>
           <li>Glisser <code>Reso.app</code> dans le dossier Applications.</li>
           <li>Ouvrir Reso.</li>
@@ -89,11 +89,12 @@
         <h2>Sécurité</h2>
         <p>Les profils et l’historique sont chiffrés sur le Mac (AES-256-GCM). La clé est enregistrée dans le trousseau.</p>
         <p>macOS demande le mot de passe administrateur selon le compte et les réglages du Mac. Une autorisation facultative l’évite. Elle ne vaut que pour cette version de Reso, et se supprime dans les réglages.</p>
-        <p>Reso contacte trois services externes, qui reçoivent l’adresse IP publique du Mac :</p>
+        <p>Reso contacte quatre services externes, qui reçoivent l’adresse IP publique du Mac :</p>
         <table>
           <thead><tr><th scope="col">Service</th><th scope="col">Utilisation</th></tr></thead>
           <tbody>
             <tr><td><code>nhurstel.github.io</code></td><td>Recherche automatique de mises à jour</td></tr>
+            <tr><td><code>github.com</code></td><td>Téléchargement d’une mise à jour, après accord</td></tr>
             <tr><td><code>api.ipify.org</code></td><td>Adresse IP publique, à la demande</td></tr>
             <tr><td><code>speed.cloudflare.com</code></td><td>Mesure du débit, à la demande</td></tr>
           </tbody>
@@ -105,7 +106,7 @@
         <source media="screen and (prefers-color-scheme: dark)" srcset="signature-petite-sur-noir.svg" />
         <img src="signature-petite.svg" alt="Nathan HURSTEL" />
       </picture>
-      <span class="petit secondaire">© Nathan HURSTEL. Tous droits réservés.</span>
+      <span class="petit secondaire">© Nathan HURSTEL. Logiciel libre, <a href="https://github.com/nhurstel/Reso/blob/main/LICENSE">licence MIT</a>.</span>
       <a class="petit" href="https://github.com/nhurstel/Reso/issues/new">Signaler un bug</a>
     </footer>
   </body>

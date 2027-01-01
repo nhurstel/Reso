@@ -13,6 +13,16 @@ final class AppEnvironmentTests: XCTestCase {
         XCTAssertFalse(AppEnvironment.detectsTests(environment: ["HOME": "/Users/test", "PATH": "/usr/bin"]))
     }
 
+    // MARK: - Langue
+
+    /// Une traduction partielle mélangeait deux langues sur un Mac en anglais.
+    /// Pour le vérifier dans ce cas : xcodebuild test … -testLanguage en
+    func testAppAndSparkleAreInFrenchWhateverTheSystemLanguage() throws {
+        XCTAssertEqual(Bundle.main.preferredLocalizations, ["fr"])
+        let sparkle = try XCTUnwrap(Bundle(identifier: "org.sparkle-project.Sparkle"))
+        XCTAssertEqual(sparkle.preferredLocalizations, ["fr"])
+    }
+
     // MARK: - Icône de la barre de menus
 
     private func withDefaults(_ body: (UserDefaults) -> Void) {

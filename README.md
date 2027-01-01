@@ -2,7 +2,7 @@
 
 Gestion des profils réseau sur Mac
 
-Version Beta 1.6.1, documentation du 30 décembre 2026
+Version Beta 1.6.1, documentation du 31 décembre 2026
 
 ## Présentation
 
@@ -232,7 +232,7 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 - Supervision : cinq dernières minutes, sans enregistrement.
 - Profil par Wi-Fi et widget : fonctionnement uniquement lorsque Reso est ouvert.
 - Profils DHCP d’une même interface : le profil actif est déduit de l’historique. Sans entrée dans l’historique, il n’est pas identifiable.
-- Langue : interface en français. Traduction anglaise incomplète.
+- Langue : français uniquement.
 
 ## Dépannage
 
@@ -254,6 +254,7 @@ Résultat : un fichier `.log` contient les informations système et les dernier
 | Service externe | Utilisation |
 |---|---|
 | `nhurstel.github.io` | Recherche automatique de mises à jour |
+| `github.com` | Téléchargement d’une mise à jour, après accord |
 | `api.ipify.org` | Adresse IP publique, à la demande |
 | `speed.cloudflare.com` | Mesure du débit, à la demande |
 
@@ -261,7 +262,11 @@ Chaque service externe reçoit l’adresse IP publique du Mac. Reso ne transmet 
 
 L’architecture, la compilation et la publication sont décrites dans [DEVELOPPEMENT.md](DEVELOPPEMENT.md).
 
-© Nathan HURSTEL. Tous droits réservés.
+Une faille se signale en privé : voir [SECURITY.md](SECURITY.md).
+
+Reso est un logiciel libre, sous [licence MIT](LICENSE). Il contient Sparkle, également sous [licence MIT](Reso/Resources/Licence-Sparkle.txt).
+
+© Nathan HURSTEL. La signature de l’auteur n’est pas couverte par la licence.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/signature-petite-sur-noir.svg">
