@@ -58,16 +58,18 @@ L’interface et les textes appliquent la charte graphique et rédactionnelle de
 | « Arrêter la supervision » sans graduations | La supervision est un état durable, pas une action en cours |
 | Cadre de bouton à l’encre pleine sur fond critique | À 55 %, le contraste du cadre est inférieur à 3:1 |
 | Heure du relevé dans le widget, au lieu de l’âge | macOS redessine le widget par intervalles : l’âge affiché serait faux |
+| Démonstration animée dans le README et sur le site | L’application d’un profil se comprend mieux en mouvement. Image fixe si le système réduit les animations |
+| Bannière du README en blanc sur fond d’encre | Un seul fichier pour les deux thèmes de GitHub. Les trois cercles y représentent trois réseaux |
 | Réglages à l’infinitif, « bug report » et « Annuler » | Formulations courantes, plus rapides à comprendre |
 
 ### Icône
 
 L’icône reprend les trois cercles d’origine, en lignes horizontales. Un cercle seul donne un tiers d’encre, deux cercles deux tiers, trois cercles un aplat. Chaque taille a son propre tracé, aligné sur les pixels.
 
-Le script suivant produit l’icône de l’application, celle de la barre des menus, celle du site et le logo du README :
+Le script suivant produit l’icône de l’application, celle de la barre des menus, celle du site et la bannière du README :
 
 ```bash
-swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images
+swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images/banniere.svg
 ```
 
 Le fond est `#fafbfb`. Avec un blanc neutre (`#ffffff`), `actool` enregistre l’image en niveaux de gris. macOS 26 ne reconnaît alors pas la forme et ajoute un cadre gris.
@@ -147,11 +149,21 @@ xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -desti
 
 Les tests n’utilisent ni le trousseau, ni les profils enregistrés, ni la configuration réseau du Mac.
 
-Un test facultatif refait les captures du README et du site, ainsi que l’image de partage,, avec des données d’exemple et le numéro de version actuel :
+### Images du README et du site
+
+Le script suivant refait toutes les images, avec des données d’exemple et le numéro de version actuel. Durée : une à deux minutes. Prérequis : `brew install ffmpeg`.
 
 ```bash
-TEST_RUNNER_RESO_CAPTURES=1 xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS' -only-testing:ResoTests/ScreenshotTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
+./scripts/make-images.sh
 ```
+
+| Source | Images |
+|---|---|
+| `scripts/make-icon.swift` | Icônes et bannière |
+| `ResoTests/ScreenshotTests.swift` | Écrans, image de partage et étapes de la démonstration, en clair et en sombre |
+| `ffmpeg` | Assemblage de la démonstration animée |
+
+Les écrans sont les vues réelles de l’application, alimentées par `Example`. Aucune adresse du Mac n’y figure.
 
 ## Publication
 

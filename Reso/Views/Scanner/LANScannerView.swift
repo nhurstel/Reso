@@ -13,8 +13,8 @@ struct LANScannerView: View {
     @State private var portScanTarget: LANHost?
     @FocusState private var isListFocused: Bool
 
-    init(networkService: NetworkService, wolStore: WoLStore) {
-        _vm = StateObject(wrappedValue: LANScannerViewModel(networkService: networkService, wolStore: wolStore))
+    init(viewModel: @autoclosure @escaping () -> LANScannerViewModel) {
+        _vm = StateObject(wrappedValue: viewModel())
     }
 
     private var selectedHost: LANHost? { vm.sortedHosts.first { $0.ipAddress == selectedAddress } }
@@ -324,7 +324,7 @@ private struct WoLDeviceTable: View {
 #Preview {
     let network = NetworkService()
     let store = WoLStore(storage: .ephemeral())
-    return LANScannerView(networkService: network, wolStore: store)
+    return LANScannerView(viewModel: LANScannerViewModel(networkService: network, wolStore: store))
         .environmentObject(store)
         .appSurface()
         .frame(width: 780, height: 500)

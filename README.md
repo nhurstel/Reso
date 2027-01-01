@@ -1,40 +1,76 @@
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/images/logo-sur-noir.svg">
-  <img src=".github/images/logo.svg" alt="Logo de Reso : trois cercles en lignes" width="96">
-</picture>
-</p>
-
-# Reso
-
-Gestion des profils réseau sur Mac
+<h1>
+  <img src=".github/images/banniere.svg" alt="Reso. Un Mac, plusieurs réseaux : Maison 192.168.1.42, Console 10.0.0.20, Lumière 2.0.0.10" width="100%">
+</h1>
 
 **[Télécharger](https://github.com/nhurstel/Reso/releases)** · [Guide](docs/guide.md) · [Versions](CHANGELOG.md) · [Signaler un défaut](https://github.com/nhurstel/Reso/issues/new/choose)
 
-## Présentation
-
-Reso est une application macOS qui enregistre et applique des profils réseau. Un profil contient les adresses IP, les serveurs DNS et les réglages de proxy d’une interface.
+Une console son demande l’adresse 10.0.0.20, un réseau Art-Net 2.0.0.10, le Wi-Fi de la maison aucun réglage. Reso enregistre chaque configuration dans un profil, puis l’applique à la demande ou selon le Wi-Fi.
 
 <p>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/reso-sombre.png">
-  <img src="docs/images/reso-clair.png" alt="Écran Profils : liste des profils à gauche, réglages du profil sélectionné à droite" width="960">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/reso-sombre.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/reso-clair.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-sombre.gif">
+  <img src="docs/images/demo-clair.gif" alt="Démonstration : le profil Console façade est sélectionné, puis appliqué. Il devient actif. Le profil Lumière Art-Net est ensuite appliqué à son tour." width="100%">
 </picture>
 </p>
+
+Reso est une application pour Mac en version bêta, gratuite et libre, en français. Un profil contient les adresses IP, les serveurs DNS et les réglages de proxy d’une interface. Les images présentent des données d’exemple.
+
+## Fonctions
+
+### Supervision en direct
+
+Débit, latence, gigue (variation de la latence) et perte de paquets, une mesure par seconde. Un seuil signale une latence trop élevée.
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/supervision-sombre.png">
+  <img src="docs/images/supervision-clair.png" alt="Écran Supervision : tableau des mesures avec leur état, puis courbe du débit sur une minute" width="100%">
+</picture>
+</p>
+
+### Équipements du réseau local
+
+Une analyse affiche les équipements présents, avec leur nom, leur adresse et leurs services. Reso peut ensuite chercher leurs ports ouverts ou les mettre en marche à distance (Wake-on-LAN).
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/reseau-local-sombre.png">
+  <img src="docs/images/reseau-local-clair.png" alt="Écran Réseau local : six équipements détectés, avec adresse IP, nom, adresse MAC, latence et services" width="100%">
+</picture>
+</p>
+
+### Diagnostic d’une connexion
+
+Ping, traceroute, résolution DNS, adresse IP publique et mesure du débit, sans Terminal. Le traceroute indique la latence de chaque routeur traversé.
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagnostic-sombre.png">
+  <img src="docs/images/diagnostic-clair.png" alt="Écran Diagnostic, traceroute : six sauts vers example.com, avec la latence de chacun" width="100%">
+</picture>
+</p>
+
+### Profils dans la barre des menus
+
+Les adresses et les profils restent accessibles sans ouvrir la fenêtre. Un widget affiche aussi l’interface active, l’adresse IP et le débit.
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/barre-menus-sombre.png">
+  <img src="docs/images/barre-menus-clair.png" alt="Panneau de la barre des menus : adresses des interfaces, trois profils à appliquer et actions courantes" width="100%">
+</picture>
+</p>
+
+### Autres fonctions
 
 | Écran | Fonction |
 |---|---|
 | Interfaces | Adresses, masque, passerelle et DNS de chaque interface du Mac. Adresse modifiable |
-| Profils | Création, classement par groupe, application, import et export des profils |
+| Profils | Classement par groupe, import et export |
 | A/B | Différences entre deux profils |
-| Diagnostic | Ping, traceroute, résolution DNS, adresse IP publique et mesure du débit |
-| Réseau local | Détection des équipements, analyse des ports et Wake-on-LAN (mise en marche par le réseau) |
-| Supervision | Débit, latence, gigue (variation de la latence) et perte de paquets, une mesure par seconde |
 | Historique | Profils appliqués, avec date et résultat |
-
-La barre des menus et le widget affichent l’interface active, l’adresse IP et le débit.
-
-État de développement : version bêta, en français uniquement.
 
 ## Prérequis
 
