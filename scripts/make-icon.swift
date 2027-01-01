@@ -4,7 +4,7 @@ import AppKit
 // Un cercle seul donne un tiers d'encre, deux cercles deux tiers, trois cercles un aplat.
 //
 // Utilisation, depuis la racine du projet :
-//   swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg
+//   swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images
 
 /// Une taille d'image, dessinée pour ses propres pixels : réduire la grande rendrait les lignes grises.
 struct Drawing {
@@ -77,12 +77,21 @@ struct Drawing {
         return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
     }
 
-    /// Même tracé, sans fond, clair sur un navigateur sombre.
-    func svg() -> String {
+    /// Même tracé, sans fond. Par défaut, il suit le thème du navigateur.
+    /// Avec une couleur imposée : logo sans marge, aligné sur le texte qui l'entoure.
+    func svg(color: String? = nil) -> String {
+        let bars = bars
+        var viewBox = "0 0 \(size) \(size)"
+        if color != nil, let left = bars.map(\.x).min(), let top = bars.map(\.y).min(),
+           let right = bars.map({ $0.x + $0.width }).max(), let bottom = bars.map({ $0.y + $0.height }).max() {
+            viewBox = "\(left) \(top) \(right - left) \(bottom - top)"
+        }
         let path = bars.map { "M\($0.x) \($0.y)h\($0.width)v\($0.height)h-\($0.width)z" }
+        let style = color.map { "path{fill:\($0)}" }
+            ?? "path{fill:#111316}@media (prefers-color-scheme:dark){path{fill:#fafbfb}}"
         return """
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 \(size) \(size)"><title>Reso</title>\
-        <style>path{fill:#111316}@media (prefers-color-scheme:dark){path{fill:#fafbfb}}</style>\
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="\(viewBox)"><title>Reso</title>\
+        <style>\(style)</style>\
         <path d="\(path.joined())"/></svg>
 
         """
@@ -102,30 +111,35 @@ func write(_ data: Data?, to url: URL) throws {
     try data.write(to: url)
 }
 
-guard CommandLine.arguments.count == 3 else {
-    print("Utilisation : swift scripts/make-icon.swift <catalogue .xcassets> <favicon.svg>")
+guard CommandLine.arguments.count == 4 else {
+    print("Utilisation : swift scripts/make-icon.swift <catalogue .xcassets> <favicon.svg> <dossier du logo>")
     exit(1)
 }
 let catalog = URL(fileURLWithPath: CommandLine.arguments[1])
 
-let appIcon: [(names: [String], drawing: Drawing)] = [
-    (["16 px"], small(count: 14)),
-    (["32 px", "32 px 1"], medium(count: 26)),
-    (["Artboard 2"], Drawing(size: 64, line: 1, count: 48, phase: 2, gap: 1.5)),
-    (["128 px"], Drawing(size: 128, line: 2, count: 48, phase: 2, gap: 3)),
-    (["256 px", "256 px 1"], Drawing(size: 256, line: 3, count: 56, phase: 0, gap: 5)),
-    (["512 px", "512 px 1"], Drawing(size: 512, line: 5, count: 72, phase: 1, gap: 9)),
-    (["AppIcon-1024"], Drawing(size: 1024, line: 10, count: 72, phase: 1, gap: 18))
+let large = Drawing(size: 256, line: 3, count: 56, phase: 0, gap: 5)
+let appIcon = [
+    small(count: 14),
+    medium(count: 26),
+    Drawing(size: 64, line: 1, count: 48, phase: 2, gap: 1.5),
+    Drawing(size: 128, line: 2, count: 48, phase: 2, gap: 3),
+    large,
+    Drawing(size: 512, line: 5, count: 72, phase: 1, gap: 9),
+    Drawing(size: 1024, line: 10, count: 72, phase: 1, gap: 18)
 ]
-for (names, drawing) in appIcon {
-    for name in names {
-        try write(drawing.png(), to: catalog.appendingPathComponent("AppIcon.appiconset/\(name).png"))
-    }
+for drawing in appIcon {
+    try write(drawing.png(), to: catalog.appendingPathComponent("AppIcon.appiconset/icone-\(drawing.size).png"))
 }
 
 let menuBar = catalog.appendingPathComponent("MenuBarIcon.imageset")
-try write(small(count: 16).png(isTemplate: true), to: menuBar.appendingPathComponent("16 px.png"))
-try write(medium(count: 32).png(isTemplate: true), to: menuBar.appendingPathComponent("32 px.png"))
+try write(small(count: 16).png(isTemplate: true), to: menuBar.appendingPathComponent("barre-menus-16.png"))
+try write(medium(count: 32).png(isTemplate: true), to: menuBar.appendingPathComponent("barre-menus-32.png"))
 
 try medium(count: 32).svg()
     .write(to: URL(fileURLWithPath: CommandLine.arguments[2]), atomically: true, encoding: .utf8)
+
+// README : GitHub a son propre thème, d'où un fichier par fond.
+let logos = URL(fileURLWithPath: CommandLine.arguments[3])
+for (name, color) in [("logo.svg", "#111316"), ("logo-sur-noir.svg", "#fafbfb")] {
+    try large.svg(color: color).write(to: logos.appendingPathComponent(name), atomically: true, encoding: .utf8)
+}

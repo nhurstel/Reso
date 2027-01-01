@@ -1,0 +1,11 @@
+* text=auto
+
+# Fichiers générés ou copiés : repliés dans les comparaisons, exclus des statistiques de langage
+Reso.xcodeproj/** linguist-generated
+docs/** linguist-documentation
+docs/charte.css linguist-vendored
+
+# Absents des archives de code source
+.github export-ignore
+.gitattributes export-ignore
+CLAUDE.md export-ignore

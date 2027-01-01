@@ -1,8 +1,8 @@
 # Développement de Reso
 
-Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans [README.md](README.md).
+Architecture, choix de conception, compilation et publication. L’utilisation est décrite dans le [guide](guide.md), la façon de contribuer dans [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-Version Beta 1.6.1, documentation du 31 décembre 2026
+Version Beta 1.6.1, documentation du 1er janvier 2027
 
 ## Architecture
 
@@ -64,10 +64,10 @@ L’interface et les textes appliquent la charte graphique et rédactionnelle de
 
 L’icône reprend les trois cercles d’origine, en lignes horizontales. Un cercle seul donne un tiers d’encre, deux cercles deux tiers, trois cercles un aplat. Chaque taille a son propre tracé, aligné sur les pixels.
 
-Le script suivant produit l’icône de l’application, celle de la barre des menus et celle du site :
+Le script suivant produit l’icône de l’application, celle de la barre des menus, celle du site et le logo du README :
 
 ```bash
-swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg
+swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images
 ```
 
 Le fond est `#fafbfb`. Avec un blanc neutre (`#ffffff`), `actool` enregistre l’image en niveaux de gris. macOS 26 ne reconnaît alors pas la forme et ajoute un cadre gris.
@@ -147,19 +147,11 @@ xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -desti
 
 Les tests n’utilisent ni le trousseau, ni les profils enregistrés, ni la configuration réseau du Mac.
 
-Un test facultatif refait les captures du README et du site, avec des données d’exemple et le numéro de version actuel :
+Un test facultatif refait les captures du README et du site, ainsi que l’image de partage,, avec des données d’exemple et le numéro de version actuel :
 
 ```bash
 TEST_RUNNER_RESO_CAPTURES=1 xcodebuild test -project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS' -only-testing:ResoTests/ScreenshotTests CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
 ```
-
-## Contribution
-
-1. Créer une branche à partir de `main`.
-2. Ajouter un test pour chaque correction, puis lancer toute la suite.
-3. Ouvrir une pull request qui décrit l’effet du changement et les vérifications faites.
-
-Les textes de l’app sont en français, le code en anglais.
 
 ## Publication
 
@@ -168,7 +160,7 @@ Les textes de l’app sont en français, le code en anglais.
 | `create-dmg` | `brew install create-dmg` |
 | Outils Sparkle | Archive extraite dans `sparkle-tools/` |
 
-1. Augmenter `CURRENT_PROJECT_VERSION` dans `project.yml`. Sparkle propose une mise à jour uniquement si ce numéro augmente.
+1. Dans `CHANGELOG.md`, donner un numéro et une date à la partie « À venir ». Dans `project.yml`, changer `MARKETING_VERSION` et augmenter `CURRENT_PROJECT_VERSION` : Sparkle propose une mise à jour uniquement si ce second numéro augmente.
 2. Générer le projet, puis refaire les captures (voir « Tests ») :
 
    ```bash
@@ -183,7 +175,7 @@ Les textes de l’app sont en français, le code en anglais.
 
    Le script compile la version Release, la signe (`scripts/sign-app.sh`), crée le fichier `.dmg` dans `build/`, le signe (EdDSA) et génère `docs/appcast.xml`.
 
-4. Créer sur GitHub la version indiquée par le script (`v1.6.1` pour « Beta 1.6.1 »), puis y déposer le fichier `.dmg`. L’adresse inscrite dans `docs/appcast.xml` en dépend.
+4. Créer sur GitHub la version indiquée par le script (`v1.6.1` pour « Beta 1.6.1 »), puis y déposer le fichier `.dmg`. Reprendre le texte de `CHANGELOG.md`. L’adresse inscrite dans `docs/appcast.xml` en dépend.
 5. Enregistrer `docs/appcast.xml` dans git, puis envoyer le commit sur `main`. La mise à jour est alors proposée aux utilisateurs.
 6. Quelques minutes plus tard, contrôler les adresses lues par Sparkle :
 

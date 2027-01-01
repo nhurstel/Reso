@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Reso, gestion des profils réseau sur Mac</title>
     <meta name="description" content="Reso est une application macOS qui enregistre et applique des profils réseau : adresses IP, DNS et proxy." />
+    <meta property="og:title" content="Reso" />
+    <meta property="og:description" content="Gestion des profils réseau sur Mac" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nhurstel.github.io/Reso/" />
+    <meta property="og:image" content="https://nhurstel.github.io/Reso/images/apercu-social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="charte.css" />
     <style>
@@ -16,7 +22,7 @@
       .introduction { margin-top: 1.4em; }
       .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8em 1.6em; margin: 1.4em 0 0.8em; }
       figure { margin: 3em 0; }
-      figure img { display: block; width: 100%; height: auto; border: var(--filet) solid var(--separation); border-radius: var(--rayon-bloc); }
+      figure img { display: block; width: 100%; height: auto; }
       figcaption { margin-top: 0.6em; }
       section { padding: 1.4em 0 3em; border-top: var(--filet) solid var(--separation); }
       tbody th { width: 11em; font-weight: 400; }
@@ -34,7 +40,7 @@
       <p class="introduction">Reso est une application macOS qui enregistre et applique des profils réseau. Un profil contient les adresses IP, les serveurs DNS et les réglages de proxy d’une interface.</p>
       <p class="actions">
         <a class="bouton principal" href="https://github.com/nhurstel/Reso/releases">Télécharger Reso</a>
-        <a href="https://github.com/nhurstel/Reso#readme">Documentation</a>
+        <a href="https://github.com/nhurstel/Reso/blob/main/docs/guide.md">Guide</a>
         <a href="https://github.com/nhurstel/Reso">Code source</a>
       </p>
       <p class="petit secondaire">macOS 13 ou version ultérieure, Intel ou Apple Silicon. Version bêta, gratuite et libre.</p>
@@ -42,8 +48,8 @@
     <main>
       <figure>
         <picture>
-          <source media="screen and (prefers-color-scheme: dark)" srcset="reso-sombre.png" />
-          <img src="reso-clair.png" width="2080" height="1240" alt="Écran Profils : liste des profils à gauche, réglages du profil sélectionné à droite." />
+          <source media="screen and (prefers-color-scheme: dark)" srcset="images/reso-sombre.png" />
+          <img src="images/reso-clair.png" width="2080" height="1240" alt="Écran Profils : liste des profils à gauche, réglages du profil sélectionné à droite." />
         </picture>
         <figcaption class="petit secondaire">Écran Profils, avec des données d’exemple</figcaption>
       </figure>
@@ -103,11 +109,11 @@
     </main>
     <footer>
       <picture>
-        <source media="screen and (prefers-color-scheme: dark)" srcset="signature-petite-sur-noir.svg" />
-        <img src="signature-petite.svg" alt="Nathan HURSTEL" />
+        <source media="screen and (prefers-color-scheme: dark)" srcset="images/signature-petite-sur-noir.svg" />
+        <img src="images/signature-petite.svg" alt="Nathan HURSTEL" />
       </picture>
       <span class="petit secondaire">© Nathan HURSTEL. Logiciel libre, <a href="https://github.com/nhurstel/Reso/blob/main/LICENSE">licence MIT</a>.</span>
-      <a class="petit" href="https://github.com/nhurstel/Reso/issues/new">Signaler un bug</a>
+      <a class="petit" href="https://github.com/nhurstel/Reso/issues/new/choose">Signaler un bug</a>
     </footer>
   </body>
 </html>

@@ -3,14 +3,14 @@ import XCTest
 @testable import Reso
 
 // MARK: - ScreenshotTests
-// Captures du README et du site, avec des données d'exemple. Ignoré sans RESO_CAPTURES :
+// Captures et image de partage du README et du site, avec des données d'exemple. Ignoré sans RESO_CAPTURES :
 // TEST_RUNNER_RESO_CAPTURES=1 xcodebuild test … -only-testing:ResoTests/ScreenshotTests
 
 final class ScreenshotTests: XCTestCase {
 
     private static let size = NSSize(width: 1040, height: 620)
     private static let docs = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs")
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/images")
 
     @MainActor
     func testRenderProfilesScreen() async throws {
@@ -27,17 +27,24 @@ final class ScreenshotTests: XCTestCase {
         model.selectedSidebarItem = .profiles
         await network.reload()
 
-        try await render(model, defaults, .aqua, .light, to: "reso-clair.png")
-        try await render(model, defaults, .darkAqua, .dark, to: "reso-sombre.png")
+        let light = try await capture(model, defaults, .aqua, .light)
+        try write(light, to: "reso-clair.png")
+        try write(try await capture(model, defaults, .darkAqua, .dark), to: "reso-sombre.png")
+
+        // Réglages du dépôt, « Social preview » : 1 280 × 640 px.
+        let screenshot = NSImage(size: Self.size)
+        screenshot.addRepresentation(light)
+        let preview = SocialPreview(screenshot: screenshot).environment(\.colorScheme, .light)
+        try write(try await bitmap(preview, size: NSSize(width: 1280, height: 640), scale: 1, .aqua), to: "apercu-social.png")
     }
 
     // MARK: - Rendu
 
     @MainActor
-    private func render(
+    private func capture(
         _ model: MainViewModel, _ defaults: UserDefaults,
-        _ appearance: NSAppearance.Name, _ scheme: ColorScheme, to file: String
-    ) async throws {
+        _ appearance: NSAppearance.Name, _ scheme: ColorScheme
+    ) async throws -> NSBitmapImageRep {
         let view = MainView()
             .environmentObject(model)
             .environmentObject(model.profileVM)
@@ -52,14 +59,23 @@ final class ScreenshotTests: XCTestCase {
             .environmentObject(model.monitoringService)
             .environmentObject(DebugConsoleService.shared)
             .defaultAppStorage(defaults)
+            // Cadre dans l'image : GitHub n'en ajoute pas, et l'écran se confondrait avec la page.
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(DashboardTheme.separation, lineWidth: 1))
             .environment(\.colorScheme, scheme)
+        return try await bitmap(view, size: Self.size, scale: 2, appearance)
+    }
 
+    @MainActor
+    private func bitmap(
+        _ view: some View, size: NSSize, scale: CGFloat, _ appearance: NSAppearance.Name
+    ) async throws -> NSBitmapImageRep {
         let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless], backing: .buffered, defer: false)
+            contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: appearance)
         let host = NSHostingView(rootView: view)
-        host.frame = NSRect(origin: .zero, size: Self.size)
+        host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
         defer { window.close() }
         // Laisse SwiftUI terminer sa mise en page.
@@ -67,11 +83,15 @@ final class ScreenshotTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
 
         let image = try XCTUnwrap(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: Int(Self.size.width) * 2, pixelsHigh: Int(Self.size.height) * 2,
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
-        image.size = Self.size
+        image.size = size
         host.cacheDisplay(in: host.bounds, to: image)
+        return image
+    }
+
+    private func write(_ image: NSBitmapImageRep, to file: String) throws {
         let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
         try png.write(to: Self.docs.appendingPathComponent(file))
     }
@@ -127,5 +147,35 @@ final class ScreenshotTests: XCTestCase {
         profile.createdAt = date
         profile.updatedAt = date
         return profile
+    }
+}
+
+// MARK: - SocialPreview
+
+/// Nom et descriptif à gauche, écran coupé par le bord droit : lisible en vignette.
+private struct SocialPreview: View {
+    let screenshot: NSImage
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 20) {
+                Image(nsImage: NSImage(named: "AppIcon") ?? NSImage())
+                    .resizable()
+                    .frame(width: 168, height: 168)
+                    .padding(.leading, -20)
+                Text("Reso").font(.custom("Helvetica Neue", size: 84).bold())
+                Text("Gestion des profils\nréseau sur Mac").font(.custom("Helvetica Neue", size: 38))
+            }
+            .foregroundColor(DashboardTheme.ink)
+            .padding(.leading, 80)
+            .frame(width: 520, alignment: .leading)
+            Image(nsImage: screenshot)
+                .resizable()
+                .frame(width: 1040, height: 620)
+                .offset(y: 70)
+        }
+        .frame(width: 1280, height: 640, alignment: .leading)
+        .clipped()
+        .background(DashboardTheme.background)
     }
 }
