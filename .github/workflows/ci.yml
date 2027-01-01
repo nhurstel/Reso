@@ -1,9 +1,12 @@
 name: CI
 
 on:
+  # Documents, website and update feed: nothing to compile.
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**", ".github/ISSUE_TEMPLATE/**", ".github/images/**"]
   pull_request:
+    paths-ignore: ["**.md", "docs/**", ".github/ISSUE_TEMPLATE/**", ".github/images/**"]
 
 permissions:
   contents: read
@@ -12,27 +15,26 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  DERIVED_DATA: build/DerivedData
+
 jobs:
+  # A single job: GitHub often has no Mac available, and each job waits for its own.
   test:
     # GitHub Actions is free for public repositories. Private repository: skipped, to run on the Mac.
     if: ${{ !github.event.repository.private }}
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
+      # The committed Xcode project is tested as is: a forgotten `xcodegen generate` must fail here.
       - uses: actions/checkout@v7
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate the project
-        run: xcodegen generate
 
       - name: Tests
         run: |
           set -o pipefail
           xcodebuild test \
             -project Reso.xcodeproj -scheme Reso -configuration Debug \
-            -destination 'platform=macOS' \
+            -destination 'platform=macOS' -derivedDataPath "$DERIVED_DATA" \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
             | tee xcodebuild.log | grep -E "error:|failed|Executed|\*\* "
 
@@ -41,9 +43,14 @@ jobs:
           set -o pipefail
           xcodebuild build \
             -project Reso.xcodeproj -scheme Reso -configuration Release \
-            -destination 'generic/platform=macOS' \
+            -destination 'generic/platform=macOS' -derivedDataPath "$DERIVED_DATA" \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
             | tee -a xcodebuild.log | grep -E "error:|\*\* "
+
+      # Also after a failed test: a single run shows everything to fix.
+      - name: Every text has a French translation
+        if: ${{ !cancelled() }}
+        run: ./scripts/check-translations.sh
 
       - name: Keep the log on failure
         if: failure()
@@ -51,13 +58,3 @@ jobs:
         with:
           name: xcodebuild-log
           path: xcodebuild.log
-
-  translations:
-    if: ${{ !github.event.repository.private }}
-    runs-on: macos-15
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Every text has a French translation
-        run: ./scripts/check-translations.sh
