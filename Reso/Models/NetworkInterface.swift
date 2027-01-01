@@ -20,7 +20,7 @@ struct NetworkInterface: Identifiable, Hashable {
     var isLinkActive = false        // cable plugged in or Wi-Fi associated, even without an IP address
     var hasDefaultRoute = false     // connected to the Internet: preselected, never shown separately
     var ipv4Method: IPv4Method?     // saved setting; nil if unknown
-    var configuredDNS: [String] = []  // servers entered by hand, excluding DHCP
+    var configuration: ServiceConfiguration?  // saved settings; nil without a network service
 
     // MARK: - IPv4Method
 

@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 // MARK: - MediumWidgetView
-// Active interface, IP address and throughput.
+// Active interface, IP address and favorite profiles.
 
 struct MediumWidgetView: View {
     let entry: NetworkStatusEntry
@@ -14,8 +14,11 @@ struct MediumWidgetView: View {
                 WidgetConnection(entry: entry)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let data = entry.data {
-                    WidgetThroughput(samples: data.throughputSamples ?? [])
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    WidgetFavorites(profiles: data.favoriteProfiles ?? [], limit: 3) { profile in
+                        Text(profile.name).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(profile.summary).font(DashboardTheme.captionFont).layoutPriority(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             Spacer(minLength: 0)

@@ -482,7 +482,7 @@ struct NumberInput: View {
     }
 
     /// Clamped to the limits. Nil if the text is not a whole number.
-    static func value(from text: String, in range: ClosedRange<Int>) -> Int? {
+    nonisolated static func value(from text: String, in range: ClosedRange<Int>) -> Int? {
         guard let number = Int(text.trimmingCharacters(in: .whitespaces)) else { return nil }
         return min(max(number, range.lowerBound), range.upperBound)
     }
@@ -707,7 +707,7 @@ struct EmptyState: View {
 
 // MARK: - Notice
 
-/// Message at the top of the screen. Red background: critical state. Solid neutral background: connection lost.
+/// Message at the top of the screen. Red background: critical state.
 struct NoticeBar<Actions: View>: View {
     /// Nil: information without a state, hence without a symbol.
     let level: StatusLevel?
@@ -715,13 +715,7 @@ struct NoticeBar<Actions: View>: View {
     var message: String?
     @ViewBuilder let actions: Actions
 
-    private var support: Support {
-        switch level {
-        case .critical: return .critical
-        case .lost:     return .lost
-        default:        return .card
-        }
-    }
+    private var support: Support { level == .critical ? .critical : .card }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -1073,7 +1067,7 @@ extension String {
 
 enum Announcement {
     /// Announces a message displayed outside the VoiceOver focus.
-    static func post(_ message: String) {
+    @MainActor static func post(_ message: String) {
         guard !message.isEmpty else { return }
         NSAccessibility.post(
             element: NSApp as AnyObject,

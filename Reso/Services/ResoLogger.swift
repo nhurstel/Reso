@@ -10,7 +10,6 @@ enum ResoLogger {
     static let profiles   = ResoLog("profiles")
     static let apply      = ResoLog("apply")
     static let autoswitch = ResoLog("autoswitch")
-    static let diagnostic = ResoLog("diagnostic")
     static let privilege  = ResoLog("privilege")
     static let scanner    = ResoLog("scanner")
     static let ui         = ResoLog("ui")

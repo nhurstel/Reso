@@ -14,6 +14,14 @@ enum IPValidator {
         return inet_pton(AF_INET6, string, &address) == 1
     }
 
+    /// The single spelling of an IPv6 address; any other text is returned as is.
+    static func canonical(_ string: String) -> String {
+        var address = in6_addr()
+        guard inet_pton(AF_INET6, string, &address) == 1 else { return string }
+        var buffer = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
+        return inet_ntop(AF_INET6, &address, &buffer, socklen_t(buffer.count)) == nil ? string : String(cString: buffer)
+    }
+
     static func isValidIP(_ string: String) -> Bool {
         isValidIPv4(string) || isValidIPv6(string)
     }
@@ -92,6 +100,9 @@ enum ProfileValidator {
             if !IPValidator.isValidPrefixLength(profile.ipv6PrefixLength) {
                 problems.append(String(localized: "Invalid IPv6 prefix length: \(profile.ipv6PrefixLength)"))
             }
+            if !profile.ipv6Gateway.isEmpty, !IPValidator.isValidIPv6(profile.ipv6Gateway) {
+                problems.append(String(localized: "Invalid IPv6 gateway: \(profile.ipv6Gateway)"))
+            }
         }
 
         return problems + self.problems(in: profile.proxy)
@@ -136,9 +147,9 @@ enum ProfileValidator {
         return isValidDomain(host) || IPValidator.isValidIPv6(host)
     }
 
-    /// Plain domain, CIDR, or first-level wildcard (`*.example.com`).
+    /// Plain domain, CIDR, first-level wildcard (`*.example.com`), or start of an IPv4 address (`192.168.*`).
     static func isValidBypassDomain(_ value: String) -> Bool {
-        matches(value, "\\*\\.\(domain)|\(domain)/[0-9]{1,3}|\(domain)") || IPValidator.isValidIPv6(value)
+        matches(value, "\\*\\.\(domain)|([0-9]{1,3}\\.){1,3}\\*|\(domain)/[0-9]{1,3}|\(domain)") || IPValidator.isValidIPv6(value)
     }
 
     /// Since macOS 14, `URL(string:)` accepts almost anything by encoding it, whereas the original

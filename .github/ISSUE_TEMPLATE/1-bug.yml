@@ -23,7 +23,7 @@ body:
     attributes:
       label: Reso version
       description: Shown at the bottom of the sidebar.
-      placeholder: Beta 1.7
+      placeholder: Beta 1.8
     validations:
       required: true
   - type: input

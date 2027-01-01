@@ -5,22 +5,22 @@ import SystemConfiguration
 // Saved settings of a network service: what is configured, not the lease obtained.
 // Read without privileges; used to roll back and to tell DHCP from a fixed IP address.
 
-struct ServiceConfiguration: Equatable, Sendable {
+struct ServiceConfiguration: Hashable, Sendable {
 
-    enum IPv4: Equatable, Sendable {
+    enum IPv4: Hashable, Sendable {
         case dhcp
         case manual(address: String, mask: String, router: String?)
         case other(String)
     }
 
-    enum IPv6: Equatable, Sendable {
+    enum IPv6: Hashable, Sendable {
         case automatic
         case off
         case manual(address: String, prefix: Int, router: String?)
         case other(String)
     }
 
-    struct Endpoint: Equatable, Sendable {
+    struct Endpoint: Hashable, Sendable {
         let host: String
         let port: Int
     }
@@ -34,6 +34,26 @@ struct ServiceConfiguration: Equatable, Sendable {
     var socksProxy: Endpoint?
     var pacURL: String?
     var bypassDomains: [String] = []
+}
+
+// MARK: - Comparing
+
+extension ServiceConfiguration {
+
+    /// Same settings written differently ("2001:DB8::0:1"), or without effect, become identical.
+    var normalized: ServiceConfiguration {
+        var copy = self
+        if case .manual(let address, let prefix, let router) = ipv6 {
+            copy.ipv6 = .manual(
+                address: IPValidator.canonical(address), prefix: prefix, router: router.map(IPValidator.canonical))
+        }
+        copy.dnsServers = dnsServers.map(IPValidator.canonical)
+        // Without a proxy, the bypass list has no effect, and Reso does not write it.
+        if !hasProxy { copy.bypassDomains = [] }
+        return copy
+    }
+
+    var hasProxy: Bool { webProxy != nil || secureWebProxy != nil || socksProxy != nil || pacURL != nil }
 }
 
 // MARK: - Reading the SystemConfiguration dictionaries
@@ -100,8 +120,19 @@ enum ServiceConfigurationReader {
     /// Service name ("Wi-Fi") and settings of the given BSD interface.
     /// `networksetup` expects this name, not "en0".
     static func read(bsdName: String) -> Result? {
-        guard let service = service(for: bsdName),
-              let name = SCNetworkServiceGetName(service) as String? else { return nil }
+        services().first { self.bsdName(of: $0) == bsdName }.flatMap(read)
+    }
+
+    /// Settings of each interface that has a service, by BSD name.
+    static func readAll() -> [String: ServiceConfiguration] {
+        Dictionary(services().compactMap { service in
+            guard let bsdName = bsdName(of: service), let result = read(service) else { return nil }
+            return (bsdName, result.configuration)
+        }) { first, _ in first }
+    }
+
+    private static func read(_ service: SCNetworkService) -> Result? {
+        guard let name = SCNetworkServiceGetName(service) as String? else { return nil }
 
         func settings(_ type: CFString) -> [String: Any]? {
             guard let proto = SCNetworkServiceCopyProtocol(service, type),
@@ -116,16 +147,16 @@ enum ServiceConfigurationReader {
         ))
     }
 
-    private static func service(for bsdName: String) -> SCNetworkService? {
-        // Only the active network configuration: the same interface can have
-        // a different service in each macOS network location.
+    /// Only the active network configuration: the same interface can have
+    /// a different service in each macOS network location.
+    private static func services() -> [SCNetworkService] {
         guard let prefs = SCPreferencesCreate(nil, "Reso" as CFString, nil),
               let set = SCNetworkSetCopyCurrent(prefs),
-              let services = SCNetworkSetCopyServices(set) as? [SCNetworkService] else { return nil }
-        return services.first { service in
-            guard SCNetworkServiceGetEnabled(service),
-                  let interface = SCNetworkServiceGetInterface(service) else { return false }
-            return SCNetworkInterfaceGetBSDName(interface) as String? == bsdName
-        }
+              let services = SCNetworkSetCopyServices(set) as? [SCNetworkService] else { return [] }
+        return services.filter(SCNetworkServiceGetEnabled)
+    }
+
+    private static func bsdName(of service: SCNetworkService) -> String? {
+        SCNetworkServiceGetInterface(service).flatMap(SCNetworkInterfaceGetBSDName) as String?
     }
 }

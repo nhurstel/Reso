@@ -116,6 +116,27 @@ final class NetworkServiceTests: XCTestCase {
     }
 }
 
+final class NetworkStateObserverTests: XCTestCase {
+
+    private final class Token: Sendable {}
+
+    /// Called from C: released too early, the app crashes; never released, it leaks.
+    func testCallbackLivesExactlyAsLongAsTheObserver() {
+        weak var token: Token?
+        var observer: NetworkStateObserver?
+        do {
+            let captured = Token()
+            token = captured
+            observer = NetworkStateObserver { withExtendedLifetime(captured) {} }
+        }
+        XCTAssertNotNil(observer)
+        XCTAssertNotNil(token)
+        observer = nil
+        for _ in 0..<100 where token != nil { usleep(10_000) }
+        XCTAssertNil(token)
+    }
+}
+
 extension NetworkService {
     /// Service that neither reads the machine nor observes the system.
     @MainActor

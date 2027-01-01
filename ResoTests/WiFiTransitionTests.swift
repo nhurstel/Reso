@@ -35,10 +35,18 @@ final class WiFiStateTests: XCTestCase {
 
     // MARK: - Transitions
 
-    func testFirstStateNeverTriggers() {
+    /// Already on a network when Reso opens: same result as joining it just after.
+    func testNetworkFoundAtLaunchTriggersOnce() {
         var detector = WiFiTransitionDetector()
+        XCTAssertEqual(detector.transition(to: .connected("Office")), .connected("Office"))
         XCTAssertNil(detector.transition(to: .connected("Office")))
-        XCTAssertNil(detector.transition(to: .connected("Office")))
+    }
+
+    /// Nothing was disconnected: Wi-Fi was simply off.
+    func testMissingNetworkAtLaunchIsNotADisconnection() {
+        var detector = WiFiTransitionDetector()
+        XCTAssertNil(detector.transition(to: .disconnected))
+        XCTAssertEqual(detector.transition(to: .connected("Office")), .connected("Office"))
     }
 
     func testRealChangesTrigger() {
@@ -68,6 +76,9 @@ final class AutoSwitchBehaviorTests: XCTestCase {
         private let lock = NSLock()
         private var interface: NetworkInterface
         init(_ ssid: String?) { interface = Self.wifi(ssid) }
+        func configure(_ configuration: ServiceConfiguration) {
+            lock.lock(); interface.configuration = configuration; lock.unlock()
+        }
         static func wifi(_ ssid: String?) -> NetworkInterface {
             var wifi = NetworkInterface.mockWifi
             wifi.ssid = ssid
@@ -117,12 +128,30 @@ final class AutoSwitchBehaviorTests: XCTestCase {
         func cleanUp() { defaults.removePersistentDomain(forName: suite) }
     }
 
+    /// The result used to depend on which came first: Reso or the Wi-Fi connection.
     @MainActor
-    func testStartupDoesNotApplyAnything() async {
+    func testLaunchOrderDoesNotChangeTheResult() async {
+        for first in ["Office", nil] {
+            let bench = Bench(ssid: first, cooldown: 60, profiles: ["P-Office": "Office"])
+            defer { bench.cleanUp() }
+            await bench.join(first)
+            await bench.join("Office")
+            XCTAssertEqual(bench.applied, ["P-Office"], "first state: \(first ?? "none")")
+        }
+    }
+
+    /// Opening Reso again must neither ask for the password nor send a notification for nothing.
+    @MainActor
+    func testActiveProfileIsNotAppliedAgain() async throws {
         let bench = Bench(ssid: "Office", cooldown: 60, profiles: ["P-Office": "Office"])
         defer { bench.cleanUp() }
-        await bench.join("Office")
+        let profile = try XCTUnwrap(bench.service.findMatchingProfile(for: "Office"))
+        bench.history.record(profile: profile, success: true)
+        bench.air.configure(profile.configuration)
+        await bench.network.reload()
+        try? await Task.sleep(for: .milliseconds(80))
         XCTAssertEqual(bench.applied, [])
+        XCTAssertFalse(bench.executor.hasCommand("-setdhcp"))
     }
 
     @MainActor

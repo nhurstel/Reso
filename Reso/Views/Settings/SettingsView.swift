@@ -119,7 +119,7 @@ struct GeneralSettingsTab: View {
                 VStack(alignment: .leading, spacing: 4) {
                     SettingToggle(
                         title: String(localized: "Open Reso at login"),
-                        isOn: Binding(get: { launchesAtLogin }, set: setLaunchAtLogin))
+                        isOn: Binding(get: { launchesAtLogin }, set: { setLaunchAtLogin($0) }))
                     if let launchError { ErrorText(launchError) }
                 }
                 SettingToggle(

@@ -8,9 +8,7 @@ enum SidebarItem: CaseIterable, Hashable {
     case interfaces
     case profiles
     case comparison
-    case diagnostics
     case scanner
-    case monitoring
     case logs
 
     var title: String {
@@ -18,9 +16,7 @@ enum SidebarItem: CaseIterable, Hashable {
         case .interfaces:   return String(localized: "Interfaces")
         case .profiles:     return String(localized: "Profiles")
         case .comparison:   return "A/B"
-        case .diagnostics:  return String(localized: "Diagnostics")
         case .scanner:      return String(localized: "Local Network")
-        case .monitoring:   return String(localized: "Monitoring")
         case .logs:         return String(localized: "History")
         }
     }
@@ -31,17 +27,15 @@ enum SidebarItem: CaseIterable, Hashable {
         case .interfaces:   return String(localized: "Network interfaces of this Mac")
         case .profiles:     return String(localized: "Saved network profiles")
         case .comparison:   return String(localized: "Compare two profiles")
-        case .diagnostics:  return String(localized: "Ping, traceroute, DNS lookup, public IP address and speed")
         case .scanner:      return String(localized: "Devices on the local network")
-        case .monitoring:   return String(localized: "Live throughput, latency and packet loss")
         case .logs:         return String(localized: "History of applied profiles")
         }
     }
 
-    /// Configuration, tools, history.
+    /// Configuration, local network, history.
     static let groups: [[SidebarItem]] = [
         [.interfaces, .profiles, .comparison],
-        [.diagnostics, .scanner, .monitoring],
+        [.scanner],
         [.logs]
     ]
 }
@@ -77,7 +71,6 @@ final class MainViewModel: ObservableObject {
     var networkService: NetworkService { services.networkService }
     var autoSwitchService: AutoSwitchService { services.autoSwitchService }
     var wolStore: WoLStore { services.wolStore }
-    var monitoringService: MonitoringService { services.monitoringService }
 
     // MARK: - Init
 

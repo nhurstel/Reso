@@ -117,31 +117,18 @@ struct MenuBarView: View {
 
 private struct MenuBarConnection: View {
     @EnvironmentObject var networkService: NetworkService
-    @EnvironmentObject var monitoringService: MonitoringService
 
     private var active: [NetworkInterface] {
         networkService.interfaces.filter { $0.isActive && $0.type != .loopback }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let date = monitoringService.lostSince { ConnectionLostBanner(lastReception: date) }
-            VStack(alignment: .leading, spacing: 12) {
-                if active.isEmpty { StatusLabel(.alert, String(localized: "No active interface")) }
-                ForEach(active, content: row)
-                if monitoringService.isMonitoring, monitoringService.lostSince == nil,
-                   let sample = monitoringService.samples.last {
-                    HStack(spacing: DashboardTheme.linkSpacing) {
-                        Text("In: \(MonitoringSample.formatThroughput(sample.throughputIn))")
-                        Text("Out: \(MonitoringSample.formatThroughput(sample.throughputOut))")
-                    }
-                    .font(DashboardTheme.captionFont)
-                    .monospacedDigit()
-                }
-            }
-            .padding(.horizontal, DashboardTheme.margin)
-            .padding(.vertical, 12)
+        VStack(alignment: .leading, spacing: 12) {
+            if active.isEmpty { StatusLabel(.alert, String(localized: "No active interface")) }
+            ForEach(active, content: row)
         }
+        .padding(.horizontal, DashboardTheme.margin)
+        .padding(.vertical, 12)
     }
 
     private func row(_ interface: NetworkInterface) -> some View {
@@ -233,5 +220,4 @@ private struct MenuBarProfileRow: View {
         .environmentObject(ns)
         .environmentObject(ps)
         .environmentObject(AutoSwitchService(networkService: ns, profileStore: ps))
-        .environmentObject(MonitoringService())
 }

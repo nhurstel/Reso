@@ -69,10 +69,10 @@ struct NetworkState {
 
 extension NetworkState {
 
-    /// Keys read and watched: addresses, DNS and mode of each service, link, Wi-Fi network, default route.
+    /// Keys read and watched: settings of each service, link, Wi-Fi network, default route.
     static let watchedKeys = [
         "State:/Network/Service/[^/]+/(IPv4|DNS)",
-        "Setup:/Network/Service/[^/]+/(IPv4|DNS|Interface)",
+        "Setup:/Network/Service/[^/]+/(IPv4|IPv6|DNS|Proxies|Interface)",
         "State:/Network/Interface/[^/]+/(IPv4|IPv6|Link|AirPort)",
         "State:/Network/Global/(IPv4|DNS)",
     ]
@@ -83,4 +83,42 @@ extension NetworkState {
         else { return NetworkState(store: [:]) }
         return NetworkState(store: values)
     }
+}
+
+// MARK: - NetworkStateObserver
+
+/// Calls `onChange` at each change of the watched keys, until it is released.
+final class NetworkStateObserver {
+
+    private final class Callback: Sendable {
+        let onChange: @Sendable () -> Void
+        init(_ onChange: @escaping @Sendable () -> Void) { self.onChange = onChange }
+    }
+
+    private let store: SCDynamicStore
+
+    /// Nil if the system refuses.
+    init?(onChange: @escaping @Sendable () -> Void) {
+        // The store keeps the callback alive: no call can reach a released object.
+        let callback = Callback(onChange)
+        var context = SCDynamicStoreContext(
+            version: 0,
+            info: Unmanaged.passUnretained(callback).toOpaque(),
+            retain: { UnsafeRawPointer(Unmanaged<Callback>.fromOpaque($0).retain().toOpaque()) },
+            release: { Unmanaged<Callback>.fromOpaque($0).release() },
+            copyDescription: nil)
+        let store = withExtendedLifetime(callback) {
+            SCDynamicStoreCreate(nil, "com.reso.app.observer" as CFString, { _, _, info in
+                guard let info else { return }
+                Unmanaged<Callback>.fromOpaque(info).takeUnretainedValue().onChange()
+            }, &context)
+        }
+        guard let store,
+              SCDynamicStoreSetNotificationKeys(store, nil, NetworkState.watchedKeys as CFArray),
+              SCDynamicStoreSetDispatchQueue(store, DispatchQueue(label: "com.reso.network.observer"))
+        else { return nil }
+        self.store = store
+    }
+
+    deinit { SCDynamicStoreSetDispatchQueue(store, nil) }
 }

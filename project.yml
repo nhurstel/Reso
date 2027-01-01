@@ -18,6 +18,8 @@ configs:
 settings:
   base:
     SWIFT_VERSION: "5.9"
+    # Same checks as the Swift 6 language mode, as warnings.
+    SWIFT_STRICT_CONCURRENCY: complete
     MACOSX_DEPLOYMENT_TARGET: "13.0"
     ENABLE_HARDENED_RUNTIME: YES
     # Xcode lists the texts to translate from the compiler.
@@ -28,8 +30,8 @@ settings:
     DEVELOPMENT_TEAM: ""
     # Version shared by the app and the widget.
     # CURRENT_PROJECT_VERSION must increase with each release: Sparkle compares this number.
-    MARKETING_VERSION: "Beta 1.7"
-    CURRENT_PROJECT_VERSION: "8"
+    MARKETING_VERSION: "Beta 1.8"
+    CURRENT_PROJECT_VERSION: "9"
   configs:
     Release:
       # Otherwise Xcode adds get-task-allow, which lets another process read the memory of the app.
@@ -101,6 +103,10 @@ targets:
         SUPublicEDKey: "jLs6+VstWjsaI3qN371PQf/1T3bM0vfPEqd5XOGUr98="
         SUEnableAutomaticChecks: true
         SUAutomaticallyUpdate: false
+        # The archive and the feed are checked before use. scripts/release.sh signs both.
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
     entitlements:
       path: Reso/Resources/Reso.entitlements
       properties:
@@ -162,7 +168,7 @@ targets:
       - path: Reso/Resources/Localizable.xcstrings
       - path: Reso/Theme/DashboardTheme.swift
       - path: Reso/Theme/StatusSymbol.swift
-      - path: Reso/Models/MonitoringSample.swift
+      - path: Reso/Models/Measure.swift
     info:
       path: ResoWidget/Info.plist
       properties:

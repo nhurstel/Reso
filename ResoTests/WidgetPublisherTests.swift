@@ -23,24 +23,20 @@ final class WidgetPublisherTests: XCTestCase {
 
     // MARK: - Content
 
-    func testContentCombinesInterfaceFavoritesAndThroughput() {
-        let sample = MonitoringSample(
-            timestamp: Date(), bytesIn: 0, bytesOut: 0, throughputIn: 12, throughputOut: 34,
-            latency: nil, jitter: nil, packetLoss: 0, dnsResolutionTime: nil)
+    func testContentCombinesInterfaceAndFavorites() {
         let data = WidgetPublisher.content(
             interface: .mockWifi,
             favorites: [favorite("Office", ip: "10.0.0.5"), favorite("Home")],
-            samples: [sample], date: Date())
+            date: Date())
         XCTAssertTrue(data.isConnected)
         XCTAssertEqual(data.activeIP, "192.168.1.42")
         XCTAssertEqual(data.activeInterfaceName, "Wi-Fi")
         XCTAssertEqual(data.favoriteProfiles?.map(\.interfaceName), ["Wi-Fi", "Wi-Fi"])
         XCTAssertEqual(data.favoriteProfiles?.map(\.summary), ["10.0.0.5", "DHCP"])
-        XCTAssertEqual(data.throughputSamples?.map(\.bytesIn), [12])
     }
 
     func testContentWithoutConnection() {
-        let data = WidgetPublisher.content(interface: nil, favorites: [], samples: [], date: Date())
+        let data = WidgetPublisher.content(interface: nil, favorites: [], date: Date())
         XCTAssertFalse(data.isConnected)
         XCTAssertNil(data.activeIP)
     }
@@ -55,7 +51,7 @@ final class WidgetPublisherTests: XCTestCase {
         store.add(favorite("Office"))
         var published: [WidgetData] = []
         let publisher = WidgetPublisher(
-            networkService: network, profileStore: store, monitoringService: MonitoringService(),
+            networkService: network, profileStore: store,
             delay: .milliseconds(10)) { published.append($0) }
 
         await network.reload()
@@ -75,7 +71,7 @@ final class WidgetPublisherTests: XCTestCase {
         var published: [WidgetData] = []
         let publisher = WidgetPublisher(
             networkService: network, profileStore: ProfileStore(storage: .ephemeral()),
-            monitoringService: MonitoringService(), delay: .milliseconds(10), refresh: 0.1) { published.append($0) }
+            delay: .milliseconds(10), refresh: 0.1) { published.append($0) }
         await network.reload()
         await waitUntil { published.count >= 3 }
         XCTAssertEqual(published[1].activeIP, published[2].activeIP)
@@ -85,7 +81,7 @@ final class WidgetPublisherTests: XCTestCase {
 
     func testDataIsStaleAfterThreeMissedConfirmations() {
         let date = Date()
-        let data = WidgetPublisher.content(interface: .mockWifi, favorites: [], samples: [], date: date)
+        let data = WidgetPublisher.content(interface: .mockWifi, favorites: [], date: date)
         XCTAssertEqual(data.staleDate, date.addingTimeInterval(45 * 60))
     }
 
@@ -96,7 +92,7 @@ final class WidgetPublisherTests: XCTestCase {
         var count = 0
         let publisher = WidgetPublisher(
             networkService: network, profileStore: ProfileStore(storage: .ephemeral()),
-            monitoringService: MonitoringService(), delay: .milliseconds(10)) { _ in count += 1 }
+            delay: .milliseconds(10)) { _ in count += 1 }
         await network.reload()
         await waitUntil { count == 1 }
         await network.reload()

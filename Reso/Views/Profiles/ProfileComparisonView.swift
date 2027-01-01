@@ -42,6 +42,7 @@ struct ProfileComparison {
             row(String(localized: "IPv6 mode"), \.ipv6Mode.label),
             row(String(localized: "IPv6 address")) { manualIPv6($0, $0.ipv6Address) },
             row(String(localized: "Prefix length")) { manualIPv6($0, $0.ipv6PrefixLength) },
+            row(String(localized: "IPv6 gateway")) { manualIPv6($0, $0.ipv6Gateway) },
             row(String(localized: "Proxy"), \.proxyDisplay),
             row(String(localized: "Wi-Fi switching"), \.autoSwitchDisplay)
         ]
@@ -131,12 +132,12 @@ struct ProfileComparisonView: View {
     }
 
     private func profileMenu(
-        _ label: String, current: NetworkProfile, other: NetworkProfile, select: @escaping (UUID) -> Void
+        _ label: String, current: NetworkProfile, other: NetworkProfile, select: @escaping @MainActor (UUID) -> Void
     ) -> some View {
         SelectMenu(
             label: label,
             options: profileStore.profiles.map(\.id).filter { $0 != other.id },
-            selection: Binding(get: { current.id }, set: select),
+            selection: Binding(get: { current.id }, set: { select($0) }),
             title: { profileStore.profile(id: $0)?.name ?? "" })
     }
 }

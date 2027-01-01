@@ -84,6 +84,8 @@ final class ActiveProfileTests: XCTestCase {
     private func wifi(_ method: NetworkInterface.IPv4Method?) -> NetworkInterface {
         var interface = NetworkInterface.mockWifi
         interface.ipv4Method = method
+        interface.configuration = ServiceConfiguration(
+            ipv4: method == .dhcp ? .dhcp : .manual(address: "192.168.1.42", mask: "255.255.255.0", router: nil))
         return interface
     }
 
@@ -122,6 +124,8 @@ final class ActiveProfileTests: XCTestCase {
         ethernet.isActive = true
         ethernet.ipv4Address = "10.0.0.5"
         ethernet.ipv4Method = .manual
+        ethernet.configuration = ServiceConfiguration(
+            ipv4: .manual(address: "10.0.0.5", mask: "255.255.255.0", router: nil))
         let office = profile("Office", ip: "192.168.1.42"), lab = profile("Lab", ip: "10.0.0.5", on: "en1")
         let ids = ActiveProfiles.ids(profiles: [office, lab], interfaces: [wifi(.manual), ethernet], history: [])
         XCTAssertEqual(ids, [office.id, lab.id])
@@ -178,6 +182,15 @@ final class ProfileImportTests: XCTestCase {
         for value in ["Wi-Fi (en0)", "255.255.254.0", "banque.example.com", "192.0.2.0/24", "192.0.2.20", "192.0.2.1", "198.51.100.7", "proxy.example.com:8080", "http://pac.example.com/p.pac"] {
             XCTAssertTrue(details.contains(value), value)
         }
+    }
+
+    func testReviewShowsTheIPv6Gateway() {
+        var sample = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        sample.ipv6Mode = .manual
+        sample.ipv6Address = "2001:db8::20"
+        XCTAssertFalse(ProfileImport.details(of: sample).contains { $0.contains("gateway") }, "no empty line")
+        sample.ipv6Gateway = "2001:db8::1"
+        XCTAssertTrue(ProfileImport.details(of: sample).contains("IPv6 gateway: 2001:db8::1"))
     }
 
     func testImportedNamesCannotForgeExtraLines() throws {
@@ -255,7 +268,7 @@ final class ProfileImportTests: XCTestCase {
 
     func testSnapshotOfADHCPInterfaceStaysDHCP() {
         var wifi = NetworkInterface.mockWifi
-        wifi.ipv4Method = .dhcp
+        wifi.configuration = ServiceConfiguration(ipv4: .dhcp)
         let snapshot = NetworkProfile.snapshot(from: wifi, named: "Snapshot")
         XCTAssertEqual(snapshot.ipMode, .dhcp)
         XCTAssertEqual(snapshot.dnsServers, [])

@@ -24,7 +24,8 @@ enum PrivilegedServiceContract {
 // Service side, hence run as root. macOS verifies the signature of the app before
 // reaching this point; this file verifies the account and the command.
 
-final class PrivilegedServiceHandler: NSObject, NSXPCListenerDelegate, PrivilegedServiceProtocol {
+/// `Sendable`: XPC calls it from any thread, and nothing in it changes.
+final class PrivilegedServiceHandler: NSObject, NSXPCListenerDelegate, PrivilegedServiceProtocol, Sendable {
 
     private let uid: uid_t
 
