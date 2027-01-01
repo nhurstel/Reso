@@ -32,14 +32,6 @@ enum ProcessRunnerError: LocalizedError, Equatable {
     }
 }
 
-// MARK: - ProcessEvent
-
-/// Event of a process followed live.
-enum ProcessEvent: Sendable, Equatable {
-    case line(String)
-    case exit(Int32)
-}
-
 // MARK: - ProcessRunner
 // Single entry point to launch a process: continuous reading of the output
 // (no blocking beyond the 64 KB of the pipe), real timeout, cancellation.
@@ -63,85 +55,14 @@ enum ProcessRunner {
         }
     }
 
-    /// Runs a binary and delivers its output line by line, in order.
-    /// Abandoning the iteration (or cancelling the task) stops the process.
-    static func stream(_ executable: String, _ arguments: [String]) -> AsyncStream<ProcessEvent> {
-        AsyncStream { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: executable)
-            process.arguments = arguments
-            process.standardInput = FileHandle.nullDevice
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = pipe
-
-            // Reading and process termination go through the same queue: the output is
-            // always delivered before the `.exit` event.
-            let queue = DispatchQueue(label: "com.reso.process.stream")
-            let exited = DispatchSemaphore(value: 0)
-            process.terminationHandler = { _ in exited.signal() }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.yield(.line(String(localized: "Error: \(error.localizedDescription)")))
-                continuation.yield(.exit(-1))
-                continuation.finish()
-                return
-            }
-
-            queue.async {
-                var buffer = LineBuffer()
-                while true {
-                    let data = pipe.fileHandleForReading.availableData
-                    if data.isEmpty { break }
-                    buffer.append(data).forEach { continuation.yield(.line($0)) }
-                }
-                if let rest = buffer.flush() { continuation.yield(.line(rest)) }
-                exited.wait()
-                continuation.yield(.exit(process.terminationStatus))
-                continuation.finish()
-            }
-
-            continuation.onTermination = { reason in
-                if case .cancelled = reason, process.isRunning { process.terminate() }
-            }
-        }
-    }
-}
-
-// MARK: - LineBuffer
-
-/// Rebuilds complete lines from fragments of bytes.
-/// Splits on the `\n` byte: a UTF-8 character cut between two fragments stays intact.
-struct LineBuffer {
-    private var pending = Data()
-
-    mutating func append(_ data: Data) -> [String] {
-        pending.append(data)
-        var lines: [String] = []
-        while let newline = pending.firstIndex(of: 0x0A) {
-            lines.append(Self.decode(pending[pending.startIndex..<newline]))
-            pending = Data(pending[pending.index(after: newline)...])
-        }
-        return lines
-    }
-
-    /// Last line without a trailing newline, if any.
-    mutating func flush() -> String? {
-        defer { pending = Data() }
-        return pending.isEmpty ? nil : Self.decode(pending)
-    }
-
-    private static func decode(_ data: Data) -> String {
-        String(decoding: data, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
-    }
 }
 
 // MARK: - ProcessSession
 
 /// State of a run. All mutable state is confined to `queue` (serial).
 private final class ProcessSession: @unchecked Sendable {
+    typealias Completion = @Sendable (Result<ProcessOutput, Error>) -> Void
+
     private let queue = DispatchQueue(label: "com.reso.process.run")
     private let process = Process()
     private let outPipe = Pipe()
@@ -151,7 +72,7 @@ private final class ProcessSession: @unchecked Sendable {
     private var errData = Data()
     private var openStreams = 2
     private var exitStatus: Int32?
-    private var completion: ((Result<ProcessOutput, Error>) -> Void)?
+    private var completion: Completion?
     private var abortError: Error?
 
     init(executable: String, arguments: [String]) {
@@ -162,7 +83,7 @@ private final class ProcessSession: @unchecked Sendable {
         process.standardError = errPipe
     }
 
-    func start(timeout: TimeInterval, completion: @escaping (Result<ProcessOutput, Error>) -> Void) {
+    func start(timeout: TimeInterval, completion: @escaping Completion) {
         queue.async { [self] in
             // Cancelled before it was even launched
             if let abortError {
@@ -206,7 +127,7 @@ private final class ProcessSession: @unchecked Sendable {
 
     // MARK: - Private (always on `queue`)
 
-    private func read(_ pipe: Pipe, append: @escaping (Data) -> Void) {
+    private func read(_ pipe: Pipe, append: @escaping @Sendable (Data) -> Void) {
         pipe.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
             if data.isEmpty { handle.readabilityHandler = nil }

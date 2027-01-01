@@ -4,9 +4,6 @@
     "" : {
       "shouldTranslate" : false
     },
-    "?" : {
-      "shouldTranslate" : false
-    },
     "…" : {
       "shouldTranslate" : false
     },
@@ -51,6 +48,16 @@
     "%@  ▾" : {
       "shouldTranslate" : false
     },
+    "%@ (copy)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (copie)"
+          }
+        }
+      }
+    },
     "%@ at %@" : {
       "localizations" : {
         "en" : {
@@ -63,22 +70,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ à %@"
-          }
-        }
-      }
-    },
-    "%@ finished at %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ finished at %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ terminé à %@"
           }
         }
       }
@@ -131,22 +122,6 @@
         }
       }
     },
-    "%@ stopped at %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ stopped at %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ arrêté à %@"
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "localizations" : {
         "en" : {
@@ -185,6 +160,16 @@
         }
       }
     },
+    "%@, favorite" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, favori"
+          }
+        }
+      }
+    },
     "%@, inactive" : {
       "localizations" : {
         "en" : {
@@ -213,22 +198,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, absente de ce Mac"
-          }
-        }
-      }
-    },
-    "%@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ : %@"
           }
         }
       }
@@ -498,75 +467,11 @@
     "≠" : {
       "shouldTranslate" : false
     },
-    "−%lld min" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld min"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld min"
-          }
-        }
-      }
-    },
-    "−%lld s" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld s"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%lld s"
-          }
-        }
-      }
-    },
     "▸" : {
       "shouldTranslate" : false
     },
     "▾" : {
       "shouldTranslate" : false
-    },
-    "5 min" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5 min"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5 min"
-          }
-        }
-      }
-    },
-    "60 s" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "60 s"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "60 s"
-          }
-        }
-      }
     },
     "A profile contains the IP, DNS and proxy settings of an interface." : {
       "localizations" : {
@@ -680,18 +585,12 @@
         }
       }
     },
-    "Active interface, IP address, throughput and favorite profiles" : {
+    "Active interface, IP address and favorite profiles" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active interface, IP address, throughput and favorite profiles"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Interface active, adresse IP, débit et profils favoris"
+            "value" : "Interface active, adresse IP et profils favoris"
           }
         }
       }
@@ -840,22 +739,6 @@
         }
       }
     },
-    "Address not received: %@ Check the connection, then try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Address not received: %@ Check the connection, then try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse non reçue : %@ Vérifier la connexion, puis recommencer."
-          }
-        }
-      }
-    },
     "Address of “%@” changed" : {
       "localizations" : {
         "en" : {
@@ -932,22 +815,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Droits administrateur requis. Recommencer, puis saisir le mot de passe d’un administrateur."
-          }
-        }
-      }
-    },
-    "Alias to another domain" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alias to another domain"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alias vers un autre domaine"
           }
         }
       }
@@ -1256,22 +1123,6 @@
         }
       }
     },
-    "Asks the DNS servers for information about a domain name." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asks the DNS servers for information about a domain name."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demande aux serveurs DNS les informations d’un nom de domaine."
-          }
-        }
-      }
-    },
     "Associated profiles: %lld" : {
       "localizations" : {
         "en" : {
@@ -1320,22 +1171,6 @@
         }
       }
     },
-    "Authoritative DNS servers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Authoritative DNS servers"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serveurs DNS faisant autorité"
-          }
-        }
-      }
-    },
     "Authorization blocked by macOS" : {
       "localizations" : {
         "en" : {
@@ -1380,6 +1215,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autorisation à renouveler"
+          }
+        }
+      }
+    },
+    "automatic" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "automatique"
           }
         }
       }
@@ -1460,70 +1305,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatique : comme le réglage de macOS."
-          }
-        }
-      }
-    },
-    "Average" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Average"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moyenne"
-          }
-        }
-      }
-    },
-    "average %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "average %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "moyenne %@"
-          }
-        }
-      }
-    },
-    "Average state" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Average state"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "État moyen"
-          }
-        }
-      }
-    },
-    "B" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "B"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "o"
           }
         }
       }
@@ -1944,22 +1725,6 @@
         }
       }
     },
-    "Command output" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Command output"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sortie de la commande"
-          }
-        }
-      }
-    },
     "command rejected by the Reso service" : {
       "localizations" : {
         "en" : {
@@ -2040,22 +1805,6 @@
         }
       }
     },
-    "Connect a network interface, then start monitoring." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect a network interface, then start monitoring."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecter une interface réseau, puis démarrer la supervision."
-          }
-        }
-      }
-    },
     "Connected" : {
       "localizations" : {
         "en" : {
@@ -2068,38 +1817,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Active"
-          }
-        }
-      }
-    },
-    "Connection lost" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connection lost"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connexion perdue"
-          }
-        }
-      }
-    },
-    "Connection lost. Last data received at %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connection lost. Last data received at %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connexion perdue. Dernière réception à %@."
           }
         }
       }
@@ -2500,38 +2217,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Création"
-          }
-        }
-      }
-    },
-    "Critical" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Critical"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Critique"
-          }
-        }
-      }
-    },
-    "Critical threshold" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Critical threshold"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seuil critique"
           }
         }
       }
@@ -3027,38 +2712,6 @@
         }
       }
     },
-    "Diagnostic tools" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostic tools"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outils de diagnostic"
-          }
-        }
-      }
-    },
-    "Diagnostics" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostics"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diagnostic"
-          }
-        }
-      }
-    },
     "Different: %@, %@" : {
       "localizations" : {
         "en" : {
@@ -3107,54 +2760,6 @@
         }
       }
     },
-    "DNS Lookup" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DNS Lookup"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résolution DNS"
-          }
-        }
-      }
-    },
-    "DNS query failed: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DNS query failed: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requête DNS impossible : %@"
-          }
-        }
-      }
-    },
-    "DNS resolution" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DNS resolution"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résolution DNS"
-          }
-        }
-      }
-    },
     "DNS servers" : {
       "localizations" : {
         "en" : {
@@ -3167,22 +2772,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveurs DNS"
-          }
-        }
-      }
-    },
-    "DNS zone authority" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DNS zone authority"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorité de la zone DNS"
           }
         }
       }
@@ -3203,54 +2792,6 @@
         }
       }
     },
-    "Domain name" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Domain name"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nom de domaine"
-          }
-        }
-      }
-    },
-    "Download" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débit descendant"
-          }
-        }
-      }
-    },
-    "Download measurement failed: unstable connection or timeout. Run the test again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download measurement failed: unstable connection or timeout. Run the test again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesure du débit descendant impossible : connexion instable ou délai dépassé. Lancer de nouveau le test."
-          }
-        }
-      }
-    },
     "Duplicate Profile" : {
       "localizations" : {
         "en" : {
@@ -3263,22 +2804,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dupliquer le profil"
-          }
-        }
-      }
-    },
-    "Duration: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duration: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durée : %@"
           }
         }
       }
@@ -3491,38 +3016,6 @@
         }
       }
     },
-    "Enter a host, then start the ping." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a host, then start the ping."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saisir un hôte, puis lancer le ping."
-          }
-        }
-      }
-    },
-    "Enter a host, then start the traceroute." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a host, then start the traceroute."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saisir un hôte, puis lancer le traceroute."
-          }
-        }
-      }
-    },
     "Error" : {
       "localizations" : {
         "en" : {
@@ -3535,22 +3028,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erreur"
-          }
-        }
-      }
-    },
-    "Error: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erreur : %@"
           }
         }
       }
@@ -3811,22 +3288,6 @@
         }
       }
     },
-    "First measurement in progress" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First measurement in progress"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Première mesure en cours"
-          }
-        }
-      }
-    },
     "Flush DNS Cache" : {
       "localizations" : {
         "en" : {
@@ -3839,54 +3300,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vider le cache DNS"
-          }
-        }
-      }
-    },
-    "Free text (SPF, DKIM…)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Free text (SPF, DKIM…)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Texte libre (SPF, DKIM…)"
-          }
-        }
-      }
-    },
-    "From 1 to 100 packets" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From 1 to 100 packets"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De 1 à 100 paquets"
-          }
-        }
-      }
-    },
-    "From 5 to 64 hops" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From 5 to 64 hops"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De 5 à 64 sauts"
           }
         }
       }
@@ -3967,22 +3380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passerelle : %@"
-          }
-        }
-      }
-    },
-    "GB" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go"
           }
         }
       }
@@ -4211,54 +3608,6 @@
         }
       }
     },
-    "Hop" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hop"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saut"
-          }
-        }
-      }
-    },
-    "Hop %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hop %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saut %lld"
-          }
-        }
-      }
-    },
-    "Hops: %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hops: %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sauts : %lld"
-          }
-        }
-      }
-    },
     "Host name" : {
       "localizations" : {
         "en" : {
@@ -4271,22 +3620,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom d’hôte"
-          }
-        }
-      }
-    },
-    "Host name or IP address" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Host name or IP address"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nom d’hôte ou adresse IP"
           }
         }
       }
@@ -4483,22 +3816,6 @@
         }
       }
     },
-    "In" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrant"
-          }
-        }
-      }
-    },
     "In progress" : {
       "localizations" : {
         "en" : {
@@ -4511,22 +3828,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Action en cours"
-          }
-        }
-      }
-    },
-    "In: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrant : %@"
           }
         }
       }
@@ -4559,22 +3860,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inactives"
-          }
-        }
-      }
-    },
-    "Incoming throughput" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incoming throughput"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débit entrant"
           }
         }
       }
@@ -4835,22 +4120,6 @@
         }
       }
     },
-    "Invalid host. Enter a domain name or an IP address." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invalid host. Enter a domain name or an IP address."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hôte invalide. Saisir un nom de domaine ou une adresse IP."
-          }
-        }
-      }
-    },
     "Invalid IP address: %@" : {
       "localizations" : {
         "en" : {
@@ -4911,6 +4180,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adresse IPv6 invalide. Exemple : 2001:db8::1."
+          }
+        }
+      }
+    },
+    "Invalid IPv6 gateway: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passerelle IPv6 invalide : %@"
           }
         }
       }
@@ -5123,22 +4402,6 @@
         }
       }
     },
-    "IP address visible from the Internet, provided by api.ipify.org." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IP address visible from the Internet, provided by api.ipify.org."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse IP visible depuis Internet, fournie par le service api.ipify.org."
-          }
-        }
-      }
-    },
     "IP address: %@" : {
       "localizations" : {
         "en" : {
@@ -5187,22 +4450,6 @@
         }
       }
     },
-    "IPv4 address of the domain" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPv4 address of the domain"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse IPv4 du domaine"
-          }
-        }
-      }
-    },
     "IPv4 mode" : {
       "localizations" : {
         "en" : {
@@ -5235,18 +4482,12 @@
         }
       }
     },
-    "IPv6 address of the domain" : {
+    "IPv6 gateway" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPv6 address of the domain"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adresse IPv6 du domaine"
+            "value" : "Passerelle IPv6"
           }
         }
       }
@@ -5359,54 +4600,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses profils sont conservés, sans groupe."
-          }
-        }
-      }
-    },
-    "jitter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "jitter"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gigue"
-          }
-        }
-      }
-    },
-    "Jitter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jitter"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gigue"
-          }
-        }
-      }
-    },
-    "kB" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ko"
           }
         }
       }
@@ -5539,38 +4732,6 @@
         }
       }
     },
-    "Last" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dernière"
-          }
-        }
-      }
-    },
-    "last measurement %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "last measurement %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dernière mesure %@"
-          }
-        }
-      }
-    },
     "Last switch: %@, %@" : {
       "localizations" : {
         "en" : {
@@ -5603,22 +4764,6 @@
         }
       }
     },
-    "latency" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "latency"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "latence"
-          }
-        }
-      }
-    },
     "Latency" : {
       "localizations" : {
         "en" : {
@@ -5631,22 +4776,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Latence"
-          }
-        }
-      }
-    },
-    "Latency and jitter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Latency and jitter"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Latence et gigue"
           }
         }
       }
@@ -5699,22 +4828,6 @@
         }
       }
     },
-    "Live throughput, latency and packet loss" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live throughput, latency and packet loss"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débit, latence et perte de paquets en temps réel"
-          }
-        }
-      }
-    },
     "Local Network" : {
       "localizations" : {
         "en" : {
@@ -5727,22 +4840,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réseau local"
-          }
-        }
-      }
-    },
-    "Look Up" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Look Up"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lancer la résolution"
           }
         }
       }
@@ -5859,22 +4956,6 @@
         }
       }
     },
-    "Mail servers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mail servers"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serveurs de messagerie"
-          }
-        }
-      }
-    },
     "Main network" : {
       "localizations" : {
         "en" : {
@@ -5923,38 +5004,6 @@
         }
       }
     },
-    "Maximum" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum"
-          }
-        }
-      }
-    },
-    "Maximum hops: %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum hops: %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sauts au maximum : %lld"
-          }
-        }
-      }
-    },
     "Maximum number of entries" : {
       "localizations" : {
         "en" : {
@@ -5967,54 +5016,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre maximal d’entrées"
-          }
-        }
-      }
-    },
-    "MB" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mo"
-          }
-        }
-      }
-    },
-    "Measurement" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Measurement"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesure"
-          }
-        }
-      }
-    },
-    "Measures latency and throughput with Cloudflare’s public servers (speed.cloudflare.com). Cloudflare receives this Mac’s public address. Data used: 35 MB." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Measures latency and throughput with Cloudflare’s public servers (speed.cloudflare.com). Cloudflare receives this Mac’s public address. Data used: 35 MB."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesure de la latence et des débits avec les serveurs publics de Cloudflare (speed.cloudflare.com). Cloudflare reçoit l’adresse publique du Mac. Volume échangé : 35 Mo."
           }
         }
       }
@@ -6051,22 +5052,6 @@
         }
       }
     },
-    "Minimum" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minimum"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minimum"
-          }
-        }
-      }
-    },
     "Mode" : {
       "localizations" : {
         "en" : {
@@ -6095,38 +5080,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modification"
-          }
-        }
-      }
-    },
-    "Monitoring" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monitoring"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supervision"
-          }
-        }
-      }
-    },
-    "Monitoring stopped" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monitoring stopped"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supervision arrêtée"
           }
         }
       }
@@ -6259,22 +5212,6 @@
         }
       }
     },
-    "Name associated with an IP address" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name associated with an IP address"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nom associé à une adresse IP"
-          }
-        }
-      }
-    },
     "Name required" : {
       "localizations" : {
         "en" : {
@@ -6370,22 +5307,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opération réseau impossible : %@"
-          }
-        }
-      }
-    },
-    "Network path to a host: intermediate routers and the latency of each." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Network path to a host: intermediate routers and the latency of each."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chemin réseau vers un hôte : routeurs intermédiaires et latence de chacun."
           }
         }
       }
@@ -6534,38 +5455,6 @@
         }
       }
     },
-    "No address received" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No address received"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune adresse reçue"
-          }
-        }
-      }
-    },
-    "no data" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no data"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aucune donnée"
-          }
-        }
-      }
-    },
     "No data" : {
       "localizations" : {
         "en" : {
@@ -6694,22 +5583,6 @@
         }
       }
     },
-    "No measurement" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No measurement"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune mesure"
-          }
-        }
-      }
-    },
     "No profile applied" : {
       "localizations" : {
         "en" : {
@@ -6774,38 +5647,6 @@
         }
       }
     },
-    "No record of this type" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No record of this type"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun enregistrement de ce type"
-          }
-        }
-      }
-    },
-    "No response" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No response"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune réponse"
-          }
-        }
-      }
-    },
     "No result" : {
       "localizations" : {
         "en" : {
@@ -6834,22 +5675,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun équipement enregistré"
-          }
-        }
-      }
-    },
-    "No warnings" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No warnings"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune alerte"
           }
         }
       }
@@ -6914,22 +5739,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune comparaison possible"
-          }
-        }
-      }
-    },
-    "Now" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Now"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maintenant"
           }
         }
       }
@@ -7158,38 +5967,6 @@
         }
       }
     },
-    "Out" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sortant"
-          }
-        }
-      }
-    },
-    "Out: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Out: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sortant : %@"
-          }
-        }
-      }
-    },
     "Outdated" : {
       "localizations" : {
         "en" : {
@@ -7202,22 +5979,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Périmé"
-          }
-        }
-      }
-    },
-    "Outgoing throughput" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outgoing throughput"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débit sortant"
           }
         }
       }
@@ -7250,54 +6011,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "URL PAC avec identifiant : le serveur réel peut être masqué. Retirer l’identifiant de l’adresse."
-          }
-        }
-      }
-    },
-    "packet loss" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "packet loss"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "perte de paquets"
-          }
-        }
-      }
-    },
-    "Packet loss" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Packet loss"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perte de paquets"
-          }
-        }
-      }
-    },
-    "Packets: %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Packets: %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paquets : %lld"
           }
         }
       }
@@ -7362,86 +6075,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mot de passe demandé pour le cache DNS"
-          }
-        }
-      }
-    },
-    "Period shown" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Period shown"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Période affichée"
-          }
-        }
-      }
-    },
-    "Ping" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping"
-          }
-        }
-      }
-    },
-    "Ping in progress" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping in progress"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping en cours"
-          }
-        }
-      }
-    },
-    "Ping target: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping target: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cible du ping : %@"
-          }
-        }
-      }
-    },
-    "Ping, traceroute, DNS lookup, public IP address and speed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping, traceroute, DNS lookup, public IP address and speed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ping, traceroute, résolution DNS, adresse IP publique et débit"
           }
         }
       }
@@ -7522,6 +6155,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Longueur du préfixe"
+          }
+        }
+      }
+    },
+    "Previous settings partly restored. Check the interface, or apply another profile. Cause: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages précédents rétablis en partie. Vérifier l’interface, ou appliquer un autre profil. Cause : %@"
           }
         }
       }
@@ -7846,22 +6489,6 @@
         }
       }
     },
-    "Public Address" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Public Address"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse publique"
-          }
-        }
-      }
-    },
     "Public DNS servers" : {
       "localizations" : {
         "en" : {
@@ -7894,22 +6521,6 @@
         }
       }
     },
-    "Quality: %lld of 100" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quality: %lld of 100"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qualité : %lld sur 100"
-          }
-        }
-      }
-    },
     "Quit Reso" : {
       "localizations" : {
         "en" : {
@@ -7938,70 +6549,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Relire le fichier"
-          }
-        }
-      }
-    },
-    "Received at %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Received at %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reçue à %@"
-          }
-        }
-      }
-    },
-    "Received: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Received: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reçu : %@"
-          }
-        }
-      }
-    },
-    "Record type" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record type"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type d’enregistrement"
-          }
-        }
-      }
-    },
-    "Record types" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record types"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Types d’enregistrement"
           }
         }
       }
@@ -8233,22 +6780,6 @@
         }
       }
     },
-    "Resolution" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resolution"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résolution"
-          }
-        }
-      }
-    },
     "Restart Reso" : {
       "localizations" : {
         "en" : {
@@ -8281,38 +6812,6 @@
         }
       }
     },
-    "Result view" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Result view"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Présentation du résultat"
-          }
-        }
-      }
-    },
-    "Result, type %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Result, type %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résultat, type %@"
-          }
-        }
-      }
-    },
     "Revert to the current values (esc)" : {
       "localizations" : {
         "en" : {
@@ -8341,22 +6840,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Risque"
-          }
-        }
-      }
-    },
-    "Round-trip time of a ping. Warning from 20 ms, critical from 100 ms." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Round-trip time of a ping. Warning from 20 ms, critical from 100 ms."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durée aller-retour d’un ping. Alerte à partir de 20 ms, critique à partir de 100 ms."
           }
         }
       }
@@ -8713,22 +7196,6 @@
         }
       }
     },
-    "Score based on latency (40 points), jitter (25 points) and packet loss (35 points)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Score based on latency (40 points), jitter (25 points) and packet loss (35 points)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Score calculé sur la latence (40 points), la gigue (25 points) et la perte de paquets (35 points)"
-          }
-        }
-      }
-    },
     "Search domains" : {
       "localizations" : {
         "en" : {
@@ -8969,38 +7436,6 @@
         }
       }
     },
-    "Sends ICMP packets to a host, then measures latency and packet loss." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sends ICMP packets to a host, then measures latency and packet loss."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoie des paquets ICMP à un hôte, puis mesure la latence et les pertes."
-          }
-        }
-      }
-    },
-    "Sent: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sent: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyé : %@"
-          }
-        }
-      }
-    },
     "Separated by commas" : {
       "localizations" : {
         "en" : {
@@ -9013,22 +7448,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séparés par des virgules"
-          }
-        }
-      }
-    },
-    "Series" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Series"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série"
           }
         }
       }
@@ -9145,22 +7564,6 @@
         }
       }
     },
-    "Share of pings without a response over the period. Warning from 1%, critical from 5%." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share of pings without a response over the period. Warning from 1%, critical from 5%."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Part des pings sans réponse sur la période. Alerte à partir de 1 %, critique à partir de 5 %."
-          }
-        }
-      }
-    },
     "Show a notification at each switch" : {
       "localizations" : {
         "en" : {
@@ -9221,22 +7624,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher interfaces inactives"
-          }
-        }
-      }
-    },
-    "Show Public Address" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Public Address"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher l’adresse publique"
           }
         }
       }
@@ -9337,70 +7724,6 @@
         }
       }
     },
-    "Speed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débit"
-          }
-        }
-      }
-    },
-    "Start Monitoring" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start Monitoring"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Démarrer la supervision"
-          }
-        }
-      }
-    },
-    "Start monitoring to measure throughput, latency, jitter, packet loss and DNS resolution." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start monitoring to measure throughput, latency, jitter, packet loss and DNS resolution."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Démarrer la supervision pour mesurer le débit, la latence, la gigue, les pertes et la résolution DNS."
-          }
-        }
-      }
-    },
-    "Start Test" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start Test"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lancer le test"
-          }
-        }
-      }
-    },
     "Startup" : {
       "localizations" : {
         "en" : {
@@ -9433,70 +7756,6 @@
         }
       }
     },
-    "Step 1 of 3: latency" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step 1 of 3: latency"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Étape 1 sur 3 : latence"
-          }
-        }
-      }
-    },
-    "Step 2 of 3: download" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step 2 of 3: download"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Étape 2 sur 3 : débit descendant"
-          }
-        }
-      }
-    },
-    "Step 3 of 3: upload" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step 3 of 3: upload"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Étape 3 sur 3 : débit montant"
-          }
-        }
-      }
-    },
-    "Stop" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter"
-          }
-        }
-      }
-    },
     "Stop Asking for the Password" : {
       "localizations" : {
         "en" : {
@@ -9513,22 +7772,6 @@
         }
       }
     },
-    "Stop Monitoring" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop Monitoring"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter la supervision"
-          }
-        }
-      }
-    },
     "Stop Scan" : {
       "localizations" : {
         "en" : {
@@ -9541,22 +7784,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter l’analyse"
-          }
-        }
-      }
-    },
-    "Stop Test" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop Test"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter le test"
           }
         }
       }
@@ -9689,22 +7916,6 @@
         }
       }
     },
-    "Table" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Table"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tableau"
-          }
-        }
-      }
-    },
     "Teal" : {
       "localizations" : {
         "en" : {
@@ -9717,70 +7928,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turquoise"
-          }
-        }
-      }
-    },
-    "Test finished" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test finished"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test terminé"
-          }
-        }
-      }
-    },
-    "Test finished at %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test finished at %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test terminé à %@"
-          }
-        }
-      }
-    },
-    "Test not possible: Cloudflare server unreachable. Check the Internet connection, then try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test not possible: Cloudflare server unreachable. Check the Internet connection, then try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test impossible : serveur Cloudflare inaccessible. Vérifier la connexion à Internet, puis recommencer."
-          }
-        }
-      }
-    },
-    "Test progress" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test progress"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avancement du test"
           }
         }
       }
@@ -10025,22 +8172,6 @@
         }
       }
     },
-    "The request sends this Mac’s public address to api.ipify.org." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The request sends this Mac’s public address to api.ipify.org."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La demande transmet l’adresse publique du Mac à api.ipify.org."
-          }
-        }
-      }
-    },
     "the Reso service is not responding" : {
       "localizations" : {
         "en" : {
@@ -10089,22 +8220,6 @@
         }
       }
     },
-    "Throughput" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Throughput"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débit"
-          }
-        }
-      }
-    },
     "Thunderbolt Bridge" : {
       "localizations" : {
         "en" : {
@@ -10137,22 +8252,6 @@
         }
       }
     },
-    "Time to resolve the name apple.com" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time to resolve the name apple.com"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durée de résolution du nom apple.com"
-          }
-        }
-      }
-    },
     "To complete: %@" : {
       "localizations" : {
         "en" : {
@@ -10165,38 +8264,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À compléter : %@"
-          }
-        }
-      }
-    },
-    "Traceroute" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traceroute"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traceroute"
-          }
-        }
-      }
-    },
-    "Traceroute in progress" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traceroute in progress"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traceroute en cours"
           }
         }
       }
@@ -10245,22 +8312,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type"
-          }
-        }
-      }
-    },
-    "Unknown" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inconnu"
           }
         }
       }
@@ -10329,38 +8380,6 @@
         }
       }
     },
-    "Upload" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upload"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débit montant"
-          }
-        }
-      }
-    },
-    "Upload measurement failed: no response from the server. Run the test again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upload measurement failed: no response from the server. Run the test again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesure du débit montant impossible : aucune réponse du serveur. Lancer de nouveau le test."
-          }
-        }
-      }
-    },
     "Use a proxy" : {
       "localizations" : {
         "en" : {
@@ -10389,22 +8408,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser le même serveur pour HTTPS"
-          }
-        }
-      }
-    },
-    "Variation in latency between two pings. Warning from 5 ms, critical from 20 ms." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Variation in latency between two pings. Warning from 5 ms, critical from 20 ms."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Variation de la latence entre deux pings. Alerte à partir de 5 ms, critique à partir de 20 ms."
           }
         }
       }
@@ -10569,22 +8572,6 @@
         }
       }
     },
-    "Warning threshold" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warning threshold"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seuil d’alerte"
-          }
-        }
-      }
-    },
     "Who" : {
       "localizations" : {
         "en" : {
@@ -10725,36 +8712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jaune"
-          }
-        }
-      }
-    },
-    "automatic" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "automatique"
-          }
-        }
-      }
-    },
-    "%@ (copy)" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (copie)"
-          }
-        }
-      }
-    },
-    "%@, favorite" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, favori"
           }
         }
       }

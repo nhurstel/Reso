@@ -50,27 +50,6 @@ final class ScreenshotTests: XCTestCase {
             to: Self.docs.appendingPathComponent("social-preview.png"))
     }
 
-    /// One minute of simulated measurements, taken at the real pace: the time axis is that of the app.
-    func testMonitoring() async throws {
-        let scene = await Scene()
-        scene.model.monitoringService.start(interface: "en0", gateway: "192.168.1.1")
-        try await Task.sleep(for: .seconds(62))
-        // Full height, then cut under the first chart: no scroll bar in the image.
-        let dashboard = MonitoringDashboardView().frame(height: 1100)
-        try await save(panel(dashboard, scene), size: NSSize(width: 860, height: 544), as: "monitoring")
-        scene.model.monitoringService.stop()
-    }
-
-    func testTraceroute() async throws {
-        let scene = await Scene()
-        let viewModel = DiagnosticViewModel()
-        viewModel.selectedTab = .traceroute
-        viewModel.tracerouteHost = "example.com"
-        viewModel.tracerouteHops = Example.hops
-        try await save(
-            panel(DiagnosticView(viewModel: viewModel), scene), size: NSSize(width: 860, height: 544), as: "diagnostics")
-    }
-
     // MARK: - Demo
 
     /// Two profiles applied one after the other. The last state is the first one: the loop is continuous.
@@ -203,7 +182,6 @@ final class ScreenshotTests: XCTestCase {
             .environmentObject(model.autoSwitchService)
             .environmentObject(model.services.locationPermission)
             .environmentObject(model.wolStore)
-            .environmentObject(model.monitoringService)
             .environmentObject(DebugConsoleService.shared)
             .defaultAppStorage(defaults)
     }
@@ -271,8 +249,7 @@ private final class Scene {
         executor.delay = .seconds(3)
         network = .simulated { [address] in Example.interfaces(wired: address.value) }
         model = MainViewModel(services: ServiceContainer(
-            storage: .ephemeral(), networkService: network, networkApplier: .test(executor),
-            monitoringService: MonitoringService(probe: Example.probe())))
+            storage: .ephemeral(), networkService: network, networkApplier: .test(executor)))
         model.profileVM.profileStore.add(contentsOf: Example.profiles)
         // A DHCP profile is only recognized as active if it appears in the history.
         model.profileVM.historyStore.record(profile: Example.home, success: true)
@@ -297,9 +274,11 @@ private enum Example {
     // MARK: Interfaces
 
     static func interfaces(wired address: String) -> [NetworkInterface] {
-        [
-            interface("en0", "Wi-Fi", .wifi, ip: "192.168.1.42", method: .dhcp),
-            interface("en7", "USB 10/100/1000 LAN", .ethernet, ip: address, method: .manual),
+        // A profile is only active if all its settings match those of the interface.
+        let wired = [main, lab].first { $0.ipAddress == address }
+        return [
+            interface("en0", "Wi-Fi", .wifi, ip: "192.168.1.42", method: .dhcp, applying: home),
+            interface("en7", "USB 10/100/1000 LAN", .ethernet, ip: address, method: .manual, applying: wired),
             interface("en8", "USB-C LAN", .ethernet, ip: "172.16.0.9", method: .manual),
             interface("bridge0", "Thunderbolt Bridge", .thunderbolt),
             interface("en5", "Ethernet", .ethernet)
@@ -308,12 +287,13 @@ private enum Example {
 
     private static func interface(
         _ bsdName: String, _ name: String, _ type: NetworkInterface.InterfaceType,
-        ip: String? = nil, method: NetworkInterface.IPv4Method? = nil
+        ip: String? = nil, method: NetworkInterface.IPv4Method? = nil, applying profile: NetworkProfile? = nil
     ) -> NetworkInterface {
         var interface = NetworkInterface(
             bsdName: bsdName, displayName: name, type: type, isActive: ip != nil, ipv4Address: ip,
             subnetMask: ip == nil ? nil : "255.255.255.0", dns: [])
         interface.ipv4Method = method
+        interface.configuration = profile?.configuration
         return interface
     }
 
@@ -356,53 +336,6 @@ private enum Example {
         profile.createdAt = date
         profile.updatedAt = date
         return profile
-    }
-
-    // MARK: Traceroute
-
-    /// Addresses reserved for documentation (RFC 5737), except the first one, private.
-    static let hops = [
-        TracerouteHop(number: 1, hostname: "router.local", ip: "192.168.1.1", latencies: [1.8]),
-        TracerouteHop(number: 2, hostname: "access.example.net", ip: "198.51.100.1", latencies: [6.2]),
-        TracerouteHop(number: 3),
-        TracerouteHop(number: 4, hostname: "paris.example.net", ip: "198.51.100.17", latencies: [9.4]),
-        TracerouteHop(number: 5, hostname: "amsterdam.example.net", ip: "203.0.113.9", latencies: [18.7]),
-        TracerouteHop(number: 6, hostname: "frankfurt.example.net", ip: "203.0.113.24", latencies: [24.1]),
-        TracerouteHop(number: 7, hostname: "example.com", ip: "203.0.113.80", latencies: [24.8])
-    ]
-
-    // MARK: Monitoring
-
-    /// Traffic of a download: throughput and latency rise together, then return to rest.
-    static func probe() -> MonitoringProbe {
-        let start = Date()
-        let second: @Sendable () -> Int = { Int(Date().timeIntervalSince(start).rounded()) }
-        return MonitoringProbe(
-            counters: { _ in
-                var total = InterfaceCounters(bytesIn: 0, bytesOut: 0)
-                for elapsed in 0..<max(second(), 0) {
-                    let received: Double = 0.8 + 9 * load(elapsed) + 1.2 * noise(elapsed)
-                    let sent: Double = 0.2 + 1.6 * load(elapsed) + 0.4 * noise(elapsed + 500)
-                    total = InterfaceCounters(
-                        bytesIn: total.bytesIn &+ UInt32(received * 1e6),
-                        bytesOut: total.bytesOut &+ UInt32(sent * 1e6))
-                }
-                return total
-            },
-            latency: { _ in 3.5 + 17 * load(second()) + 2 * noise(second() + 900) },
-            dnsTime: { 11 + 4 * noise(second() + 1300) })
-    }
-
-    /// Load from 0 to 1: rise, plateau, fall.
-    private static func load(_ second: Int) -> Double {
-        let time = Double(second)
-        return 1 / (1 + exp(-(time - 22) / 1.6)) - 1 / (1 + exp(-(time - 42) / 2.2))
-    }
-
-    /// Variation from 0 to 1, always the same for a given second.
-    private static func noise(_ seed: Int) -> Double {
-        let value = sin(Double(seed) * 12.9898) * 43758.5453
-        return value - value.rounded(.down)
     }
 }
 

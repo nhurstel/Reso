@@ -19,7 +19,6 @@ final class WidgetPublisher {
     init(
         networkService: NetworkService,
         profileStore: ProfileStore,
-        monitoringService: MonitoringService,
         delay: DispatchQueue.SchedulerTimeType.Stride = .milliseconds(500),
         refresh: TimeInterval = WidgetData.refreshInterval,
         publish: @escaping Publish = WidgetPublisher.save
@@ -32,21 +31,13 @@ final class WidgetPublisher {
             .sink { [weak self] in self?.confirm(at: $0) }
             .store(in: &cancellables)
 
-        // Throughput changes every second; WidgetKit limits reloads, 30 s is enough.
-        // Monitoring stopped: no throughput, rather than the last known one.
-        let samples = monitoringService.$samples60s
-            .combineLatest(monitoringService.$isMonitoring) { samples, isMonitoring in isMonitoring ? samples : [] }
-            .throttle(for: .seconds(30), scheduler: DispatchQueue.main, latest: true)
-            .prepend([])
-
         networkService.$interfaces.dropFirst()
-            .combineLatest(profileStore.$items, samples)
+            .combineLatest(profileStore.$items)
             .debounce(for: delay, scheduler: DispatchQueue.main)
-            .sink { [weak self] interfaces, profiles, samples in
+            .sink { [weak self] interfaces, profiles in
                 self?.update(WidgetPublisher.content(
                     interface: NetworkService.suggested(in: interfaces),
                     favorites: profiles.filter(\.isFavorite),
-                    samples: samples,
                     date: Date()))
             }
             .store(in: &cancellables)
@@ -71,7 +62,6 @@ final class WidgetPublisher {
     nonisolated static func content(
         interface: NetworkInterface?,
         favorites: [NetworkProfile],
-        samples: [MonitoringSample],
         date: Date
     ) -> WidgetData {
         WidgetData(
@@ -80,9 +70,6 @@ final class WidgetPublisher {
             ssid: interface?.ssid,
             isConnected: interface != nil,
             lastUpdated: date,
-            throughputSamples: samples.suffix(30).filter(\.isReceived).map {
-                .init(timestamp: $0.timestamp, bytesIn: $0.throughputIn, bytesOut: $0.throughputOut)
-            },
             favoriteProfiles: favorites.map {
                 .init(id: $0.id, name: $0.name, interfaceName: $0.interfaceDisplayName, summary: $0.summary)
             }

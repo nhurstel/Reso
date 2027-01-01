@@ -84,6 +84,8 @@ final class ActiveProfileTests: XCTestCase {
     private func wifi(_ method: NetworkInterface.IPv4Method?) -> NetworkInterface {
         var interface = NetworkInterface.mockWifi
         interface.ipv4Method = method
+        interface.configuration = ServiceConfiguration(
+            ipv4: method == .dhcp ? .dhcp : .manual(address: "192.168.1.42", mask: "255.255.255.0", router: nil))
         return interface
     }
 
@@ -122,6 +124,8 @@ final class ActiveProfileTests: XCTestCase {
         ethernet.isActive = true
         ethernet.ipv4Address = "10.0.0.5"
         ethernet.ipv4Method = .manual
+        ethernet.configuration = ServiceConfiguration(
+            ipv4: .manual(address: "10.0.0.5", mask: "255.255.255.0", router: nil))
         let office = profile("Office", ip: "192.168.1.42"), lab = profile("Lab", ip: "10.0.0.5", on: "en1")
         let ids = ActiveProfiles.ids(profiles: [office, lab], interfaces: [wifi(.manual), ethernet], history: [])
         XCTAssertEqual(ids, [office.id, lab.id])
@@ -255,7 +259,7 @@ final class ProfileImportTests: XCTestCase {
 
     func testSnapshotOfADHCPInterfaceStaysDHCP() {
         var wifi = NetworkInterface.mockWifi
-        wifi.ipv4Method = .dhcp
+        wifi.configuration = ServiceConfiguration(ipv4: .dhcp)
         let snapshot = NetworkProfile.snapshot(from: wifi, named: "Snapshot")
         XCTAssertEqual(snapshot.ipMode, .dhcp)
         XCTAssertEqual(snapshot.dnsServers, [])

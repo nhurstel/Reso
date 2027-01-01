@@ -47,7 +47,6 @@ struct ResoApp: App {
                 .environmentObject(viewModel.autoSwitchService)
                 .environmentObject(viewModel.services.locationPermission)
                 .environmentObject(viewModel.wolStore)
-                .environmentObject(viewModel.monitoringService)
                 .environmentObject(debugConsole)
                 .preferredColorScheme(colorScheme)
                 .onChange(of: appearanceRaw) { _ in
@@ -102,7 +101,6 @@ struct ResoApp: App {
                 .environmentObject(viewModel.networkService)
                 .environmentObject(viewModel.profileVM.profileStore)
                 .environmentObject(viewModel.autoSwitchService)
-                .environmentObject(viewModel.monitoringService)
                 .preferredColorScheme(colorScheme)
         } label: {
             Image("MenuBarIcon").accessibilityLabel("Reso")
@@ -126,7 +124,7 @@ struct ResoCommands: Commands {
                 .disabled(!updater.canCheckForUpdates)
         }
 
-        // View menu: ⌘1 to ⌘7, in sidebar order
+        // View menu: ⌘1 to ⌘5, in sidebar order
         CommandGroup(before: .sidebar) {
             ForEach(Array(SidebarItem.allCases.enumerated()), id: \.element) { index, item in
                 Button(item.title) { viewModel.selectedSidebarItem = item }

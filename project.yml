@@ -18,6 +18,8 @@ configs:
 settings:
   base:
     SWIFT_VERSION: "5.9"
+    # Same checks as the Swift 6 language mode, as warnings.
+    SWIFT_STRICT_CONCURRENCY: complete
     MACOSX_DEPLOYMENT_TARGET: "13.0"
     ENABLE_HARDENED_RUNTIME: YES
     # Xcode lists the texts to translate from the compiler.
@@ -166,7 +168,7 @@ targets:
       - path: Reso/Resources/Localizable.xcstrings
       - path: Reso/Theme/DashboardTheme.swift
       - path: Reso/Theme/StatusSymbol.swift
-      - path: Reso/Models/MonitoringSample.swift
+      - path: Reso/Models/Measure.swift
     info:
       path: ResoWidget/Info.plist
       properties:

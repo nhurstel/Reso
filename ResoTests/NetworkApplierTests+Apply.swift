@@ -601,7 +601,9 @@ final class NetworkApplierApplyTests: XCTestCase {
 // MARK: - XCTest async helper
 
 /// Asserts that an async closure throws an error.
+/// Runs in the isolation of the caller: nothing crosses to another thread.
 func XCTAssertThrowsErrorAsync<T>(
+    isolation: isolated (any Actor)? = #isolation,
     _ expression: @autoclosure () async throws -> T,
     _ message: @autoclosure () -> String = "",
     file: StaticString = #filePath,

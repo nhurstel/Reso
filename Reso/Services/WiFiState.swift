@@ -22,13 +22,14 @@ enum WiFiState: Equatable {
 
 // MARK: - WiFiTransitionDetector
 
-/// Only reports real network changes: neither the state at launch nor missing information.
+/// Reports each network joined or left, and ignores missing information. The network found at launch
+/// counts as joined: otherwise, the result would depend on which comes first, Reso or the connection.
 struct WiFiTransitionDetector {
     private(set) var current: WiFiState?
 
     mutating func transition(to state: WiFiState?) -> WiFiState? {
         guard let state, state != .hidden, state != current else { return nil }
         defer { current = state }
-        return current == nil ? nil : state
+        return current == nil && state == .disconnected ? nil : state
     }
 }

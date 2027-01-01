@@ -4,16 +4,16 @@ import SwiftUI
 
 /// States of the style guide, from the most to the least serious. The symbol always comes with a text.
 enum StatusLevel: Int, Comparable {
-    case critical, lost, alert, stale, unknown, empty, normal
+    case critical, alert, stale, empty, normal
 
     /// Color of the symbol outside a solid background.
     var symbolColor: Color {
         switch self {
-        case .critical:               return DashboardTheme.critical
-        case .alert:                  return DashboardTheme.alert
-        case .stale:                  return DashboardTheme.secondary
-        case .normal:                 return DashboardTheme.ok
-        case .lost, .unknown, .empty: return DashboardTheme.ink
+        case .critical: return DashboardTheme.critical
+        case .alert:    return DashboardTheme.alert
+        case .stale:    return DashboardTheme.secondary
+        case .normal:   return DashboardTheme.ok
+        case .empty:    return DashboardTheme.ink
         }
     }
 
@@ -27,7 +27,7 @@ enum StatusLevel: Int, Comparable {
 
 // MARK: - StatusSymbol
 
-/// ■ critical, × connection lost, ▲ warning, ◇ outdated, ? unknown, ○ no data, ● OK.
+/// ■ critical, ▲ warning, ◇ outdated, ○ no data, ● OK.
 /// Drawn shapes: the matching characters do not have the same size.
 struct StatusSymbol: View {
     let level: StatusLevel
@@ -40,10 +40,8 @@ struct StatusSymbol: View {
         Group {
             switch level {
             case .critical: Rectangle()
-            case .lost:     Cross().stroke(lineWidth: 2)
             case .alert:    Triangle()
             case .stale:    Diamond().stroke(lineWidth: Self.outline)
-            case .unknown:  Text("?").bold().fixedSize()
             case .empty:    Circle().strokeBorder(lineWidth: Self.outline)
             case .normal:   Circle()
             }
@@ -107,18 +105,6 @@ private struct Diamond: Shape {
             path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
             path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
             path.closeSubpath()
-        }
-    }
-}
-
-private struct Cross: Shape {
-    func path(in rect: CGRect) -> Path {
-        let area = rect.insetBy(dx: 1, dy: 1)
-        return Path { path in
-            path.move(to: CGPoint(x: area.minX, y: area.minY))
-            path.addLine(to: CGPoint(x: area.maxX, y: area.maxY))
-            path.move(to: CGPoint(x: area.maxX, y: area.minY))
-            path.addLine(to: CGPoint(x: area.minX, y: area.maxY))
         }
     }
 }

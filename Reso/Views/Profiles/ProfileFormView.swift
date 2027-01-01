@@ -242,6 +242,9 @@ struct ProfileFormView: View {
                         label: String(localized: "Prefix length"), text: $viewModel.ipv6PrefixLength, example: "64",
                         error: viewModel.ipv6PrefixError, isData: true)
                 }
+                TextInput(
+                    label: String(localized: "IPv6 gateway"), text: $viewModel.ipv6Gateway, example: "2001:db8::ff",
+                    error: viewModel.ipv6GatewayError, isData: true)
             }
         }
     }

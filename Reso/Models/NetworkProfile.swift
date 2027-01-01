@@ -28,6 +28,7 @@ struct NetworkProfile: Identifiable, Codable, Hashable {
     var ipv6Mode: IPv6Mode = .automatic
     var ipv6Address: String = ""
     var ipv6PrefixLength: String = "64"
+    var ipv6Gateway: String = ""
 
     // Proxy
     var proxy: ProxyConfig = .none
@@ -112,7 +113,7 @@ extension NetworkProfile {
         case interfaceName, interfaceDisplayName
         case ipMode, ipAddress, subnetMask, gateway
         case dnsServers, searchDomains
-        case ipv6Mode, ipv6Address, ipv6PrefixLength
+        case ipv6Mode, ipv6Address, ipv6PrefixLength, ipv6Gateway
         case proxy
         case autoSwitchSSIDs, isAutoSwitchEnabled, autoSwitchPriority
         case isFavorite, createdAt, updatedAt
@@ -137,6 +138,7 @@ extension NetworkProfile {
         ipv6Mode = try c.decodeIfPresent(IPv6Mode.self, forKey: .ipv6Mode) ?? .automatic
         ipv6Address = try c.decodeIfPresent(String.self, forKey: .ipv6Address) ?? ""
         ipv6PrefixLength = try c.decodeIfPresent(String.self, forKey: .ipv6PrefixLength) ?? "64"
+        ipv6Gateway = try c.decodeIfPresent(String.self, forKey: .ipv6Gateway) ?? ""
         proxy = try c.decodeIfPresent(ProxyConfig.self, forKey: .proxy) ?? .none
         autoSwitchSSIDs = try c.decodeIfPresent([String].self, forKey: .autoSwitchSSIDs) ?? []
         isAutoSwitchEnabled = try c.decodeIfPresent(Bool.self, forKey: .isAutoSwitchEnabled) ?? false
@@ -157,18 +159,83 @@ extension NetworkProfile {
             interfaceName: interface.bsdName,
             interfaceDisplayName: interface.displayName
         )
-        // DHCP interface: freezing its lease would create an address conflict later.
-        let isDHCP = interface.ipv4Method == .dhcp
-        if !isDHCP, let ip = interface.ipv4Address, !ip.isEmpty {
-            profile.ipMode = .staticIP
-            profile.ipAddress = ip
-            profile.subnetMask = interface.subnetMask ?? "255.255.255.0"
-            profile.gateway = interface.gateway ?? ""
-        } else {
-            profile.ipMode = .dhcp
-        }
-        profile.dnsServers = isDHCP ? interface.configuredDNS : interface.dns
+        profile.copySettings(of: interface)
         return profile
+    }
+
+    /// Copies every network setting of the interface, and nothing else.
+    mutating func copySettings(of interface: NetworkInterface) {
+        interfaceName = interface.bsdName
+        interfaceDisplayName = interface.displayName
+        guard let saved = interface.configuration else {
+            // A VPN has no network service: what is displayed is all there is.
+            copyDisplayedAddress(of: interface)
+            dnsServers = interface.dns
+            return
+        }
+
+        switch saved.ipv4 {
+        case .dhcp:
+            // Freezing the lease would create an address conflict later.
+            ipMode = .dhcp
+        case .manual(let address, let mask, let router):
+            ipMode = .staticIP
+            ipAddress = address
+            subnetMask = mask
+            gateway = router ?? ""
+        case .other:
+            copyDisplayedAddress(of: interface)
+        }
+        dnsServers = saved.dnsServers
+        searchDomains = saved.searchDomains
+
+        switch saved.ipv6 {
+        case .automatic, .other: ipv6Mode = .automatic
+        case .off:               ipv6Mode = .disabled
+        case .manual(let address, let prefix, let router):
+            ipv6Mode = .manual
+            ipv6Address = address
+            ipv6PrefixLength = "\(prefix)"
+            ipv6Gateway = router ?? ""
+        }
+        proxy = ProxyConfig(saved)
+    }
+
+    private mutating func copyDisplayedAddress(of interface: NetworkInterface) {
+        guard let address = interface.ipv4Address, !address.isEmpty else { return ipMode = .dhcp }
+        ipMode = .staticIP
+        ipAddress = address
+        subnetMask = interface.subnetMask ?? "255.255.255.0"
+        gateway = interface.gateway ?? ""
+    }
+}
+
+// MARK: - Settings
+
+extension NetworkProfile {
+    /// Settings saved by macOS once this profile is applied.
+    var configuration: ServiceConfiguration {
+        var result = ServiceConfiguration(dnsServers: dnsServers, searchDomains: searchDomains)
+        if ipMode == .staticIP {
+            result.ipv4 = .manual(address: ipAddress, mask: subnetMask, router: gateway.isEmpty ? nil : gateway)
+        }
+        switch ipv6Mode {
+        case .automatic: result.ipv6 = .automatic
+        case .disabled:  result.ipv6 = .off
+        case .manual:
+            result.ipv6 = .manual(
+                address: ipv6Address, prefix: Int(ipv6PrefixLength) ?? 0, router: ipv6Gateway.isEmpty ? nil : ipv6Gateway)
+        }
+        guard proxy.isEnabled else { return result }
+        func endpoint(_ host: String, _ port: String) -> ServiceConfiguration.Endpoint {
+            .init(host: host.trimmed, port: Int(port.trimmed) ?? 0)
+        }
+        if proxy.hasHTTP { result.webProxy = endpoint(proxy.httpHost, proxy.httpPort) }
+        if proxy.hasHTTPS { result.secureWebProxy = endpoint(proxy.effectiveHTTPSHost, proxy.effectiveHTTPSPort) }
+        if proxy.hasSOCKS { result.socksProxy = endpoint(proxy.socksHost, proxy.socksPort) }
+        if proxy.hasPAC { result.pacURL = proxy.pacURL.trimmed }
+        result.bypassDomains = proxy.bypassList
+        return result
     }
 }
 
@@ -227,4 +294,24 @@ struct ProxyConfig: Codable, Hashable {
     var hasBypass: Bool { !bypassList.isEmpty }
 
     var bypassList: [String] { bypassDomains.commaSeparated }
+}
+
+extension ProxyConfig {
+    /// Proxies turned on in the saved settings of an interface.
+    init(_ saved: ServiceConfiguration) {
+        guard saved.hasProxy else { return }
+        isEnabled = true
+        httpHost = saved.webProxy?.host ?? ""
+        httpPort = saved.webProxy.map { "\($0.port)" } ?? ""
+        // Reusing the HTTP proxy would turn on HTTPS when only HTTP was.
+        httpsReusesHTTP = saved.webProxy != nil && saved.webProxy == saved.secureWebProxy
+        if !httpsReusesHTTP, let secure = saved.secureWebProxy {
+            httpsHost = secure.host
+            httpsPort = "\(secure.port)"
+        }
+        socksHost = saved.socksProxy?.host ?? ""
+        socksPort = saved.socksProxy.map { "\($0.port)" } ?? ""
+        pacURL = saved.pacURL ?? ""
+        bypassDomains = saved.bypassDomains.joined(separator: ", ")
+    }
 }

@@ -322,7 +322,7 @@ final class ProfileFormViewModelTests: XCTestCase {
     func test_populateFromDHCPInterfaceStaysDHCP() {
         var iface = NetworkInterface.mockWifi
         iface.ipv4Method = .dhcp
-        iface.configuredDNS = ["9.9.9.9"]
+        iface.configuration = ServiceConfiguration(ipv4: .dhcp, dnsServers: ["9.9.9.9"])
         let vm = ProfileFormViewModel()
         vm.populate(from: iface)
         XCTAssertEqual(vm.ipMode, .dhcp)

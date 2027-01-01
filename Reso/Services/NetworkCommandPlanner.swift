@@ -30,7 +30,9 @@ enum NetworkCommandPlanner {
         case .automatic: plan.append(.networksetup("-setv6automatic", [service]))
         case .disabled:  plan.append(.networksetup("-setv6off", [service]))
         case .manual:
-            plan.append(.networksetup("-setv6manual", [service, profile.ipv6Address, profile.ipv6PrefixLength]))
+            let gateway = profile.ipv6Gateway.isEmpty ? [] : [profile.ipv6Gateway]
+            plan.append(.networksetup(
+                "-setv6manual", [service, profile.ipv6Address, profile.ipv6PrefixLength] + gateway))
         }
 
         return plan + commands(for: profile.proxy, service: service)

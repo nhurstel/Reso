@@ -22,6 +22,7 @@ final class ProfileFormViewModel: ObservableObject {
     @Published var ipv6Mode: NetworkProfile.IPv6Mode = .automatic
     @Published var ipv6Address: String = ""
     @Published var ipv6PrefixLength: String = "64"
+    @Published var ipv6Gateway: String = ""
     @Published var icon: String = "network"
     @Published var color: String = "blue"
 
@@ -90,6 +91,9 @@ final class ProfileFormViewModel: ObservableObject {
     }
     var ipv6PrefixError: String? {
         error(String(localized: "Invalid prefix. Enter a value from 1 to 128."), ipv6PrefixLength, when: ipv6Mode == .manual, IPValidator.isValidPrefixLength)
+    }
+    var ipv6GatewayError: String? {
+        error(String(localized: "Invalid IPv6 address. Example: 2001:db8::1."), ipv6Gateway, when: ipv6Mode == .manual, IPValidator.isValidIPv6)
     }
     var proxyHTTPPortError: String? {
         error(Self.portMessage, proxyHTTPPort, when: proxyEnabled, IPValidator.isValidPort)
@@ -168,6 +172,7 @@ final class ProfileFormViewModel: ObservableObject {
         p.ipv6Mode = ipv6Mode
         p.ipv6Address = ipv6Address.trimmed
         p.ipv6PrefixLength = ipv6PrefixLength.trimmed
+        p.ipv6Gateway = ipv6Gateway.trimmed
 
         p.proxy = ProxyConfig(
             isEnabled: proxyEnabled,
@@ -190,20 +195,9 @@ final class ProfileFormViewModel: ObservableObject {
     }
 
     func populate(from interface: NetworkInterface) {
-        selectedInterfaceName = interface.bsdName
-        selectedInterfaceDisplayName = interface.displayName
-        // DHCP interface: copying its lease would turn it into a fixed address.
-        let isDHCP = interface.ipv4Method == .dhcp
-        if isDHCP {
-            ipMode = .dhcp
-        } else if let ip = interface.ipv4Address, !ip.isEmpty {
-            ipMode = .staticIP
-            ipAddress = ip
-            subnetMask = interface.subnetMask ?? "255.255.255.0"
-            gateway = interface.gateway ?? ""
-        }
-        let servers = isDHCP ? interface.configuredDNS : interface.dns
-        if !servers.isEmpty { showDNS(servers) }
+        var profile = buildProfile()
+        profile.copySettings(of: interface)
+        populate(from: profile)
     }
 
     func applyDNSPreset(_ preset: DNSPreset) { showDNS(preset.servers) }
@@ -229,6 +223,7 @@ final class ProfileFormViewModel: ObservableObject {
         ipv6Mode = p.ipv6Mode
         ipv6Address = p.ipv6Address
         ipv6PrefixLength = p.ipv6PrefixLength
+        ipv6Gateway = p.ipv6Gateway
         icon = p.icon
         color = p.color
 

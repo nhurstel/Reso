@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Security
 
 // MARK: - KeychainService
@@ -10,20 +11,19 @@ enum KeychainService {
     private static let accountName = "profile-encryption-key"
     private static let keyLength = 32 // AES-256 = 32 bytes
 
-    private static let lock = NSLock()
-    private static var cachedKey: Data?
+    private static let cachedKey = OSAllocatedUnfairLock<Data?>(initialState: nil)
 
     // MARK: - Public
 
     /// Gets the existing AES-256 key, or generates a new one.
     /// The key is kept in memory: the three stores query the Keychain only once.
     static func getOrCreateKey() throws -> Data {
-        lock.lock()
-        defer { lock.unlock() }
-        if let cachedKey { return cachedKey }
-        let key = try resolveKey(lookup: lookupKey, store: storeKey)
-        cachedKey = key
-        return key
+        try cachedKey.withLock { cached in
+            if let cached { return cached }
+            let key = try resolveKey(lookup: lookupKey, store: storeKey)
+            cached = key
+            return key
+        }
     }
 
     /// Only creates a key if the Keychain confirms there is none. After a refusal or with a

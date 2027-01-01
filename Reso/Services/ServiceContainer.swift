@@ -17,7 +17,6 @@ final class ServiceContainer: ObservableObject {
     let networkApplier: NetworkApplier
     let autoSwitchService: AutoSwitchService
     let wolStore: WoLStore
-    let monitoringService: MonitoringService
 
     let locationPermission = LocationPermissionService()
 
@@ -37,8 +36,7 @@ final class ServiceContainer: ObservableObject {
         profileStore: ProfileStore? = nil,
         historyStore: HistoryStore? = nil,
         networkApplier: NetworkApplier? = nil,
-        wolStore: WoLStore? = nil,
-        monitoringService: MonitoringService? = nil
+        wolStore: WoLStore? = nil
     ) {
         let ns = networkService ?? NetworkService()
         let ps = profileStore ?? ProfileStore(storage: storage)
@@ -50,12 +48,10 @@ final class ServiceContainer: ObservableObject {
         self.historyStore = hs
         self.networkApplier = na
         self.wolStore = wolStore ?? WoLStore(storage: storage)
-        let ms = monitoringService ?? MonitoringService()
-        self.monitoringService = ms
         self.autoSwitchService = AutoSwitchService(networkService: ns, profileStore: ps)
 
         if !AppEnvironment.isRunningTests {
-            widgetPublisher = WidgetPublisher(networkService: ns, profileStore: ps, monitoringService: ms)
+            widgetPublisher = WidgetPublisher(networkService: ns, profileStore: ps)
         }
         locationPermission.onAuthorized = { [weak ns] in ns?.refresh() }
 

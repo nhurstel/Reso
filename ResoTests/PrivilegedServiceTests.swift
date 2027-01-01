@@ -41,14 +41,21 @@ final class PrivilegedServiceCommandTests: XCTestCase {
 
 final class PrivilegedServiceConnectionTests: XCTestCase {
 
+    /// `delegate` is a weak reference: the handler is kept until the end of the test.
+    private var running: [(listener: NSXPCListener, handler: PrivilegedServiceHandler)] = []
+
+    override func tearDown() {
+        running.forEach { $0.listener.invalidate() }
+        running = []
+    }
+
     private func connection(uid: uid_t = getuid(), requirement: String? = nil) -> PrivilegedServiceConnection {
         let handler = PrivilegedServiceHandler(uid: uid)
         let listener = NSXPCListener.anonymous()
         listener.delegate = handler
         if let requirement { listener.setConnectionCodeSigningRequirement(requirement) }
         listener.activate()
-        // `delegate` is a weak reference.
-        addTeardownBlock { withExtendedLifetime(handler) { listener.invalidate() } }
+        running.append((listener, handler))
         let endpoint = listener.endpoint
         return PrivilegedServiceConnection { NSXPCConnection(listenerEndpoint: endpoint) }
     }

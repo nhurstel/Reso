@@ -2,13 +2,13 @@
 
 ## Project
 
-Native macOS app (SwiftUI) to manage network settings: IP/DNS/proxy profiles, real-time monitoring, diagnostics, Wake-on-LAN, LAN scanner, widgets.
+Native macOS app (SwiftUI) to manage network settings: IP/DNS/IPv6/proxy profiles, switching based on Wi-Fi, Wake-on-LAN, LAN scanner, widget.
 
 **No Developer ID, no App Store.** The app is signed ad hoc (`CODE_SIGN_IDENTITY: "-"`). No App Groups: the widget shares data through `UserDefaults(suiteName: "com.reso.shared")`.
 
 ## Stack
 
-- **Language:** Swift 5.9, SwiftUI
+- **Language:** Swift 5.9, SwiftUI, strict concurrency without warnings
 - **Target:** macOS 13.0+ (widget macOS 14.0+)
 - **Build:** XcodeGen (`project.yml` → `Reso.xcodeproj`)
 - **Architecture:** MVVM + ServiceContainer (dependency injection)
@@ -46,8 +46,7 @@ Reso/
 │   ├── AppError.swift            # Errors shown: cause, then action
 │   ├── AddressSettings.swift     # Address, mask and gateway edited in Interfaces
 │   ├── NetworkConfigSnapshot.swift # History entry
-│   ├── MonitoringSample.swift    # Measure (formats), monitoring sample, MonitoringStats
-│   ├── TracerouteHop.swift       # Parsed traceroute hop
+│   ├── Measure.swift             # Formats of numbers and dates (also compiled in the widget)
 │   ├── WoLDevice.swift           # Wake-on-LAN device
 │   ├── LANHost.swift             # Scanned network host
 │   └── ProfileColor.swift        # Enum of 11 colors
@@ -59,7 +58,7 @@ Reso/
 │   ├── NetworkApplier.swift      # Applies profiles, one operation at a time
 │   ├── NetworkCommandPlanner.swift # Profile → networksetup commands, and rollback commands
 │   ├── NetworkSetupExecutor.swift # Runs a batch: direct attempt; if macOS refuses, system service or a single administrator prompt
-│   ├── ServiceConfiguration.swift # Saved settings of a service, read before a change
+│   ├── ServiceConfiguration.swift # Saved settings of a service: save as a profile, active profile, rollback
 │   ├── Validation.swift          # IPValidator, ProfileValidator (form, import, apply)
 │   ├── ProcessRunner.swift       # Only place that launches processes (timeout, cancellation)
 │   ├── PrivilegedShell.swift     # Administrator script and escaping
@@ -69,18 +68,14 @@ Reso/
 │   ├── EncryptedStore.swift      # Common encrypted storage (backup, read errors)
 │   ├── ProfileStore.swift        # Profiles, and order of the groups (groups.resodb, including empty ones)
 │   ├── HistoryStore.swift        # History of applied profiles
-│   ├── MonitoringService.swift   # Real-time monitoring (1 Hz sampling)
-│   ├── ThroughputMeter.swift     # 32-bit counters → throughput and volume
 │   ├── WidgetPublisher.swift     # Only writer of the widget data
-│   ├── DiagnosticService.swift   # Ping, DNS lookup, public IP, traceroute
 │   ├── AutoSwitchService.swift   # Automatic switch by SSID
 │   ├── WiFiState.swift           # Wi-Fi state and change detection
 │   ├── LocationPermissionService.swift # Permission required to read the SSID (macOS 14+)
 │   ├── UpdaterService.swift      # Updates (Sparkle)
 │   ├── WoLService.swift          # Sends UDP magic packets
 │   ├── WoLStore.swift            # Stored WoL devices
-│   ├── LANScannerService.swift   # ARP scan of the local network
-│   ├── SpeedTestService.swift    # Speed measurement (speed.cloudflare.com)
+│   ├── LANScannerService.swift   # ARP scan of the local network, LANScanner (replaced in tests)
 │   ├── PortScannerService.swift  # Scan of common TCP ports
 │   ├── ProfileImportExport.swift # .resoprofile files: checked reading, export
 │   ├── BugReporter.swift         # "Bug report" file
@@ -93,8 +88,6 @@ Reso/
 │   ├── MainViewModel.swift       # Sidebar navigation + SidebarItem enum
 │   ├── ProfileViewModel.swift    # Profile CRUD
 │   ├── ProfileFormViewModel.swift # Create/edit form
-│   ├── DiagnosticViewModel.swift # State of the diagnostic tools
-│   ├── SpeedTestViewModel.swift  # Speed measurement
 │   ├── LANScannerViewModel.swift # LAN scanner
 │   ├── PasswordViewModel.swift   # "Password" setting: state and installation of the service
 │   └── LegacyRuleViewModel.swift # Banner of the old sudoers rule
@@ -103,8 +96,6 @@ Reso/
 │   ├── Profiles/                 # List, detail, form, comparison, groups
 │   ├── Interfaces/               # Network interfaces
 │   ├── History/                  # History (table by day)
-│   ├── Diagnostics/              # Ping, traceroute, DNS, public IP, speed
-│   ├── Monitoring/               # Real-time monitoring
 │   ├── Scanner/                  # LAN scanner
 │   ├── Console/                  # Debug console
 │   ├── MenuBar/                  # MenuBarExtra
@@ -112,16 +103,16 @@ Reso/
 │   └── Onboarding/               # Welcome screen
 └── Theme/                  # Design system
     ├── DashboardTheme.swift      # Colors, strokes, fonts, spacing (also compiled in the widget)
-    ├── StatusSymbol.swift        # States ■ ▲ ? ● ○ (also compiled in the widget)
+    ├── StatusSymbol.swift        # States ■ ▲ ◇ ○ ● (also compiled in the widget)
     └── DashboardComponents.swift # Components: buttons, fields, tables, banners, tabs
 
 ResoWidget/                 # WidgetKit extension (macOS 14+)
 ├── ResoWidget.swift              # Entry point of the extension
 ├── NetworkStatusWidget.swift     # TimelineProvider + configuration
-├── WidgetComponents.swift        # Header, connection, throughput, curve
+├── WidgetComponents.swift        # Header, connection, favorite profiles
 ├── SmallWidgetView.swift         # Small widget (IP + status)
-├── MediumWidgetView.swift        # Medium widget (+ throughput sparkline)
-└── LargeWidgetView.swift         # Large widget (+ favorite profiles)
+├── MediumWidgetView.swift        # Medium widget (+ 3 favorite profiles)
+└── LargeWidgetView.swift         # Large widget (+ favorite profiles and their interface)
 
 ResoService/                # Optional root service (LaunchDaemon + XPC), embedded in Contents/MacOS
 └── main.swift
@@ -158,6 +149,8 @@ ResoTests/                  # Unit tests (no access to the Keychain, real profil
 - Images of the README and the website: `./scripts/make-images.sh`, with the sample data of `ScreenshotTests`. Never a manual screenshot, which would show the real network. If the sample profiles change, check the pointer positions in `testDemo`
 - `docs/charte.css` is a copy of the style guide: do not edit it, replace it. Exceptions: table in `docs/development.md`
 - After adding or removing Swift files, always run `xcodegen generate`
+- A profile setting exists in `NetworkProfile.configuration` and `copySettings(of:)`: forgetting one makes “Save as Profile” lose it and “Active” wrong
+- `docs/appcast.xml` is signed by `release.sh`: never edit it by hand, Reso would refuse the feed
 - The widget cannot use App Groups (no provisioning) → `UserDefaults(suiteName:)`, read thanks to the `shared-preference.read-only` exception of its sandbox
 - Version: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`; the second must increase with each release (Sparkle)
 - Info.plist and `.entitlements` are generated by XcodeGen: edit `project.yml`, not these files

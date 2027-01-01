@@ -11,17 +11,8 @@ struct WidgetData: Codable, Equatable {
     let isConnected: Bool
     var lastUpdated: Date
 
-    // Throughput (medium widget)
-    let throughputSamples: [ThroughputSample]?
-
-    // Favorite profiles (large widget)
+    // Favorite profiles (medium and large widgets)
     let favoriteProfiles: [FavoriteProfileInfo]?
-
-    struct ThroughputSample: Codable, Equatable {
-        let timestamp: Date
-        let bytesIn: Double
-        let bytesOut: Double
-    }
 
     struct FavoriteProfileInfo: Codable, Equatable, Identifiable {
         let id: UUID

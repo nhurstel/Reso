@@ -8,7 +8,7 @@ Version Beta 1.7, documentation of January 1, 2027
 
 ### Save an interface as a profile
 
-Result: a new profile contains the settings of the interface.
+Result: a new profile contains the settings of the interface: IP, DNS, search domains, IPv6 and proxies.
 
 1. In the Interfaces screen, select an interface.
 2. Select “Save as Profile”.
@@ -47,17 +47,21 @@ The “…” menu of the group edits or deletes it. Deleting a group keeps its 
 
 Result: the profile is marked “Active”. The change is recorded in the history.
 
+A profile stays “Active” as long as all its settings match those of the interface.
+
 Applying a profile replaces the IP, DNS and proxy settings of the interface. The connection may drop for a few seconds.
 
 1. In the Profiles screen, select a profile.
 2. Select “Apply Profile”.
 3. If macOS asks for it, enter the administrator password.
 
-On failure, Reso restores the previous settings and shows the cause.
+On failure, Reso restores the previous settings and shows the cause. If part of them cannot be restored, the message says so: check the interface.
 
 ### Apply a profile based on the Wi-Fi network
 
-Result: the profile is applied each time the Mac joins the given Wi-Fi network.
+Result: the profile is applied each time the Mac joins the given Wi-Fi network, unless it is already active.
+
+A network joined before Reso opens counts too: the profile is applied when Reso opens.
 
 Since macOS 14, reading the network name (SSID) requires location access. Reso does not use the location.
 
@@ -163,7 +167,7 @@ Result: a `.log` file contains the system information and the latest log message
 
 | Action | Shortcut |
 |---|---|
-| Show a screen | ⌘1 to ⌘7 |
+| Show a screen | ⌘1 to ⌘5 |
 | New profile | ⌘N |
 | New group | ⇧⌘N |
 | Save as profile | ⇧⌘S |
@@ -177,7 +181,6 @@ Result: a `.log` file contains the system information and the latest log message
 | Symbol | State | Meaning |
 |---|---|---|
 | ■ | Critical | Action required |
-| × | Connection lost | Three measurements in a row without reception. The values shown are no longer updated |
 | ▲ | Warning | Check required |
 | ◇ | Outdated | Last known value, too old |
 | ○ | No data | No value received |
@@ -191,7 +194,6 @@ See [How Reso works](how-it-works.md): rights, connections, data, known limits a
 
 - Local network: IPv4 addresses only, /22 subnet at most, or 1,022 addresses.
 - Port scan: 19 common TCP ports.
-- Monitoring: last five minutes, not saved.
 - Wi-Fi switching and widget: only work while Reso is open.
 - DHCP profiles of the same interface: the active profile is inferred from the history. Without a history entry, it cannot be identified.
 

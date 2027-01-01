@@ -56,11 +56,10 @@ final class ContrastTests: XCTestCase {
     /// Exception of the style guide: 4.5:1 on the critical background, whose text is always bold.
     func testFilledSupportsAreReadable() {
         assertReadable("critical notice", Support.critical.ink, on: Support.critical.fill, atLeast: 4.5)
-        assertReadable("connection lost", Support.lost.ink, on: Support.lost.fill)
     }
 
     func testFramesAndSymbolsAreVisible() {
-        for (name, support) in [("page", Support.page), ("card", .card), ("critical", .critical), ("lost", .lost)] {
+        for (name, support) in [("page", Support.page), ("card", .card), ("critical", .critical)] {
             assertReadable("cadre, \(name)", support.frame, on: support.fill, atLeast: 3)
         }
         assertReadable("OK symbol, page", DashboardTheme.ok, on: DashboardTheme.background, atLeast: 3)
