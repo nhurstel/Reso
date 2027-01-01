@@ -1,61 +1,61 @@
 {
   "images" : [
     {
-      "filename" : "16 px.png",
+      "filename" : "icone-16.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "16x16"
     },
     {
-      "filename" : "32 px.png",
+      "filename" : "icone-32.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "16x16"
     },
     {
-      "filename" : "32 px 1.png",
+      "filename" : "icone-32.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "32x32"
     },
     {
-      "filename" : "Artboard 2.png",
+      "filename" : "icone-64.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "32x32"
     },
     {
-      "filename" : "128 px.png",
+      "filename" : "icone-128.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "128x128"
     },
     {
-      "filename" : "256 px.png",
+      "filename" : "icone-256.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "128x128"
     },
     {
-      "filename" : "256 px 1.png",
+      "filename" : "icone-256.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "256x256"
     },
     {
-      "filename" : "512 px.png",
+      "filename" : "icone-512.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "256x256"
     },
     {
-      "filename" : "512 px 1.png",
+      "filename" : "icone-512.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "512x512"
     },
     {
-      "filename" : "AppIcon-1024.png",
+      "filename" : "icone-1024.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "512x512"

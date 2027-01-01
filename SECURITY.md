@@ -13,4 +13,4 @@ Seule la dernière version publiée reçoit des corrections.
 
 ## Périmètre
 
-Le fonctionnement et les limites connues du service système et de la signature sont décrits dans [DEVELOPPEMENT.md](DEVELOPPEMENT.md).
+Le fonctionnement et les limites connues du service système et de la signature sont décrits dans [la documentation de développement](docs/developpement.md).

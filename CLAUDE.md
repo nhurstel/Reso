@@ -143,8 +143,10 @@ ResoTests/                  # Tests unitaires (aucun accès au trousseau, aux vr
 
 ## Points d'attention
 
+- Documents : `README.md` (présentation, installation), `docs/guide.md` (utilisation), `docs/developpement.md` (conception, publication). Une information à un seul endroit
+- Tout changement visible par l'utilisateur s'ajoute à la partie « À venir » de `CHANGELOG.md`
 - Icône : trois cercles en lignes, dessinés par `scripts/make-icon.swift` (application, barre des menus, site). Ne pas la remplacer par le logo de l’auteur. Fond `#fafbfb`. Avec `#ffffff`, `actool` passe en niveaux de gris et macOS 26 ajoute un cadre gris
-- `docs/charte.css` est une copie de la charte : ne pas la modifier, la remplacer. Dérogations : tableau de `DEVELOPPEMENT.md`
+- `docs/charte.css` est une copie de la charte : ne pas la modifier, la remplacer. Dérogations : tableau de `docs/developpement.md`
 - Après ajout/suppression de fichiers Swift, toujours lancer `xcodegen generate`
 - Le widget ne peut pas utiliser App Groups (pas de provisioning) → `UserDefaults(suiteName:)`, lu grâce à l'exception `shared-preference.read-only` de son sandbox
 - Version : `MARKETING_VERSION` et `CURRENT_PROJECT_VERSION` dans `project.yml` ; le second doit augmenter à chaque release (Sparkle)
