@@ -2,6 +2,13 @@
 
 Changes visible to users, most recent version first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Beta 1.8.1, January 1, 2027
+
+### Fixed
+
+- “Stop Asking for the Password” works on a Mac with System Integrity Protection (SIP) enabled, the normal setting of macOS. The service stopped at each launch.
+- If the service does not respond, the message no longer mentions a macOS setting that does not exist.
+
 ## Beta 1.8, January 1, 2027
 
 ### Added

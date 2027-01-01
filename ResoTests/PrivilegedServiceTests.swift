@@ -229,7 +229,7 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         }
         XCTAssertEqual(modes, [0o755, 0o644])
         XCTAssertFalse(FileManager.default.fileExists(atPath: locations.legacyRule), "The old sudoers rule goes away too")
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.tools), ["com.reso.service"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: locations.tools), ["ResoService"])
         let log = try String(contentsOf: root.appendingPathComponent("log"), encoding: .utf8)
         XCTAssertEqual(log.split(separator: "\n"), ["bootout", "print", "enable", "bootstrap"])
 
@@ -249,6 +249,31 @@ final class PrivilegedServiceInstallerTests: XCTestCase {
         XCTAssertTrue(removal.succeeded, removal.message)
         XCTAssertFalse(FileManager.default.fileExists(atPath: locations.tool))
         XCTAssertFalse(FileManager.default.fileExists(atPath: locations.daemon))
+    }
+
+    /// With SIP enabled, Gatekeeper takes a file with the extension of a bundle (".service", ".app")
+    /// for a bundle, fails to protect it, and kills it at each launch.
+    func testToolNameHasNoExtension() {
+        XCTAssertEqual(URL(fileURLWithPath: PrivilegedServiceInstaller.Locations().tool).pathExtension, "")
+    }
+
+    /// Up to Beta 1.8, the tool was named com.reso.service.
+    func testToolOfEarlierVersionsGoesAway() async throws {
+        let former = URL(fileURLWithPath: locations.tools).appendingPathComponent("com.reso.service")
+        func plant() throws {
+            try FileManager.default.createDirectory(atPath: locations.tools, withIntermediateDirectories: true)
+            try Data("former".utf8).write(to: former)
+        }
+        try plant()
+        let installation = try await install(hash: makeApp())
+        XCTAssertTrue(installation.succeeded, installation.message)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: former.path), "after an installation")
+
+        try plant()
+        let removal = try await ProcessRunner.run(
+            "/bin/sh", ["-c", PrivilegedServiceInstaller.uninstallScript(locations: locations)])
+        XCTAssertTrue(removal.succeeded, removal.message)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: former.path), "after a removal")
     }
 
     /// An executable replaced in the app must never run as root, even correctly signed.

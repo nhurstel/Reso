@@ -270,7 +270,7 @@ struct PasswordSettingsTab: View {
         case .outdated:
             return String(localized: "The authorization applies to another version of Reso, or to another account. In the meantime, macOS may ask for the password.")
         case .blocked:
-            return String(localized: "Allow it in System Settings, General, Login Items & Extensions. In the meantime, macOS may ask for the password.")
+            return String(localized: "Renew the authorization. Also check that ResoService is on in System Settings, General, Login Items & Extensions.")
         case .notInstalled, .unsupported:
             return passwordVM.isPasswordRequired
                 ? String(localized: "macOS protects this Mac’s network settings. Applying a profile therefore requires an administrator password.")
@@ -318,7 +318,7 @@ struct PasswordSettingsTab: View {
         switch passwordVM.status {
         case .active:   StatusLabel(.normal, String(localized: "Password not requested")).bold()
         case .outdated: StatusLabel(.alert, String(localized: "Authorization to renew")).bold()
-        case .blocked:  StatusLabel(.alert, String(localized: "Authorization blocked by macOS")).bold()
+        case .blocked:  StatusLabel(.alert, String(localized: "Reso service not responding")).bold()
         case .notInstalled, .unsupported:
             Text(passwordVM.isPasswordRequired
                 ? "Password requested at each change"

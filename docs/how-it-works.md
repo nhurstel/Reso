@@ -63,7 +63,7 @@ macOS displays the password prompt and keeps the password. Reso never receives i
 
 | Item | Detail |
 |---|---|
-| Files | `/Library/PrivilegedHelperTools/com.reso.service`, `/Library/LaunchDaemons/com.reso.service.plist` |
+| Files | `/Library/PrivilegedHelperTools/ResoService`, `/Library/LaunchDaemons/com.reso.service.plist` |
 | Who can use it | One account, with the exact copy of Reso that installed it. Checked by its signature hash |
 | What it accepts | 16 `networksetup` subcommands that change addresses, DNS and proxies, and the DNS cache flush. [Full list](../Reso/Services/PrivilegedCommand.swift) |
 | What it refuses | Everything else |

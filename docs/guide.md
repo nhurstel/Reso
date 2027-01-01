@@ -2,7 +2,7 @@
 
 Using the app: common tasks, settings and troubleshooting. Installation is described in the [README](../README.md#installation).
 
-Version Beta 1.8, documentation of January 1, 2027
+Version Beta 1.8.1, documentation of January 1, 2027
 
 ## Tasks
 
@@ -110,7 +110,7 @@ In the settings of Reso, “Password”, select “Remove Authorization”. Do t
 
 ```bash
 sudo launchctl bootout system/com.reso.service
-sudo rm /Library/LaunchDaemons/com.reso.service.plist /Library/PrivilegedHelperTools/com.reso.service
+sudo rm -f /Library/LaunchDaemons/com.reso.service.plist /Library/PrivilegedHelperTools/ResoService /Library/PrivilegedHelperTools/com.reso.service
 ```
 
 Until Beta 1.5, Reso installed another authorization, valid for every app of the account. It is no longer used. A notice offers to remove it. Without Reso:
