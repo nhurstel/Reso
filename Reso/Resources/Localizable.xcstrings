@@ -4492,6 +4492,16 @@
         }
       }
     },
+    "IPv6 gateway: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passerelle IPv6 : %@"
+          }
+        }
+      }
+    },
     "IPv6 mode" : {
       "localizations" : {
         "en" : {

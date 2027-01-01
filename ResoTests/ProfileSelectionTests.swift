@@ -184,6 +184,15 @@ final class ProfileImportTests: XCTestCase {
         }
     }
 
+    func testReviewShowsTheIPv6Gateway() {
+        var sample = NetworkProfile(name: "Office", interfaceName: "en0", interfaceDisplayName: "Wi-Fi")
+        sample.ipv6Mode = .manual
+        sample.ipv6Address = "2001:db8::20"
+        XCTAssertFalse(ProfileImport.details(of: sample).contains { $0.contains("gateway") }, "no empty line")
+        sample.ipv6Gateway = "2001:db8::1"
+        XCTAssertTrue(ProfileImport.details(of: sample).contains("IPv6 gateway: 2001:db8::1"))
+    }
+
     func testImportedNamesCannotForgeExtraLines() throws {
         let sample = NetworkProfile(
             name: "Office\n✓ Verified\u{202E}", interfaceName: "en0\u{2028}", interfaceDisplayName: "Wi-Fi")
