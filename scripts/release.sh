@@ -24,6 +24,13 @@ fail() { echo -e "Error: $1" >&2; exit 1; }
 command -v create-dmg &>/dev/null || fail "create-dmg not found. Install it with: brew install create-dmg"
 [ -f "$TOOLS/sign_update" ]       || fail "sparkle-tools/bin/sign_update not found.\nDownload Sparkle: https://github.com/sparkle-project/Sparkle/releases\nExtract the archive to sparkle-tools/"
 
+# The tools and the library must understand the same feed.
+TOOLS_VERSION=$(sed -n 's/^# \([0-9.]*\)$/\1/p' "$ROOT/sparkle-tools/CHANGELOG" | head -1)
+LIBRARY_VERSION=$(sed -n 's/.*"version" : "\(.*\)".*/\1/p' \
+    "$ROOT/Reso.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
+[ "$TOOLS_VERSION" = "$LIBRARY_VERSION" ] \
+    || fail "sparkle-tools/ is version $TOOLS_VERSION, and the app uses Sparkle $LIBRARY_VERSION.\nDownload this version: https://github.com/sparkle-project/Sparkle/releases/tag/$LIBRARY_VERSION"
+
 # ── Version ──────────────────────────────────────────────────────────────────
 
 setting() { sed -n "s/^ *$1: *\"\(.*\)\" *$/\1/p" "$ROOT/project.yml" | head -1; }
@@ -33,6 +40,10 @@ BUILD_NUMBER=$(setting CURRENT_PROJECT_VERSION)
 [ -n "$VERSION" ] && [ -n "$BUILD_NUMBER" ] || fail "Version not found in project.yml."
 DMG="Reso-${VERSION// /-}.dmg"
 TAG="v${VERSION##* }"   # "Beta 1.6.1" → v1.6.1
+
+# Signed with another key, the update would be refused by every installed copy.
+[ "$("$TOOLS/generate_keys" -p)" = "$(setting SUPublicEDKey)" ] \
+    || fail "the key of the Keychain does not match SUPublicEDKey in project.yml."
 
 # Sparkle only offers an update if this number increases.
 # Compare with the committed appcast: running the script again after a trial must remain possible.
@@ -120,6 +131,7 @@ cat > "$DOCS/appcast.xml" <<APPCAST
     <channel>
         <title>Reso</title>
         <link>${FEED_URL}</link>
+        <sparkle:bundleIdentifier>com.reso.app</sparkle:bundleIdentifier>
         <item>
             <title>${VERSION}</title>
             <pubDate>${PUBDATE}</pubDate>
@@ -140,9 +152,13 @@ cat > "$DOCS/appcast.xml" <<APPCAST
 </rss>
 APPCAST
 
+# The signature is written at the end of the file. Any later change breaks it.
+"$TOOLS/sign_update" "$DOCS/appcast.xml" || fail "Feed not signed."
+"$TOOLS/sign_update" --verify "$DOCS/appcast.xml" || fail "The signature of the feed is wrong."
+
 echo "appcast.xml: $DOCS/appcast.xml"
 echo ""
 echo "Version ${VERSION} ready. Next steps:"
 echo "1. Create release ${TAG} on GitHub and upload build/${DMG} to it."
-echo "2. Commit docs/appcast.xml, then push to main."
+echo "2. Commit docs/appcast.xml as is, then push to main."
 echo "3. A few minutes later, run ./scripts/check-update.sh"

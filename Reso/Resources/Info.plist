@@ -56,6 +56,12 @@
 	<string>https://nhurstel.github.io/Reso/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>jLs6+VstWjsaI3qN371PQf/1T3bM0vfPEqd5XOGUr98=</string>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
