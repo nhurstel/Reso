@@ -2,6 +2,9 @@
   <img src=".github/images/banniere.svg" alt="Reso. Un Mac, plusieurs réseaux" width="100%">
 </h1>
 
+[![Version](https://img.shields.io/github/v/release/nhurstel/Reso?include_prereleases&label=version&color=111316)](https://github.com/nhurstel/Reso/releases)
+[![Tests](https://github.com/nhurstel/Reso/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nhurstel/Reso/actions/workflows/ci.yml)
+
 Application Mac gratuite et libre. Elle enregistre les réglages réseau dans des profils, puis les applique.
 
 **[Télécharger](https://github.com/nhurstel/Reso/releases)** · [Guide](docs/guide.md) · [Versions](CHANGELOG.md) · [Signaler un défaut](https://github.com/nhurstel/Reso/issues/new/choose)
