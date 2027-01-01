@@ -77,7 +77,7 @@ After an update, the service refuses the new version until the authorization is 
 
 | Destination | When | Purpose |
 |---|---|---|
-| `nhurstel.github.io`, HTTPS | While Reso is open, once a day at most | Look for a new version |
+| `nhurstel.github.io`, HTTPS | At each launch and once a day | Look for a new version |
 
 To turn this check off:
 

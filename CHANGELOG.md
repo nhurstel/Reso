@@ -2,6 +2,16 @@
 
 Changes visible to users, most recent version first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Changed
+
+- Reso looks for a new version at each launch, instead of once a day. If there is one, a window lets you install it, postpone it or skip it.
+
+### Fixed
+
+- The icon of the app is rounded on macOS 13 to 15. It was square since Beta 1.3.
+
 ## Beta 1.7, January 1, 2027
 
 ### Added

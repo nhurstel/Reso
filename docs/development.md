@@ -91,6 +91,8 @@ This script produces the icons of the app, of the menu bar and of the website, a
 swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/images/banner.svg
 ```
 
+The image contains the rounded shape and its transparent margins, on the Apple grid (824 of 1,024 pixels). macOS 13 to 15 show it as is: without them, the icon is square. macOS 26 rounds every icon, so the defect does not show there. `AppIconTests` checks the corners.
+
 The background is `#fafbfb`. With a neutral white (`#ffffff`), `actool` saves the image in grayscale. macOS 26 then does not recognize the shape and adds a gray frame.
 
 The “About Reso” window shows the signature of the author, `signature-small`, at 48 pt.

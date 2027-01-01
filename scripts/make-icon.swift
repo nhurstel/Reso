@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import SwiftUI
 
 // Icon of Reso: three circles in horizontal lines, separated by a white outline.
 // One circle gives a third of ink, two circles two thirds, three circles a solid fill.
@@ -59,15 +60,21 @@ struct Drawing {
 
     /// - Parameter isTemplate: transparent background, macOS then chooses the color (menu bar).
     func png(isTemplate: Bool = false) -> Data? {
-        let alpha: CGImageAlphaInfo = isTemplate ? .premultipliedLast : .noneSkipLast
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(
                 data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                bitmapInfo: alpha.rawValue) else { return nil }
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         if !isTemplate {
+            // macOS 13 to 15 show the image as is: the rounded shape and its margins must be drawn.
+            // Apple grid: 824 of 1,024 pixels, corners of 185.4. In whole pixels, for sharp edges.
+            let side = (Double(size) * 824 / 1024 / 2).rounded(.up) * 2
+            let margin = (Double(size) - side) / 2
+            let shape = RoundedRectangle(cornerRadius: side * 185.4 / 824, style: .continuous)
+                .path(in: CGRect(x: margin, y: margin, width: side, height: side))
             // #fafbfb and not #ffffff: with a neutral white, actool saves the image in grayscale.
             context.setFillColor(CGColor(srgbRed: 250 / 255, green: 251 / 255, blue: 251 / 255, alpha: 1))
-            context.fill(CGRect(x: 0, y: 0, width: size, height: size))
+            context.addPath(shape.cgPath)
+            context.fillPath()
         }
         context.setFillColor(CGColor(srgbRed: 17 / 255, green: 19 / 255, blue: 22 / 255, alpha: 1))
         for bar in bars {
@@ -166,13 +173,13 @@ guard CommandLine.arguments.count == 4 else {
 let catalog = URL(fileURLWithPath: CommandLine.arguments[1])
 
 let appIcon = [
-    small(count: 14),
-    medium(count: 26),
-    Drawing(size: 64, line: 1, count: 48, phase: 2, gap: 1.5),
-    Drawing(size: 128, line: 2, count: 48, phase: 2, gap: 3),
-    Drawing(size: 256, line: 3, count: 56, phase: 0, gap: 5),
-    Drawing(size: 512, line: 5, count: 72, phase: 1, gap: 9),
-    Drawing(size: 1024, line: 10, count: 72, phase: 1, gap: 18)
+    small(count: 10),
+    medium(count: 20),
+    Drawing(size: 64, line: 1, count: 36, phase: 2, gap: 1.5),
+    Drawing(size: 128, line: 2, count: 36, phase: 2, gap: 2.5),
+    Drawing(size: 256, line: 3, count: 48, phase: 2, gap: 4),
+    Drawing(size: 512, line: 4, count: 72, phase: 1, gap: 7),
+    Drawing(size: 1024, line: 8, count: 72, phase: 1, gap: 14)
 ]
 for drawing in appIcon {
     try write(drawing.png(), to: catalog.appendingPathComponent("AppIcon.appiconset/icon-\(drawing.size).png"))
