@@ -15,11 +15,9 @@ final class NetworkService: ObservableObject {
     @Published private(set) var interfaces: [NetworkInterface] = []
     @Published private(set) var isRefreshing: Bool = false
 
-    private var dynamicStore: SCDynamicStore?
-    private var runLoopSource: CFRunLoopSource?
+    private var observer: NetworkStateObserver?
     private var refreshTask: Task<Void, Never>?
     private var debounceTask: Task<Void, Never>?
-    private var fallbackTimer: Timer?
     private let read: @Sendable () -> [NetworkInterface]
 
     /// - Parameters:
@@ -31,24 +29,11 @@ final class NetworkService: ObservableObject {
     ) {
         self.read = read
         guard observesSystem else { return }
-        setupDynamicStoreObserver()
+        observeSystem()
         // Defer the first refresh so as not to publish while views are being built
         Task { @MainActor [weak self] in
             self?.refresh()
         }
-    }
-
-    deinit {
-        if let source = runLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .defaultMode)
-        }
-        runLoopSource = nil
-        if let store = dynamicStore {
-            SCDynamicStoreSetDispatchQueue(store, nil)
-        }
-        dynamicStore = nil
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
     }
 
     // MARK: - Public
@@ -93,6 +78,7 @@ final class NetworkService: ObservableObject {
 
         // 3. Gateway, DNS, link and addressing mode, per network service
         let state = NetworkState.read()
+        let configurations = ServiceConfigurationReader.readAll()
 
         for scIface in scInterfaces {
             guard
@@ -128,11 +114,11 @@ final class NetworkService: ObservableObject {
                 macAddress: ipInfo?.mac,
                 dns: details.dns,
                 ssid: ssid,
-                ipv6Address: ipInfo?.ipv6,
+                ipv6Address: preferredIPv6(ipInfo?.ipv6 ?? []),
                 isLinkActive: details.isLinkActive ?? isActive,
                 hasDefaultRoute: details.hasDefaultRoute,
                 ipv4Method: details.ipv4Method,
-                configuredDNS: details.configuredDNS
+                configuration: configurations[bsdName]
             )
             result.append(iface)
         }
@@ -142,8 +128,15 @@ final class NetworkService: ObservableObject {
 
     // MARK: - getifaddrs
 
-    nonisolated private static func readIPAddresses() -> [String: (ipv4: String?, mask: String?, mac: String?, ipv6: String?)] {
-        var map: [String: (ipv4: String?, mask: String?, mac: String?, ipv6: String?)] = [:]
+    private struct Addresses {
+        var ipv4: String?
+        var mask: String?
+        var mac: String?
+        var ipv6: [String] = []
+    }
+
+    nonisolated private static func readIPAddresses() -> [String: Addresses] {
+        var map: [String: Addresses] = [:]
 
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifaddr) == 0 else { return map }
@@ -177,20 +170,17 @@ final class NetworkService: ObservableObject {
                     maskStr = String(cString: maskBuf)
                 }
 
-                let existing = map[name]
-                map[name] = (ip, maskStr ?? existing?.mask, existing?.mac, existing?.ipv6)
+                map[name, default: Addresses()].ipv4 = ip
+                if let maskStr { map[name]?.mask = maskStr }
 
             case AF_INET6:
-                // IPv6 (only the first link-local or global address is kept)
+                // IPv6: an interface usually has several
                 var buf = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
                 addr.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { sin6 in
                     _ = inet_ntop(AF_INET6, &sin6.pointee.sin6_addr, &buf, socklen_t(INET6_ADDRSTRLEN))
                 }
                 let ip6 = String(cString: buf)
-                if !ip6.isEmpty, map[name]?.ipv6 == nil {
-                    let existing = map[name]
-                    map[name] = (existing?.ipv4, existing?.mask, existing?.mac, ip6)
-                }
+                if !ip6.isEmpty { map[name, default: Addresses()].ipv6.append(ip6) }
 
             case AF_LINK:
                 // MAC address — sockaddr_dl layout (Darwin <net/if_dl.h>):
@@ -211,16 +201,25 @@ final class NetworkService: ObservableObject {
                 let mac = (0..<6).map { i in
                     String(format: "%02x", rawAddr.load(fromByteOffset: macOffset + i, as: UInt8.self))
                 }.joined(separator: ":")
-                if mac != "00:00:00:00:00:00" {
-                    let existing = map[name]
-                    map[name] = (existing?.ipv4, existing?.mask, mac, existing?.ipv6)
-                }
+                if mac != "00:00:00:00:00:00" { map[name, default: Addresses()].mac = mac }
 
             default:
                 break
             }
         }
         return map
+    }
+
+    /// Address shown for an interface that has several.
+    /// Global, otherwise private (`fc00::/7`), otherwise limited to the local link (`fe80::/10`).
+    nonisolated static func preferredIPv6(_ addresses: [String]) -> String? {
+        func scope(_ address: String) -> Int {
+            guard let first = address.split(separator: ":").first.flatMap({ UInt16($0, radix: 16) }) else { return 0 }
+            if first & 0xFFC0 == 0xFE80 { return 2 }
+            return first & 0xFE00 == 0xFC00 ? 1 : 0
+        }
+        // `min` keeps the first of equal addresses, in the order of the system.
+        return addresses.min { scope($0) < scope($1) }
     }
 
     // MARK: - Wi-Fi SSID
@@ -248,50 +247,21 @@ final class NetworkService: ObservableObject {
         return .other
     }
 
-    // MARK: - SCDynamicStore observer
+    // MARK: - System changes
 
-    private func setupDynamicStoreObserver() {
-        // C callback: gets self through the info pointer of the context
-        let callback: SCDynamicStoreCallBack = { _, _, info in
-            guard let info else { return }
-            let service = Unmanaged<NetworkService>.fromOpaque(info).takeUnretainedValue()
-            Task { @MainActor in
-                service.scheduleRefresh()
+    private func observeSystem() {
+        observer = NetworkStateObserver { [weak self] in
+            Task { @MainActor in self?.scheduleRefresh() }
+        }
+        guard observer == nil else { return }
+        // Should not happen in normal use. 30 s preserves the battery.
+        ResoLogger.network.warning("SCDynamicStore unavailable, polling every 30 s")
+        Task { [weak self] in
+            while self != nil {
+                self?.refresh()
+                try? await Task.sleep(for: .seconds(30))
             }
         }
-
-        var context = SCDynamicStoreContext(
-            version: 0,
-            info: Unmanaged.passUnretained(self).toOpaque(),
-            retain: nil,
-            release: nil,
-            copyDescription: nil
-        )
-
-        guard let store = SCDynamicStoreCreate(
-            nil,
-            "com.reso.app.observer" as CFString,
-            callback,
-            &context
-        ) else {
-            ResoLogger.network.error("SCDynamicStoreCreate failed, falling back to a timer")
-            setupTimerFallback()
-            return
-        }
-
-        self.dynamicStore = store
-
-        SCDynamicStoreSetNotificationKeys(store, nil, NetworkState.watchedKeys as CFArray)
-
-        guard let rls = SCDynamicStoreCreateRunLoopSource(nil, store, 0) else {
-            ResoLogger.network.error("SCDynamicStoreCreateRunLoopSource failed, falling back to a timer")
-            setupTimerFallback()
-            return
-        }
-
-        self.runLoopSource = rls
-        CFRunLoopAddSource(CFRunLoopGetMain(), rls, .defaultMode)
-        ResoLogger.network.info("SCDynamicStore observer active, network push notifications")
     }
 
     /// Debounce: avoids bursts of callbacks when several changes happen at once
@@ -302,18 +272,5 @@ final class NetworkService: ObservableObject {
             guard !Task.isCancelled else { return }
             refresh()
         }
-    }
-
-    /// Fallback if SCDynamicStore fails (should not happen in normal use).
-    /// Conservative interval (30 s) to preserve the battery.
-    private func setupTimerFallback() {
-        let timer = Timer(timeInterval: 30.0, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.refresh()
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        fallbackTimer = timer
-        ResoLogger.network.warning("Polling active (30 s), SCDynamicStore unavailable")
     }
 }

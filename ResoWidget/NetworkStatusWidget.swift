@@ -47,11 +47,6 @@ extension WidgetData {
         ssid: "Office",
         isConnected: true,
         lastUpdated: Date(),
-        throughputSamples: [12, 40, 32, 88, 64, 120, 96, 140].enumerated().map { index, value in
-            ThroughputSample(
-                timestamp: Date().addingTimeInterval(Double(index - 8)),
-                bytesIn: value * 10_000, bytesOut: value * 2_000)
-        },
         favoriteProfiles: [
             .init(id: UUID(), name: "Office", interfaceName: "Wi-Fi", summary: "DHCP"),
             .init(id: UUID(), name: "Workshop", interfaceName: "Ethernet", summary: "192.168.1.10")
@@ -69,7 +64,7 @@ struct NetworkStatusWidget: Widget {
             NetworkStatusWidgetView(entry: entry)
         }
         .configurationDisplayName("Reso")
-        .description("Active interface, IP address, throughput and favorite profiles")
+        .description("Active interface, IP address and favorite profiles")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

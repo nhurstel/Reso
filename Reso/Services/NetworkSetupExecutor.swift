@@ -58,8 +58,10 @@ struct RealNetworkSetupExecutor: NetworkSetupExecutor {
             } catch is Refused where index == 0 {
                 throw Refused()
             } catch {
-                for command in rollback { await undo(command, with: runner) }
-                throw error is Refused ? AppError.privilegeRequired : error
+                var isRestored = true
+                for command in rollback where await !undo(command, with: runner) { isRestored = false }
+                let cause = error is Refused ? AppError.privilegeRequired : error
+                throw isRestored ? cause : AppError.incompleteRollback(cause: cause.localizedDescription)
             }
         }
     }
@@ -75,22 +77,25 @@ struct RealNetworkSetupExecutor: NetworkSetupExecutor {
         guard output.succeeded else { throw AppError.networkApplyError(output.message) }
     }
 
-    private func undo(_ command: PrivilegedCommand, with runner: Runner) async {
+    /// False if the setting could not be restored.
+    private func undo(_ command: PrivilegedCommand, with runner: Runner) async -> Bool {
         do {
             try await run(command, with: runner)
+            return true
         } catch {
             ResoLogger.apply.error("Incomplete rollback (\(command.subcommand)): \(error.localizedDescription)")
+            return false
         }
     }
 
     /// `do shell script` only reports stderr, whereas `networksetup` writes its errors
-    /// to stdout: the output is redirected, and that of the rollback ignored.
+    /// to stdout: the output is redirected. The exit code tells whether the rollback is complete.
     static func script(_ commands: [PrivilegedCommand], rollback: [PrivilegedCommand]) -> String {
         func line(_ command: PrivilegedCommand) -> String {
             ([command.executable] + command.arguments).map(ShellQuoting.posix).joined(separator: " ")
         }
         let apply = commands.map(line).joined(separator: " && ")
-        let undo = rollback.map { "\(line($0)) >/dev/null 2>&1; " }.joined()
-        return "{ \(apply); } 1>&2 || { \(undo)exit 1; }"
+        let undo = rollback.map { "\(line($0)) >/dev/null 2>&1 || s=\(PrivilegedShell.incompleteRollbackStatus); " }.joined()
+        return "{ \(apply); } 1>&2 || { s=1; \(undo)exit $s; }"
     }
 }

@@ -35,11 +35,6 @@ final class MeasureTests: XCTestCase {
         XCTAssertEqual(Measure.day(firstOfMonth, locale: french), "1er\u{A0}janvier\u{A0}2027")
     }
 
-    func testPercent() {
-        XCTAssertEqual(Measure.percent(0.5, locale: Locale(identifier: "en_US")), "0.5%")
-        XCTAssertEqual(Measure.percent(0.5, locale: Locale(identifier: "fr_FR")), "0,5\u{A0}%")
-    }
-
     /// On a German Mac, Reso is in English: German number formats, but English month names.
     func testLanguageOfTheAppWithTheRegionOfTheMac() throws {
         let german = Measure.locale(language: "en", system: Locale(identifier: "de_DE"))
@@ -53,13 +48,6 @@ final class MeasureTests: XCTestCase {
         let date = try localDate()
         XCTAssertTrue(Measure.fileTimestamp(date).hasPrefix("2026-12-29T14:02:07"))
         XCTAssertEqual(ISO8601DateFormatter().date(from: Measure.fileTimestamp(date)), date)
-    }
-
-    func testDuration() {
-        XCTAssertEqual(Measure.duration(0), "0\u{A0}s")
-        XCTAssertEqual(Measure.duration(59), "59\u{A0}s")
-        XCTAssertEqual(Measure.duration(307), "5\u{A0}min\u{A0}07\u{A0}s")
-        XCTAssertEqual(Measure.duration(7_500), "2\u{A0}h\u{A0}05\u{A0}min")
     }
 
     @MainActor
@@ -120,50 +108,5 @@ final class BusyActionTests: XCTestCase {
         let message = vm.applySuccess ?? "no message"
         XCTAssertNotNil(
             message.range(of: "at \\d{1,2}:\\d{2}\u{202F}[AP]M$", options: .regularExpression), message)
-    }
-}
-
-// MARK: - Connection lost
-
-/// Flag read by the probe off the main thread.
-private final class LockedFlag: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored: Bool
-    init(_ value: Bool) { stored = value }
-    var value: Bool {
-        get { lock.withLock { stored } }
-        set { lock.withLock { stored = newValue } }
-    }
-}
-
-@MainActor
-final class ConnectionLossTests: XCTestCase {
-
-    /// Three missed readings signal the loss. A received reading cancels it.
-    func testLossIsReportedAfterThreeMissesThenCleared() async {
-        let isLinkUp = LockedFlag(true)
-        let probe = MonitoringProbe(
-            counters: { _ in isLinkUp.value ? InterfaceCounters(bytesIn: 0, bytesOut: 0) : nil },
-            latency: { _ in isLinkUp.value ? 4 : nil },
-            dnsTime: { isLinkUp.value ? 9 : nil })
-        let service = MonitoringService(probe: probe, interval: .milliseconds(20))
-        service.start(interface: "en0", gateway: "192.168.1.1")
-        defer { service.stop() }
-
-        await waitUntil { service.samples.contains(where: \.isReceived) }
-        XCTAssertNil(service.lostSince)
-
-        isLinkUp.value = false
-        await waitUntil { service.lostSince != nil }
-        let last = service.samples.last(where: \.isReceived)?.timestamp
-        XCTAssertEqual(service.lostSince, last)
-
-        isLinkUp.value = true
-        await waitUntil { service.lostSince == nil }
-    }
-
-    private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<500 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition(), "condition never met")
     }
 }

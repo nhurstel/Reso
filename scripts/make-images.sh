@@ -14,17 +14,9 @@ swift scripts/make-icon.swift Reso/Assets.xcassets docs/favicon.svg .github/imag
 derived="${DERIVED_DATA:-build/DerivedData}"
 options=(-project Reso.xcodeproj -scheme Reso -configuration Debug -destination 'platform=macOS'
   -derivedDataPath "$derived" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO)
-capture() {
-  TEST_RUNNER_RESO_CAPTURES="$frames" xcodebuild test-without-building -quiet "${options[@]}" \
-    -resultBundlePath "$frames/$1.xcresult" "${@:2}"
-}
 
-# Monitoring takes a minute, at the real pace. The other screens are produced in the meantime.
-xcodebuild build-for-testing -quiet "${options[@]}"
-capture monitoring -only-testing:ResoTests/ScreenshotTests/testMonitoring &
-monitoring=$!
-capture screens -only-testing:ResoTests/ScreenshotTests -skip-testing:ResoTests/ScreenshotTests/testMonitoring
-wait "$monitoring"
+TEST_RUNNER_RESO_CAPTURES="$frames" xcodebuild test -quiet "${options[@]}" \
+  -resultBundlePath "$frames/screens.xcresult" -only-testing:ResoTests/ScreenshotTests
 
 for theme in light dark; do
   # One palette for the whole animation, without dithering: solid colors stay sharp and the file small.

@@ -30,7 +30,7 @@ enum DashboardTheme {
     static let critical = adaptive(light: "#8F1D1D", dark: "#FF958C")
     /// Solid background of a critical state, in both modes.
     static let criticalFill = adaptive(light: "#C62828", dark: "#C62828")
-    /// Text on a critical background or on the connection lost notice.
+    /// Text on a critical background.
     static let onFill = adaptive(light: light, dark: light, contrastLight: "#FFFFFF", contrastDark: "#FFFFFF")
     static let alert = adaptive(light: dark, dark: "#FFB300", contrastLight: "#000000")
     /// Amber label, on a light background only.
@@ -39,7 +39,6 @@ enum DashboardTheme {
     })
     /// Symbol of the OK state. The text keeps the ink color.
     static let ok = adaptive(light: "#1C5434", dark: "#88C19B")
-    static let lostFill = adaptive(light: dark, dark: "#4B4D4F")
 
     /// Variant of a category color readable on the background and on a selected row (7:1).
     static func readable(_ color: Color) -> Color {
@@ -123,14 +122,13 @@ enum DashboardTheme {
 
 /// Color placed under a component. It determines the ink of texts, frames and symbols.
 enum Support {
-    case page, card, critical, lost
+    case page, card, critical
 
     var fill: Color {
         switch self {
         case .page:     return DashboardTheme.background
         case .card:     return DashboardTheme.surface
         case .critical: return DashboardTheme.criticalFill
-        case .lost:     return DashboardTheme.lostFill
         }
     }
 
@@ -139,7 +137,7 @@ enum Support {
     /// Frame of a button at rest. On a solid background, the full ink keeps a 3:1 contrast.
     var frame: Color { isFilled ? ink : ink.opacity(0.55) }
 
-    var isFilled: Bool { self == .critical || self == .lost }
+    var isFilled: Bool { self == .critical }
 }
 
 private struct SupportKey: EnvironmentKey {

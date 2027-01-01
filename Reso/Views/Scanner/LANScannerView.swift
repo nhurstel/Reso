@@ -84,10 +84,16 @@ struct LANScannerView: View {
                         get: { vm.selectedInterface?.bsdName }, set: { vm.selectedInterfaceName = $0 }),
                     title: interfaceTitle)
                 .disabled(vm.isScanning)
-                RunButton(
-                    title: String(localized: "Scan Network"), stopTitle: String(localized: "Stop Scan"), isRunning: vm.isScanning,
-                    isDisabled: vm.selectedInterface == nil || vm.isSubnetTooLarge,
-                    start: vm.startScan, stop: vm.stopScan)
+                HStack(spacing: 10) {
+                    ActionButton(String(localized: "Scan Network"), isBusy: vm.isScanning, action: vm.startScan)
+                        .buttonStyle(.prominent)
+                        .disabled(!vm.isScanning && (vm.selectedInterface == nil || vm.isSubnetTooLarge))
+                    if vm.isScanning {
+                        Button("Stop Scan", action: vm.stopScan)
+                            .buttonStyle(.framed)
+                            .keyboardShortcut(.cancelAction)
+                    }
+                }
                 Text(progress).monospacedDigit().padding(.bottom, 7)
                 Spacer(minLength: 0)
             }

@@ -97,6 +97,7 @@ struct ProfileDetailView: View {
             if profile.ipv6Mode == .manual {
                 DataRow(String(localized: "IPv6 address"), profile.ipv6Address)
                 DataRow(String(localized: "Prefix"), "/\(profile.ipv6PrefixLength)")
+                if !profile.ipv6Gateway.isEmpty { DataRow(String(localized: "IPv6 gateway"), profile.ipv6Gateway) }
             }
         }
     }

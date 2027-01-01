@@ -34,13 +34,22 @@ enum PrivilegedShell {
 
     /// The user may take some time to enter the password.
     private static let timeout: TimeInterval = 300
+    /// Returned by the script when part of the previous settings could not be restored.
+    static let incompleteRollbackStatus: Int32 = 75
 
     static func run(_ command: String) async throws {
         let script = "do shell script \"\(ShellQuoting.appleScript(command))\" with administrator privileges"
         let output = try await ProcessRunner.run("/usr/bin/osascript", ["-e", script], timeout: timeout)
         guard !output.succeeded else { return }
-        if output.message.contains("(-128)") { throw AppError.privilegeRequired }
-        throw AppError.networkApplyError(cleanedMessage(output.message))
+        throw error(from: output.message)
+    }
+
+    static func error(from message: String) -> AppError {
+        if message.contains("(-128)") { return .privilegeRequired }
+        let cause = AppError.networkApplyError(cleanedMessage(message))
+        // `do shell script` puts the exit code of the script at the end of its message.
+        return message.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("(\(incompleteRollbackStatus))")
+            ? .incompleteRollback(cause: cause.localizedDescription) : cause
     }
 
     /// "0:52: execution error: message (4)" → "message"

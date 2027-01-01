@@ -176,6 +176,11 @@ final class AutoSwitchService: ObservableObject {
             ResoLogger.autoswitch.debug("No AutoSwitch profile for “\(ssid)”")
             return
         }
+        // Opening Reso again, for example: nothing to change, hence neither password nor notification.
+        guard !isActive(profile) else {
+            ResoLogger.autoswitch.debug("“\(profile.name)” already active")
+            return
+        }
         let remaining = remainingCooldown(for: ssid)
         guard remaining > 0 else {
             applyAutoSwitchProfile(profile, ssid: ssid)
@@ -189,6 +194,13 @@ final class AutoSwitchService: ObservableObject {
                   self.detector.current == .connected(ssid) else { return }
             self.switchProfile(for: ssid)
         }
+    }
+
+    private func isActive(_ profile: NetworkProfile) -> Bool {
+        ActiveProfiles.ids(
+            profiles: profileStore.profiles, interfaces: networkService.interfaces,
+            history: historyStore?.snapshots ?? []
+        ).contains(profile.id)
     }
 
     /// Finds the highest-priority AutoSwitch profile whose SSIDs match.

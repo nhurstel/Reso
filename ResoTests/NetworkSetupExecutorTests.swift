@@ -57,6 +57,28 @@ final class NetworkSetupExecutorTests: XCTestCase {
         XCTAssertEqual(output.stderr.trimmingCharacters(in: .newlines), "** Error: refused by the fake tool")
     }
 
+    /// The rollback used to fail in silence: the interface stayed in a mixed state without a word.
+    func testScriptReportsAnIncompleteRollback() async throws {
+        let tool = try FakeTool(failingOn: "-two\\|^-undo1")
+        let script = RealNetworkSetupExecutor.script(
+            [tool.command("-one"), tool.command("-two")], rollback: [tool.command("-undo1"), tool.command("-undo2")])
+        let output = try await ProcessRunner.run("/bin/sh", ["-c", script])
+        XCTAssertEqual(tool.calls, ["-one", "-two", "-undo1", "-undo2"], "the rest is still restored")
+        XCTAssertEqual(output.status, PrivilegedShell.incompleteRollbackStatus)
+        XCTAssertEqual(output.stderr.trimmingCharacters(in: .newlines), "** Error: refused by the fake tool")
+    }
+
+    func testPromptErrorsAreTranslated() {
+        func text(_ status: Int32) -> String {
+            PrivilegedShell.error(from: "0:52: execution error: ** Error: refused (\(status))").localizedDescription
+        }
+        XCTAssertEqual(text(1), "Network operation failed: ** Error: refused")
+        XCTAssertTrue(text(PrivilegedShell.incompleteRollbackStatus).hasPrefix("Previous settings partly restored."))
+        XCTAssertTrue(text(PrivilegedShell.incompleteRollbackStatus).hasSuffix("** Error: refused"))
+        guard case .privilegeRequired = PrivilegedShell.error(from: "0:52: execution error: User canceled. (-128)")
+        else { return XCTFail("cancelled prompt") }
+    }
+
     // MARK: - Direct execution, then administrator prompt
 
     /// Replaces the prompt: runs the script without privileges and records the requests.
@@ -92,6 +114,17 @@ final class NetworkSetupExecutorTests: XCTestCase {
         }
         XCTAssertEqual(tool.calls, ["-one", "-two", "-undo"])
         XCTAssertEqual(prompt.scripts, [])
+    }
+
+    func testIncompleteRollbackIsReportedWithTheOriginalCause() async throws {
+        let tool = try FakeTool(failingOn: "-two\\|^-undo1")
+        await XCTAssertThrowsErrorAsync(try await executor.execute(
+            [tool.command("-one"), tool.command("-two")],
+            rollback: [tool.command("-undo1"), tool.command("-undo2")])) { error in
+            XCTAssertTrue(error.localizedDescription.hasPrefix("Previous settings partly restored."), "\(error)")
+            XCTAssertTrue(error.localizedDescription.contains("refused by the fake tool"), "\(error)")
+        }
+        XCTAssertEqual(tool.calls, ["-one", "-two", "-undo1", "-undo2"])
     }
 
     /// Standard account, or "Require an administrator password" option turned on.
@@ -210,22 +243,5 @@ final class ProcessRunnerTests: XCTestCase {
 
     func testMissingExecutable() async {
         await XCTAssertThrowsErrorAsync(try await ProcessRunner.run("/does/not/exist", []))
-    }
-
-    func testStreamDeliversLinesThenExit() async {
-        var events: [ProcessEvent] = []
-        for await event in ProcessRunner.stream("/bin/sh", ["-c", "echo one; echo two >&2; printf three; exit 2"]) {
-            events.append(event)
-        }
-        XCTAssertEqual(events, [.line("one"), .line("two"), .line("three"), .exit(2)])
-    }
-
-    func testLineBufferKeepsSplitCharactersIntact() {
-        var buffer = LineBuffer()
-        let bytes = Data("é1\nà".utf8)
-        XCTAssertEqual(buffer.append(bytes.prefix(1)), [])
-        XCTAssertEqual(buffer.append(bytes.dropFirst(1)), ["é1"])
-        XCTAssertEqual(buffer.flush(), "à")
-        XCTAssertNil(buffer.flush())
     }
 }

@@ -20,22 +20,9 @@ Free and open source Mac app. It saves network settings in profiles, then applie
 
 ## Features
 
-- **Profiles**: IP address, DNS and proxy, applied on demand or based on Wi-Fi
-- **Monitoring**: live throughput, latency and packet loss
-- **Diagnostics**: ping, traceroute, DNS, public address and speed
+- **Profiles**: IP address, DNS, IPv6 and proxy, applied on demand or based on Wi-Fi
 - **Local network**: devices, open ports and Wake-on-LAN
-- **Menu bar and widget**: addresses, profiles and throughput
-
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/monitoring-dark.png">
-  <img src="docs/images/monitoring-light.png" alt="Monitoring screen: measurements and throughput chart" width="49%">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagnostics-dark.png">
-  <img src="docs/images/diagnostics-light.png" alt="Diagnostics screen: traceroute, with the latency of each hop" width="49%">
-</picture>
-</p>
+- **Menu bar and widget**: addresses and profiles
 
 ## Installation
 

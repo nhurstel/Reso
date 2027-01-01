@@ -2,6 +2,37 @@
 
 Changes visible to users, most recent version first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Beta 1.8, January 1, 2027
+
+### Added
+
+- IPv6 gateway in profiles in manual IPv6 mode.
+
+### Removed
+
+- Diagnostics and Monitoring screens. Ping, traceroute, DNS lookup, public IP address, speed and live throughput are no longer in Reso.
+- Throughput in the menu bar and in the widget. The medium widget shows the favorite profiles instead.
+
+### Changed
+
+- A profile linked to a Wi-Fi network is also applied when Reso opens on this network. The result no longer depends on which comes first, Reso or the connection.
+- A profile already active is not applied again when the Mac joins its Wi-Fi network.
+- “Active” compares all the settings of the profile: subnet mask, gateway, DNS, search domains, IPv6 and proxies, not only the address.
+- Proxy bypass list: the start of an address is accepted, such as `192.168.*`.
+- Reso looks for a new version at each launch, instead of once a day. If there is one, a window lets you install it, postpone it or skip it.
+
+### Fixed
+
+- The icon of the app is rounded on macOS 13 to 15. It was square since Beta 1.3.
+- “Save as Profile” and “Copy to Profile” keep the search domains, IPv6 and proxies. Applying the saved profile used to erase them.
+- When a change fails and the previous settings cannot all be restored, the message says so.
+- The IPv6 address shown is the one used on the internet, if there is one, instead of the local link address (`fe80::`).
+- Stopping a scan then starting another one no longer makes the progress jump.
+
+### Security
+
+- Reso refuses an update feed without a valid signature, and checks the downloaded file before opening it.
+
 ## Beta 1.7, January 1, 2027
 
 ### Added

@@ -36,9 +36,9 @@ When a profile is applied, Reso:
 1. checks the addresses;
 2. reads the current settings of the interface;
 3. runs `networksetup` for the address, DNS servers, search domains, IPv6 and proxies;
-4. if a command fails, restores the previous settings and shows the cause.
+4. if a command fails, restores the previous settings and shows the cause. If the restoration is incomplete, the message says so.
 
-A profile changes nothing until it is applied. Reso only applies one by itself if the profile is linked to a Wi-Fi network.
+A profile changes nothing until it is applied. Reso only applies one by itself if the profile is linked to a Wi-Fi network: when the Mac joins it, or when Reso opens on it.
 
 The settings stay in macOS: they remain after Reso is closed or deleted.
 
@@ -77,7 +77,7 @@ After an update, the service refuses the new version until the authorization is 
 
 | Destination | When | Purpose |
 |---|---|---|
-| `nhurstel.github.io`, HTTPS | While Reso is open, once a day at most | Look for a new version |
+| `nhurstel.github.io`, HTTPS | At each launch and once a day | Look for a new version |
 
 To turn this check off:
 
@@ -90,16 +90,11 @@ defaults write com.reso.app SUEnableAutomaticChecks -bool false
 | Destination | Action | Traffic |
 |---|---|---|
 | `github.com`, `release-assets.githubusercontent.com`, HTTPS | Install an update | Download of the `.dmg` file |
-| `api.ipify.org`, HTTPS | Show the public IP address | One request |
-| `speed.cloudflare.com`, HTTPS | Measure the speed | 25 MB received, 10 MB sent |
-| Gateway, or `8.8.8.8` without a gateway | Start monitoring | One ping per second |
-| DNS servers of the Mac | Start monitoring | One query per second for `apple.com` |
 | Local network | Scan the network | Ping of each address (1,022 at most), name lookups, Bonjour |
 | Selected device | Scan its ports | TCP connection to 19 common ports |
 | Local network, UDP port 9 | Wake a device | One Wake-on-LAN packet |
-| Address entered | Ping, traceroute, DNS lookup | Standard macOS commands |
 
-The external services receive the public IP address of the Mac, like any website. They receive no profile, network name or identifier.
+GitHub is the only external service. It receives the public IP address of the Mac, like any website, but no profile, network name or identifier.
 
 A network scan or a port scan can trigger an alert in a monitored network.
 
@@ -110,9 +105,8 @@ A network scan or a port scan can trigger an alert in a monitored network.
 | Profiles, groups, history, Wake-on-LAN devices | `~/Library/Application Support/Reso/` | Encrypted, AES-256-GCM |
 | Encryption key | Keychain, `com.reso.app` | Keychain of the account |
 | Settings of the app | `~/Library/Preferences/com.reso.app.plist` | None |
-| Widget: address, Wi-Fi name, throughput, favorite profiles | `~/Library/Preferences/com.reso.shared.plist` | **None, readable by the apps of the account** |
+| Widget: address, Wi-Fi name, favorite profiles | `~/Library/Preferences/com.reso.shared.plist` | **None, readable by the apps of the account** |
 | Log | macOS log, `com.reso.app` | Addresses and network names hidden by macOS |
-| Monitoring | Memory only | Erased when Reso is closed |
 
 Two files are only created on request, and are not encrypted:
 
@@ -126,7 +120,7 @@ Useful to recognize Reso in a security tool. All are part of macOS.
 | Program | Purpose |
 |---|---|
 | `networksetup` | Change the settings |
-| `ping`, `ping6`, `traceroute`, `traceroute6`, `dig`, `arp` | Diagnostics, monitoring, network scan |
+| `ping`, `arp` | Network scan |
 | `dscacheutil`, `killall -HUP mDNSResponder` | Flush the DNS cache |
 | `osascript` | Show the password prompt of macOS |
 | `sh` | Reopen Reso after a change of language |
@@ -139,9 +133,11 @@ networksetup -setdnsservers Reso-Service-Inexistant 192.0.2.1
 
 ## Updates
 
-1. Reso reads the [update feed](https://nhurstel.github.io/Reso/appcast.xml).
+1. Reso reads the [update feed](https://nhurstel.github.io/Reso/appcast.xml), and checks its EdDSA signature with the key included in the app.
 2. If there is a new version, a window offers to install it. Nothing is installed without approval, unless automatic installation is checked in this window.
-3. Sparkle checks the EdDSA signature of the file with the key included in Reso. A file with a wrong signature is refused.
+3. Sparkle checks the signature of the downloaded file with the same key, before opening it.
+
+A feed or a file with a wrong signature is refused.
 
 ## Known limits
 

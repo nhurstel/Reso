@@ -40,6 +40,7 @@ final class LANScannerViewModel: ObservableObject {
 
     let networkService: NetworkService
     let wolStore: WoLStore
+    private let scanner: LANScanner
     private var scanTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
     private var wolMessageTask: Task<Void, Never>?
@@ -48,9 +49,10 @@ final class LANScannerViewModel: ObservableObject {
 
     // MARK: - Init
 
-    init(networkService: NetworkService, wolStore: WoLStore) {
+    init(networkService: NetworkService, wolStore: WoLStore, scanner: LANScanner = .live) {
         self.networkService = networkService
         self.wolStore = wolStore
+        self.scanner = scanner
         networkService.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
@@ -144,11 +146,11 @@ final class LANScannerViewModel: ObservableObject {
             }
         }
 
-        scanTask = Task { [weak self] in
+        scanTask = Task { [weak self, scanner] in
             guard let self else { return }
 
             // Phase 1: read the existing ARP table
-            let arpEntries = await LANScannerService.readARPTable(interface: interfaceName)
+            let arpEntries = await scanner.readARPTable(interfaceName)
             let macs = Dictionary(arpEntries.map { ($0.ip, $0.mac) }, uniquingKeysWith: { first, _ in first })
 
             // Phase 2: concurrent ping sweep, thread-safe accumulation (NSLock + O(1) dict),
@@ -160,10 +162,9 @@ final class LANScannerViewModel: ObservableObject {
             let accumulator = HostAccumulator()
             self.accumulator = accumulator
 
-            await LANScannerService.pingSweep(
-                ips: ips,
-                concurrency: 50,
-                onHostFound: { ip, ms in
+            await scanner.pingSweep(
+                ips,
+                { ip, ms in
                     let host = LANHost(
                         ipAddress: ip,
                         hostname: nil,
@@ -175,9 +176,10 @@ final class LANScannerViewModel: ObservableObject {
                     )
                     accumulator.insert(host)
                 },
-                onProgress: { [weak self] scanned, total in
+                { [weak self] scanned, total in
                     Task { @MainActor [weak self] in
-                        guard let self, self.isScanning else { return }
+                        // The last pings of a stopped scan must not move the progress of the next one.
+                        guard let self, self.isScanning, self.accumulator === accumulator else { return }
                         self.scannedCount = scanned
                         self.scanProgress = Double(scanned) / Double(total)
                     }
@@ -191,7 +193,7 @@ final class LANScannerViewModel: ObservableObject {
             self.hosts = accumulator.sortedHosts()
 
             // Phase 3: read the ARP table again (enriched by the pings)
-            let updatedARP = await LANScannerService.readARPTable(interface: interfaceName)
+            let updatedARP = await scanner.readARPTable(interfaceName)
             guard !Task.isCancelled else { return }
             for entry in updatedARP {
                 if let index = self.hosts.firstIndex(where: { $0.ipAddress == entry.ip }), self.hosts[index].macAddress == nil {
@@ -201,14 +203,16 @@ final class LANScannerViewModel: ObservableObject {
 
             // Names published by the local DNS (often the router), in batches to spare the resolver
             let addresses = self.hosts.map(\.ipAddress)
-            async let bonjour = LANScannerService.discoverBonjourServiceNames(timeout: 5.0)
+            async let bonjour = scanner.discoverServices()
             for start in stride(from: 0, to: addresses.count, by: 16) {
                 guard !Task.isCancelled else { return }
                 let names = await withTaskGroup(of: (String, String?).self) { group in
                     for ip in addresses[start..<min(start + 16, addresses.count)] {
-                        group.addTask { (ip, await LANScannerService.reverseLookup(ip)) }
+                        group.addTask { (ip, await scanner.reverseLookup(ip)) }
                     }
-                    return await group.reduce(into: [String: String]()) { $0[$1.0] = $1.1 }
+                    var names: [String: String] = [:]
+                    for await (ip, name) in group { names[ip] = name }
+                    return names
                 }
                 guard !Task.isCancelled else { return }
                 for index in self.hosts.indices where self.hosts[index].hostname == nil {
@@ -224,7 +228,7 @@ final class LANScannerViewModel: ObservableObject {
             await withTaskGroup(of: (ip: String, name: String, type: String)?.self) { group in
                 for (name, type) in services {
                     group.addTask {
-                        guard let ip = await LANScannerService.resolveServiceToIP(name) else { return nil }
+                        guard let ip = await scanner.resolveService(name) else { return nil }
                         return (ip: ip, name: name, type: type)
                     }
                 }
@@ -268,7 +272,7 @@ final class LANScannerViewModel: ObservableObject {
         guard let mac = host.macAddress else { return }
         let broadcast = computeBroadcastAddress()
         do {
-            try WoLService.wake(macAddress: mac, broadcastAddress: broadcast)
+            try scanner.wake(mac, broadcast)
             showWoLSuccess(String(localized: "Wake packet sent to “\(host.displayName)”"))
         } catch {
             wolError = String(localized: "Wake failed: \(error.localizedDescription)")
@@ -277,7 +281,7 @@ final class LANScannerViewModel: ObservableObject {
 
     func wakeDevice(_ device: WoLDevice) {
         do {
-            try WoLService.wake(macAddress: device.macAddress, broadcastAddress: device.broadcastAddress)
+            try scanner.wake(device.macAddress, device.broadcastAddress)
             wolStore.recordWake(device)
             showWoLSuccess(String(localized: "Wake packet sent to “\(device.name)”"))
         } catch {

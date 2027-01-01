@@ -12,6 +12,33 @@ actor ScanCounter {
     }
 }
 
+// MARK: - LANScanner
+
+/// What a scan asks of the network. Replaced in tests, which contact no device.
+struct LANScanner: Sendable {
+    typealias ARPEntry = (ip: String, mac: String, hostname: String?)
+    typealias Service = (name: String, type: String)
+
+    var readARPTable: @Sendable (_ interface: String) async -> [ARPEntry]
+    var pingSweep: @Sendable (
+        _ ips: [String],
+        _ onHostFound: @escaping @Sendable (_ ip: String, _ milliseconds: Double) -> Void,
+        _ onProgress: @escaping @Sendable (_ scanned: Int, _ total: Int) -> Void
+    ) async -> Void
+    var reverseLookup: @Sendable (_ ip: String) async -> String?
+    var discoverServices: @Sendable () async -> [Service]
+    var resolveService: @Sendable (_ name: String) async -> String?
+    var wake: @Sendable (_ macAddress: String, _ broadcastAddress: String) throws -> Void
+
+    static let live = LANScanner(
+        readARPTable: { await LANScannerService.readARPTable(interface: $0) },
+        pingSweep: { await LANScannerService.pingSweep(ips: $0, onHostFound: $1, onProgress: $2) },
+        reverseLookup: { await LANScannerService.reverseLookup($0) },
+        discoverServices: { await LANScannerService.discoverBonjourServiceNames() },
+        resolveService: { await LANScannerService.resolveServiceToIP($0) },
+        wake: { try WoLService.wake(macAddress: $0, broadcastAddress: $1) })
+}
+
 // MARK: - LANScannerService
 // Host discovery on the local network: ping sweep, ARP, host name, Bonjour.
 // No root privileges needed.
