@@ -4,7 +4,11 @@ import SwiftUI
 // Ping, traceroute, résolution DNS, adresse IP publique et débit.
 
 struct DiagnosticView: View {
-    @StateObject private var vm = DiagnosticViewModel()
+    @StateObject private var vm: DiagnosticViewModel
+
+    init(viewModel: @autoclosure @escaping () -> DiagnosticViewModel) {
+        _vm = StateObject(wrappedValue: viewModel())
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -234,7 +238,7 @@ private struct ExternalIPView: View {
 // MARK: - Preview
 
 #Preview {
-    DiagnosticView()
+    DiagnosticView(viewModel: DiagnosticViewModel())
         .appSurface()
         .frame(width: 780, height: 600)
 }
