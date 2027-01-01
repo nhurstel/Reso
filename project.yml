@@ -30,8 +30,8 @@ settings:
     DEVELOPMENT_TEAM: ""
     # Version shared by the app and the widget.
     # CURRENT_PROJECT_VERSION must increase with each release: Sparkle compares this number.
-    MARKETING_VERSION: "Beta 1.8"
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: "Beta 1.8.1"
+    CURRENT_PROJECT_VERSION: "10"
   configs:
     Release:
       # Otherwise Xcode adds get-task-allow, which lets another process read the memory of the app.

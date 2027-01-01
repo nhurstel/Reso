@@ -2,7 +2,7 @@
 
 Architecture, design choices, building and releasing. Using the app is described in the [guide](guide.md), contributing in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-Version Beta 1.8, documentation of January 1, 2027
+Version Beta 1.8.1, documentation of January 1, 2027
 
 ## Architecture
 
@@ -138,6 +138,8 @@ Reso no longer installs a sudoers rule: such a rule applies to every app of the 
 | The command is in the list | `PrivilegedCommand.isAllowedInService` |
 
 Any new `networksetup` command must be added to this list.
+
+The installed file has no extension. Gatekeeper takes `com.reso.service` for a bundle, because of `.service`, and kills it at each launch. This check only exists with SIP enabled: always try the service on a Mac with SIP enabled before a release.
 
 Without a certificate, no identity survives an update: the authorization must be renewed with each version.
 

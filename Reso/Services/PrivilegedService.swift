@@ -9,7 +9,7 @@ enum PrivilegedServiceStatus: Equatable, Sendable {
     case notInstalled
     /// Installed for another version of Reso or another account.
     case outdated
-    /// Installed, but macOS prevents it from responding.
+    /// Installed, but does not respond: turned off in System Settings, or stopped by macOS.
     case blocked
     case active
 
@@ -165,7 +165,11 @@ enum PrivilegedServiceInstaller {
         var launchctl = "/bin/launchctl"
         var owner = "root:wheel"
 
-        var tool: String { "\(tools)/\(PrivilegedServiceContract.label)" }
+        /// Name shown in System Settings. Without an extension: Gatekeeper takes a file named
+        /// "….service" for a bundle and kills it at each launch, if SIP is enabled.
+        var tool: String { "\(tools)/ResoService" }
+        /// Up to Beta 1.8.
+        var formerTool: String { "\(tools)/com.reso.service" }
         var daemon: String { "\(daemons)/\(PrivilegedServiceContract.label).plist" }
     }
 
@@ -205,7 +209,7 @@ enum PrivilegedServiceInstaller {
             try? await Task.sleep(for: .milliseconds(500))
         }
         throw AppError.authorizationError(
-            String(localized: "macOS is blocking the service. Allow it in System Settings, General, Login Items & Extensions."))
+            String(localized: "The Reso service does not respond. Reso works without it: macOS may ask for the password."))
     }
 
     static func daemonDefinition(uid: uid_t, identity: String, locations: Locations) throws -> String {
@@ -213,7 +217,6 @@ enum PrivilegedServiceInstaller {
             "Label": PrivilegedServiceContract.label,
             "ProgramArguments": [locations.tool, "\(uid)", identity],
             "MachServices": [PrivilegedServiceContract.label: true],
-            // Name shown in System Settings.
             "AssociatedBundleIdentifiers": ["com.reso.app"],
         ]
         let data = try PropertyListSerialization.data(fromPropertyList: definition, format: .xml, options: 0)
@@ -249,7 +252,7 @@ enum PrivilegedServiceInstaller {
         /bin/mv -f "$d/tool" \(quote(locations.tool)); /bin/mv -f "$d/plist" \(quote(locations.daemon)); \
         \(quote(locations.launchctl)) enable \(service); \
         \(quote(locations.launchctl)) bootstrap system \(quote(locations.daemon)); \
-        /bin/rm -f \(quote(locations.legacyRule))
+        /bin/rm -f \(quote(locations.formerTool)) \(quote(locations.legacyRule))
         """
     }
 
@@ -261,7 +264,7 @@ enum PrivilegedServiceInstaller {
     }
 
     static func uninstallScript(locations: Locations = Locations()) -> String {
-        let files = [locations.daemon, locations.tool].map(ShellQuoting.posix).joined(separator: " ")
+        let files = [locations.daemon, locations.tool, locations.formerTool].map(ShellQuoting.posix).joined(separator: " ")
         return "\(stopScript(locations)); /bin/rm -f \(files)"
     }
 

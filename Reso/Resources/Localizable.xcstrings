@@ -867,22 +867,6 @@
         }
       }
     },
-    "Allow it in System Settings, General, Login Items & Extensions. In the meantime, macOS may ask for the password." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow it in System Settings, General, Login Items & Extensions. In the meantime, macOS may ask for the password."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’autoriser dans Réglages Système, Général, Ouverture et extensions. En attendant, macOS peut demander le mot de passe."
-          }
-        }
-      }
-    },
     "Allow Location Access…" : {
       "localizations" : {
         "en" : {
@@ -1167,22 +1151,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Données d’authentification (AAD) requises pour déchiffrer un fichier de version 2"
-          }
-        }
-      }
-    },
-    "Authorization blocked by macOS" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Authorization blocked by macOS"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisation bloquée par macOS"
           }
         }
       }
@@ -4930,22 +4898,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cette copie de Reso ne peut pas être identifiée par macOS."
-          }
-        }
-      }
-    },
-    "macOS is blocking the service. Allow it in System Settings, General, Login Items & Extensions." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS is blocking the service. Allow it in System Settings, General, Login Items & Extensions."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS bloque le service. L’autoriser dans Réglages Système, Général, Ouverture et extensions."
           }
         }
       }
@@ -8722,6 +8674,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jaune"
+          }
+        }
+      }
+    },
+    "Renew the authorization. Also check that ResoService is on in System Settings, General, Login Items & Extensions." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renouveler l’autorisation. Vérifier aussi que ResoService est activé dans Réglages Système, Général, Ouverture et extensions."
+          }
+        }
+      }
+    },
+    "Reso service not responding" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service Reso sans réponse"
+          }
+        }
+      }
+    },
+    "The Reso service does not respond. Reso works without it: macOS may ask for the password." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service Reso ne répond pas. Reso fonctionne sans lui : macOS peut demander le mot de passe."
           }
         }
       }
